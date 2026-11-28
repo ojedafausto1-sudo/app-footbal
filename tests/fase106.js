@@ -241,24 +241,24 @@ const ARRANCAR = (watch) => {
   const A = await pg.evaluate(() => {
     const f = FM, b = f.ball, o = {};
     f.phase = 'play'; f.restart = null;
+    // el clima lo sortea el partido: con barro se corre un 20% menos y en 60
+    // ticks el arquero salía 104 px contra un umbral de 121 (1 rojo de cada ~6)
+    const w0 = window.matchWeather; window.matchWeather = 'soleado';
     // el arquero MÍO contra un delantero rival solo
     const atR = f.myAttRight, own = atR ? f.leftGL : f.rightGL, s = atR ? 1 : -1, mid = f.VH / 2;
     const g = f.my.find(q => q.isGK), gi = f.my.indexOf(g), paW = (f.rightGL - f.leftGL) * 0.175;
     const c = f.opp.find(q => !q.isGK);
     const escena = (conDefensa) => {
       f.my.forEach(q => { if (!q.isGK) { q.x = own + s * 1600; q.y = mid; } });
-      // los otros rivales, lejos: si uno queda entre el delantero y el arco
-      // (depende de cuánto avanzó el partido), el arquero hace bien en no salir
-      f.opp.forEach(q => { if (q !== c) { q.x = own + s * 2400; q.y = mid; q.vx = q.vy = 0; } });
       g.x = own + s * 20; g.y = mid; g.vx = g.vy = 0;
       c.x = own + s * paW * 1.25; c.y = mid + 150; Object.assign(b, { x: c.x + s * -6, y: c.y, vx: -s * 1.5, vy: 0, air: 0 });
       if (conDefensa) { const d = f.my.find(q => !q.isGK); d.x = own + s * paW * 0.6; d.y = mid + 150 * 0.6 / 1.25 * 1.0 * (paW * 0.6) / (paW * 0.6); }
       f.poss = c; f.possSide = 'opp';
-      for (let i = 0; i < 60; i++) { f.poss = c; fmAI(g, 'my', gi, 1); }
+      for (let i = 0; i < 100; i++) { f.poss = c; fmAI(g, 'my', gi, 1); }
       return { sale: Math.abs(g.x - own), y: g.y, uno: !!g._uno106 };
     };
     const S1 = escena(false);
-    o.sale = S1.sale > paW * 0.25; o.uno = S1.uno;
+    o.sale = S1.sale > paW * 0.25; o.uno = S1.uno; o.saleP = Math.round(S1.sale); o.umbral = Math.round(paW * 0.25);
     // sobre la línea pelota–centro del arco
     const yLinea = mid + (b.y - mid) * (S1.sale / Math.abs(b.x - own));
     o.enLinea = Math.abs(S1.y - yLinea) < 40; o.yDif = Math.round(S1.y - yLinea);
@@ -270,9 +270,10 @@ const ARRANCAR = (watch) => {
     for (let i = 0; i < 160; i++) fmAI(g, 'my', gi, 1);
     o.angY = Math.round(g.y - mid); o.palo = Math.round((f.GM || 86) * 1.1);
     o.angulo = g.y - mid > 0 && g.y - mid < (f.GM || 86) * 0.9;
+    window.matchWeather = w0;
     return o;
   });
-  chk('mano a mano: sale de la línea', A.sale && A.uno);
+  chk('mano a mano: sale de la línea', A.sale && A.uno, A.saleP + ' px (umbral ' + A.umbral + ')');
   chk('sobre la línea pelota–centro del arco', A.enLinea, 'desvío ' + A.yDif + ' px');
   chk('con un defensor en el medio no sale', A.conDefensa);
   chk('con la pelota abierta se para en el ángulo, no pegado al palo', A.angulo, A.angY + ' px del centro (palo ' + A.palo + ')');

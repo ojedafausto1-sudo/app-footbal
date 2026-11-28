@@ -10168,6 +10168,14 @@ crear; ahora también sabe qué cambió desde que lo cargaste.
 `tests/fase110.js` pasa a **42 checks** (los mismos de la Fase 110 más los de
 esta).
 
+⚠️ **`fase106` "mano a mano: sale de la línea" era flaky por el CLIMA**, no
+por la carga: el partido de la escena sortea el clima y con barro (15%) se
+corre un 20% menos. Medido: en 60 ticks el arquero salía **125 px con sol,
+125 con lluvia y 104 con barro**, contra un umbral de 121. El arquero salía
+bien en los tres; el chequeo no esperaba lo suficiente. Ahora fija el clima de
+la escena en soleado y le da 100 ticks. Si escribís un chequeo que mide
+DISTANCIAS en el 11v11, fijá `window.matchWeather`.
+
 ## Deploy
 
 Rama `claude/stoic-euler-7hUcb` → commit → push → ff-merge a `main` → push.
