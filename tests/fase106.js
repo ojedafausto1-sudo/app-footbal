@@ -247,6 +247,9 @@ const ARRANCAR = (watch) => {
     const c = f.opp.find(q => !q.isGK);
     const escena = (conDefensa) => {
       f.my.forEach(q => { if (!q.isGK) { q.x = own + s * 1600; q.y = mid; } });
+      // los otros rivales, lejos: si uno queda entre el delantero y el arco
+      // (depende de cuánto avanzó el partido), el arquero hace bien en no salir
+      f.opp.forEach(q => { if (q !== c) { q.x = own + s * 2400; q.y = mid; q.vx = q.vy = 0; } });
       g.x = own + s * 20; g.y = mid; g.vx = g.vy = 0;
       c.x = own + s * paW * 1.25; c.y = mid + 150; Object.assign(b, { x: c.x + s * -6, y: c.y, vx: -s * 1.5, vy: 0, air: 0 });
       if (conDefensa) { const d = f.my.find(q => !q.isGK); d.x = own + s * paW * 0.6; d.y = mid + 150 * 0.6 / 1.25 * 1.0 * (paW * 0.6) / (paW * 0.6); }
