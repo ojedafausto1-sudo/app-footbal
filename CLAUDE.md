@@ -10134,6 +10134,40 @@ los otros tests, y verde tres veces seguidas corrido solo (y con la versión
 anterior). Se suma a `fase80`, `fase90`, `fase94` y `ui-fifa`: si lo ves
 rojo, corrélo solo antes de creerle.
 
+## Fase 111: la lista "Para DLS" sigue la temporada
+
+El presidente: *"¿y los fichajes que vas haciendo durante la temporada, y las
+subidas o bajadas de valoración?"*. La lista de la Fase 110 sabía a quién
+crear; ahora también sabe qué cambió desde que lo cargaste.
+
+- **Al tachar se anota la media** (`dt_dls_creados` pasó de
+  `{club:[nombres]}` a `{club:{nombre:{n,r}}}`). `dlsEstado()` compara contra
+  el plantel de hoy y devuelve tres cosas:
+  - **📈 Cambió la media** (`cambios`): tachado y con otra media que la
+    anotada. Dice "79 → 81" y, si subió, "mejoralo en DLS hasta estos
+    números"; si bajó, que lo decidís vos (no sabemos si el DLS deja bajarlo).
+    **✓ Ya lo actualicé** (`dlsActualizado`) anota la media de hoy.
+  - **👋 Ya no están** (`salidos`): tachado y fuera del plantel (vendido,
+    cedido, libre, retirado). **✓ Ya lo saqué** (`dlsSalioListo`) lo borra.
+  - las filas de siempre; un fichaje nuevo aparece pendiente.
+- ⚠️ **La lista vieja (nombres sin media) se lee igual**: `_dlsClub` la
+  convierte y la media se anota sola la primera vez que se abre, **sin
+  avisar un cambio** que no se puede saber.
+- **Los diez números de la tarjeta de DLS** (`dlsStats`, las siglas del
+  video: VEL ACE FON CON POT · ENT PAS CEN DIS CAB) salen de los seis de acá:
+  VEL, ACE (2 VEL + REG), FON (FIS), CON (REG), POT (FIS + la altura), ENT
+  (DEF), PAS, CEN (2 PAS + REG), DIS (TIR) y CAB (`_s93Cab`, el cabezazo del
+  córner). ⚠️ Son una guía para mejorarlo, no una conversión exacta. El
+  arquero no lleva: sus atributos (ATA/REF/POS/SAQ) no tienen equivalente.
+- **📋 Copiar** suma `[MEJORAR]` (con la media de antes y la de ahora) y
+  `[SACAR]` a los `[CREAR]`/`[BUSCAR]`.
+- La media se mueve por las notas (Fase 76: ±1 o ±3) y por el crecimiento
+  de los pibes, así que en una temporada aparecen cambios seguido: la lista
+  muestra sólo lo que cambió.
+
+`tests/fase110.js` pasa a **42 checks** (los mismos de la Fase 110 más los de
+esta).
+
 ## Deploy
 
 Rama `claude/stoic-euler-7hUcb` → commit → push → ff-merge a `main` → push.

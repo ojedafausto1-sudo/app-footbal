@@ -1364,6 +1364,11 @@ th{font-family:var(--f-data);font-weight:600;font-stretch:90%;color:var(--t3);te
 .dls-e{font-size:11.5px;margin-top:4px;color:var(--t2);line-height:1.35}
 .dls-e.crear b{color:var(--gold)}.dls-e.buscar b{color:#6fb6ff}.dls-e.quizas b{color:var(--t2)}
 .dls-ck:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.dls-res .m{color:#6fb6ff}.dls-res .s{color:var(--t2)}
+.dls-sec{margin-top:10px}
+.dls-st i{color:var(--t2);font-weight:600}
+.dls-e b.sube{color:var(--green)}.dls-e b.baja{color:var(--red)}
+.dls-ok{margin-top:6px}
 </style>
 <script>
 /* ═══════════════════════════════════════════════════════════════════
@@ -22725,20 +22730,52 @@ function dlsEstTxt(e){
   return `<b>¿?</b> · no se pudo cargar la temporada ${DLS_ANIO} para estimarlo`;
 }
 // ═══ LO QUE YA CREASTE (en el navegador, por club) ═══
+// {club: {nombreNormalizado: {n: nombre, r: la media que tenía cuando lo
+// cargaste en DLS}}}. Con la media anotada la lista sigue la temporada: quién
+// se fue (está tachado y ya no está en el plantel) y a quién le cambió la
+// media desde que lo cargaste.
+// ⚠️ La primera versión guardaba una lista de nombres sin media: se lee igual,
+// y la media se anota sola la primera vez que se abre la lista (sin avisar un
+// cambio que no se puede saber).
 const DLS_KEY='dt_dls_creados';
 function _dlsLeer(){ try{ return JSON.parse(localStorage.getItem(DLS_KEY)||'{}')||{}; }catch(e){ return {}; } }
 function _dlsGuardar(o){ try{ localStorage.setItem(DLS_KEY,JSON.stringify(o)); }catch(e){} }
-function dlsCreados(club){ const o=_dlsLeer(); return new Set(o[club]||[]); }
-function dlsMarcar(id){
+function _dlsClub(o,club){
+  let c=o[club];
+  if(Array.isArray(c)){ const m={}; c.forEach(k=>{ m[k]={n:'',r:null}; }); c=o[club]=m; }
+  if(!c||typeof c!=='object') c=o[club]={};
+  return c;
+}
+function dlsCreados(club){ return _dlsClub(_dlsLeer(),club); }
+function _dlsCambiar(id,fn){
   if(!G) return;
   const p=(G.squad||[]).find(q=>q.id===id); if(!p) return;
-  const o=_dlsLeer(), club=G.teamName, k=_tsNorm(p.name).trim(), s=new Set(o[club]||[]);
-  if(s.has(k)) s.delete(k); else s.add(k);
-  o[club]=[...s]; _dlsGuardar(o); dlsRender();
+  const o=_dlsLeer(), c=_dlsClub(o,G.teamName), k=_tsNorm(p.name).trim();
+  fn(c,k,p); _dlsGuardar(o); dlsRender();
+}
+// Tachar / destachar: al tacharlo se anota la media de ese momento
+function dlsMarcar(id){ _dlsCambiar(id,(c,k,p)=>{ if(c[k]) delete c[k]; else c[k]={n:p.name,r:p.rat}; }); }
+// "Ya lo actualicé en DLS": la media anotada pasa a ser la de hoy
+function dlsActualizado(id){ _dlsCambiar(id,(c,k,p)=>{ c[k]={n:p.name,r:p.rat}; }); }
+// "Ya lo saqué del DLS": se borra el que se fue (por posición en la lista que se ve)
+function dlsSalioListo(i){
+  if(!G) return;
+  const s=(window._dlsSalidos||[])[i]; if(!s) return;
+  const o=_dlsLeer(), c=_dlsClub(o,G.teamName); delete c[s.k]; _dlsGuardar(o); dlsRender();
+}
+// Los diez números de la tarjeta de DLS (VEL ACE FON CON POT · ENT PAS CEN DIS
+// CAB, las siglas del video), sacados de los seis de acá. Son una GUÍA para
+// mejorarlo, no una conversión exacta. El arquero no lleva: sus atributos
+// (ATA/REF/POS/SAQ) no tienen equivalente en esa tarjeta.
+function dlsStats(p){
+  if(!p||p.pos==='ARQ') return null;
+  const a=k=>_s91Atr(p,k), r=v=>Math.round(sC(v,1,99)), h=(p.height||180);
+  return [['VEL',r(a('VEL'))],['ACE',r((a('VEL')*2+a('REG'))/3)],['FON',r(a('FIS'))],['CON',r(a('REG'))],['POT',r(a('FIS')+(h-180)*0.5)],
+          ['ENT',r(a('DEF'))],['PAS',r(a('PAS'))],['CEN',r((a('PAS')*2+a('REG'))/3)],['DIS',r(a('TIR'))],['CAB',r(_s93Cab(p))]];
 }
 function dlsFila(p,e,hecho){
   const nm=dlsNombre(p.name), pos=DLS_POS[p.pos]||p.pos;
-  return {id:p.id,nombre:nm.n,apellido:nm.a,pos,posR:p.pos,num:p.num||'',pie:DLS_PIE[p.foot]||'D',pais:dlsPais(p.nat),alt:p.height||0,rat:p.rat,e,hecho};
+  return {id:p.id,nombre:nm.n,apellido:nm.a,pos,posR:p.pos,num:p.num||'',pie:DLS_PIE[p.foot]||'D',pais:dlsPais(p.nat),alt:p.height||0,rat:p.rat,e,hecho,st:dlsStats(p)};
 }
 var _dls={solo:true};          // de la pantalla, no de la partida
 function dlsLista(){
@@ -22750,39 +22787,73 @@ function dlsLista(){
   }
   dlsRender();
 }
-function dlsDatos(){
-  const creados=dlsCreados(G.teamName), ord={ARQ:0,DEF:1,MED:2,DEL:3}, peso={crear:0,quizas:1,buscar:2,'?':1};
-  return (G.squad||[]).map(p=>dlsFila(p,dlsEstima(p),creados.has(_tsNorm(p.name).trim())))
-    .sort((a,b)=>(a.hecho-b.hecho)||(peso[a.e.k]-peso[b.e.k])||((ord[pgr(a.posR)]||0)-(ord[pgr(b.posR)]||0))||(b.rat-a.rat));
+// El estado entero: las filas del plantel, a quién le cambió la media desde
+// que lo cargaste y quién se fue. Anota la media de los tachados que no la
+// tienen (la lista vieja) sin contarlo como cambio.
+function dlsEstado(){
+  const o=_dlsLeer(), c=_dlsClub(o,G.teamName), enPl=new Set();
+  let toca=false;
+  const ord={ARQ:0,DEF:1,MED:2,DEL:3}, peso={crear:0,quizas:1,buscar:2,'?':1};
+  const F=(G.squad||[]).map(p=>{
+    const k=_tsNorm(p.name).trim(), e=c[k]; enPl.add(k);
+    if(e&&(e.r==null||!e.n)){ if(e.r==null)e.r=p.rat; e.n=e.n||p.name; toca=true; }
+    const f=dlsFila(p,dlsEstima(p),!!e); f.k=k; f.rDls=e?e.r:null; f.cambio=!!e&&e.r!==p.rat; return f;
+  }).sort((a,b)=>(a.hecho-b.hecho)||(peso[a.e.k]-peso[b.e.k])||((ord[pgr(a.posR)]||0)-(ord[pgr(b.posR)]||0))||(b.rat-a.rat));
+  const salidos=Object.keys(c).filter(k=>!enPl.has(k)).map(k=>({k,n:c[k].n||k,r:c[k].r}));
+  if(toca) _dlsGuardar(o);
+  return {F,cambios:F.filter(f=>f.cambio),salidos};
 }
+function dlsDatos(){ return dlsEstado().F; }
+function _dlsStatsHTML(st){ return st?`<div class="dls-d dls-st">${st.map(([k,v])=>`<i>${k} ${v}</i>`).join('')}</div>`:''; }
 function dlsRender(){
   if(!G) return;
-  const F=dlsDatos(), crear=F.filter(f=>!f.hecho&&f.e.k!=='buscar').length, buscar=F.filter(f=>!f.hecho&&f.e.k==='buscar').length, hechos=F.filter(f=>f.hecho).length;
-  const ver=_dls.solo?F.filter(f=>!f.hecho):F;
-  window._dlsTxt=dlsTexto(F.filter(f=>!f.hecho));
+  const E=dlsEstado(), F=E.F, crear=F.filter(f=>!f.hecho&&f.e.k!=='buscar').length, buscar=F.filter(f=>!f.hecho&&f.e.k==='buscar').length,
+        listos=F.filter(f=>f.hecho&&!f.cambio).length;
+  window._dlsSalidos=E.salidos;
+  const ver=_dls.solo?F.filter(f=>!f.hecho):F.filter(f=>!f.cambio);
+  window._dlsTxt=dlsTexto(F.filter(f=>!f.hecho),E.cambios,E.salidos);
+  const datos=f=>`<div class="dls-d"><i class="pos">${f.pos}</i><i>#${f.num||'—'}</i><i>pie ${f.pie}</i><i>${_esc(f.pais)}</i>${f.alt?`<i>${f.alt} cm</i>`:''}<i>media ${f.rat}</i></div>`;
   const fila=f=>`<div class="dls-f${f.hecho?' hecho':''}">
       <button class="dls-ck" aria-label="${f.hecho?'Destachar':'Ya lo creé o lo fiché'}" onclick="dlsMarcar('${f.id}')">${f.hecho?'✓':''}</button>
       <div class="dls-n"><small>${_esc(f.nombre)||'(sin nombre)'}</small> <b>${_esc(f.apellido)}</b>
-        <div class="dls-d"><i class="pos">${f.pos}</i><i>#${f.num||'—'}</i><i>pie ${f.pie}</i><i>${_esc(f.pais)}</i>${f.alt?`<i>${f.alt} cm</i>`:''}<i>media ${f.rat}</i></div>
-        <div class="dls-e ${f.e.k}">${dlsEstTxt(f.e)}</div></div></div>`;
+        ${datos(f)}${f.hecho?'':_dlsStatsHTML(f.st)}
+        ${f.hecho?'':`<div class="dls-e ${f.e.k}">${dlsEstTxt(f.e)}</div>`}</div></div>`;
+  const cambio=f=>{ const sube=f.rat>f.rDls;
+    return `<div class="dls-f cambio">
+      <div class="dls-n"><small>${_esc(f.nombre)}</small> <b>${_esc(f.apellido)}</b>
+        <div class="dls-e"><b class="${sube?'sube':'baja'}">${sube?'📈':'📉'} ${f.rDls} → ${f.rat}</b> · ${sube?'subió desde que lo cargaste: mejoralo en DLS hasta estos números':'bajó desde que lo cargaste: si en DLS no se puede bajar, decidís vos si lo dejás así o lo creás de nuevo'}</div>
+        ${_dlsStatsHTML(f.st)}
+        <button class="btn bo bs dls-ok" onclick="dlsActualizado('${f.id}')">✓ Ya lo actualicé</button></div></div>`; };
+  const salio=(s,i)=>`<div class="dls-f salio">
+      <div class="dls-n"><b>${_esc(s.n)}</b>
+        <div class="dls-e">👋 Ya no está en el plantel (se vendió, se fue cedido, quedó libre o se retiró): sacalo del equipo en DLS</div>
+        <button class="btn bo bs dls-ok" onclick="dlsSalioListo(${i})">✓ Ya lo saqué</button></div></div>`;
+  const sec=(t,html)=>html?`<div class="mpanel-t dls-sec">${t}</div>${html}`:'';
+  const nada=!E.cambios.length&&!E.salidos.length&&!ver.length;
   showMod(`<button class="mclose" onclick="closeMod()">✕</button>
     <div class="mtitle">🧾 ${_esc(G.teamName)} en DLS</div>
-    <div class="note">DLS 19 trae los jugadores de ${DLS_ANIO} que tiene licenciados (casi todo Europa). Los que no están se cargan con <b>Traspasos → Crear jugador</b>: acá van los datos en el orden de esa pantalla. Tocá la casilla cuando lo creaste o lo fichaste: queda guardado en este navegador para este club, aunque empieces otra carrera. Después de cada fichaje, entrá acá y te aparece sólo el nuevo.</div>
-    <div class="dls-res"><span class="c">🆕 Para crear: ${crear}</span><span class="b">🔎 Para buscar: ${buscar}</span><span class="h">✓ Listos: ${hechos} de ${F.length}</span></div>
+    <div class="note">DLS 19 trae los jugadores de ${DLS_ANIO} que tiene licenciados (casi todo Europa). Los que no están se cargan con <b>Traspasos → Crear jugador</b>: acá van los datos en el orden de esa pantalla. Tocá la casilla cuando lo creaste o lo fichaste: queda guardado en este navegador para este club, con la media que tenía, aunque empieces otra carrera. Volvé después de cada fichaje o cada tanto en la temporada: te muestra sólo lo que cambió.</div>
+    <div class="dls-res"><span class="c">🆕 Para crear: ${crear}</span><span class="b">🔎 Para buscar: ${buscar}</span>${E.cambios.length?`<span class="m">📈 Cambió la media: ${E.cambios.length}</span>`:''}${E.salidos.length?`<span class="s">👋 Se fueron: ${E.salidos.length}</span>`:''}<span class="h">✓ Al día: ${listos} de ${F.length}</span></div>
+    ${sec('📈 Cambió la media desde que lo cargaste',E.cambios.map(cambio).join(''))}
+    ${sec('👋 Ya no están en el plantel',E.salidos.map(salio).join(''))}
     <div class="dls-fil">
       <button class="btn bs ${_dls.solo?'bg':'bo'}" onclick="_dls.solo=true;dlsRender()">Lo que falta</button>
       <button class="btn bs ${_dls.solo?'bo':'bg'}" onclick="_dls.solo=false;dlsRender()">Todos</button>
     </div>
-    ${ver.length?ver.map(fila).join(''):`<div class="note">✅ Ya tenés a todos. Cuando fiches a alguien, aparece acá.</div>`}
-    <div class="oj-nota">Siglas de DLS 19: PO arquero · LD/LI laterales · CN central · MC volante central · MO enganche · MI/MD volantes por banda · EX extremo · DC delantero. Pie: D derecho · I izquierdo · A los dos. Es una estimación: no tenemos la lista de DLS, sólo los planteles de ${DLS_ANIO}.</div>
+    ${ver.length?ver.map(fila).join(''):(nada?`<div class="note">✅ Está todo al día. Cuando fiches a alguien o le cambie la media a uno, aparece acá.</div>`:'')}
+    <div class="oj-nota">Siglas de DLS 19: PO arquero · LD/LI laterales · CN central · MC volante central · MO enganche · MI/MD volantes por banda · EX extremo · DC delantero. Pie: D derecho · I izquierdo · A los dos. Los números (VEL, ACE, FON, CON, POT, ENT, PAS, CEN, DIS, CAB) son una guía sacada de los atributos de acá, no una conversión exacta. Quién está en DLS es una estimación: no tenemos su lista, sólo los planteles de ${DLS_ANIO}.</div>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
       <button class="btn bo" style="flex:1" onclick="ojCopiar(window._dlsTxt||'','📋 Lista copiada')">📋 Copiar lo que falta</button>
       <button class="btn bg" style="flex:1" onclick="closeMod()">Listo</button>
     </div>`);
 }
-function dlsTexto(F){
-  const t=f=>f.e.k==='buscar'?'BUSCAR':'CREAR';
-  return `${G.teamName} — para DLS (${F.length} pendientes)\n`+F.map(f=>`[${t(f)}] ${f.nombre?f.nombre+' | ':''}${f.apellido} · ${f.pos} · #${f.num||'—'} · pie ${f.pie} · ${f.pais} · media ${f.rat}`).join('\n');
+function dlsTexto(F,cambios,salidos){
+  const t=f=>f.e.k==='buscar'?'BUSCAR':'CREAR', st=f=>f.st?' · '+f.st.map(([k,v])=>k+' '+v).join(' '):'';
+  const L=[`${G.teamName} — para DLS`];
+  (cambios||[]).forEach(f=>L.push(`[MEJORAR] ${f.nombre?f.nombre+' | ':''}${f.apellido} · media ${f.rDls} → ${f.rat}${st(f)}`));
+  (salidos||[]).forEach(s=>L.push(`[SACAR] ${s.n}`));
+  F.forEach(f=>L.push(`[${t(f)}] ${f.nombre?f.nombre+' | ':''}${f.apellido} · ${f.pos} · #${f.num||'—'} · pie ${f.pie} · ${f.pais} · media ${f.rat}${st(f)}`));
+  return L.join('\n');
 }
 // ═══ EL RESULTADO ═══
 // Estado del formulario: es de la pantalla, no de la partida (fuera de G).
