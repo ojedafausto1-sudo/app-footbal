@@ -20,13 +20,14 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `extractor.html` | Herramienta para bajar datos de SportDB/Transfermarkt |
 | `netlify/functions/sportdb.js` | Proxy (soporta transfermarkt, flashscore, tmapi, tmcoach) |
 | `netlify/functions/kit.js` | Dibuja camisetas y escudos en PNG para cargarlos en otro juego (Fase 108). `/kit/<c1>-<c2>-<tipo>.png` |
-| `cloudflare-worker/sportdb-cache.js` | Mismo proxy + caché KV. El usuario lo tiene desplegado |
+| `cloudflare-worker/sportdb-cache.js` | Mismo proxy + caché KV, y desde la Fase 116 las **salas online** del Draft (`api=sala`). El usuario lo tiene desplegado |
+| `tools/worker-local.js` | Corre el Worker REAL en la compu con un KV en memoria (Fase 116): `node tools/worker-local.js 8787`. Lo usa `tests/fase116.js` |
 | `draft-cartas.js` + `tools/draft-cartas.js` | Las 8.945 cartas del modo Draft (Fase 113), **generadas**: `node tools/draft-cartas.js` las saca con las medias del juego de cada temporada. No se editan a mano (los índices son el código de un equipo) |
 | `three.min.js` | three.js r160, **local** (el juego no pide nada por red). Se carga recién cuando hace falta 3D (Fase 71) |
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116` |
 
 ## Formato de `players-db.js`
 
@@ -10363,6 +10364,51 @@ mismos resultados**, sin servidor.
   mensaje que dice cuál de esas cosas pasó.
 
 `tests/fase115.js`, **21 checks**.
+
+## Fase 116: salas de torneos online
+
+En el desafío del Draft, **🌐 Torneo online con amigos**: alguien crea una sala
+de 4, 8 o 16 equipos, comparte el código de seis letras (o el link
+`#sala=ABC123&w=<worker>`), cada uno entra con un equipo de "Mis equipos" y,
+cuando se llena (o el creador cierra la inscripción con 2 o más), se juega un
+cuadro de eliminación. **Todos ven el mismo cuadro y el mismo campeón.**
+
+- **El servidor es el Worker del usuario** (`cloudflare-worker/sportdb-cache.js`,
+  `api=sala`, el mismo KV `CACHE` del extractor) y **sólo guarda los códigos**:
+  `crear`, `unirse`, `ver`, `cerrar` (con la clave del creador). No tiene las
+  cartas: cada celular verifica cada código rearmando el draft (`drLeerCodigo`,
+  Fase 115) y calcula el cuadro (`drSalaCuadro`): orden por llegada hasta el
+  cupo, un código que no se puede rearmar queda afuera, el orden del cuadro y
+  cada partido salen de una semilla de la sala y de los códigos. Los libres se
+  reparten para que nadie juegue contra un hueco dos veces.
+- ⚠️ **Hay que actualizar el Worker en Cloudflare** (pegar el archivo nuevo):
+  `?api=ping` contesta `salas:true` y `version:'2026.12-salas'`. Con el Worker
+  viejo, el preflight sólo permite GET y **el navegador corta el POST antes de
+  mandarlo**: parecía "sin conexión". El juego le pregunta la versión
+  (`?api=ping`) y dice "actualizalo".
+- ⚠️ **Una sola clave por sala** (leer-modificar-escribir), sin `list()`: el KV
+  gratis da 1.000 `list` por día y la sala se actualiza cada 20 segundos
+  mientras la mirás. Dos que se suman en el mismo segundo se pueden pisar: al
+  actualizar, el que quedó afuera **se vuelve a sumar solo** (`drSalaRefrescar`).
+  Y el KV tarda hasta un minuto en verse igual en todo el mundo.
+- Límites en el Worker: pedido de 4 KB, nombre de 30 caracteres sin `<>"&`,
+  código `DT1-` de 10-200 caracteres, sala de 14 días, cupo 4/8/16.
+- **Es lo único del juego que habla con internet** además de importar una base,
+  y sólo al crear, entrar o actualizar una sala. Abrir el juego no pide nada.
+- El Worker de la sala sale de `dt_worker`, o del `cf_worker` que guarda el
+  extractor (mismo sitio), o del link. "Mis salas" en `dt_salas`.
+- `tools/worker-local.js` corre el archivo REAL del Worker en la compu con un KV
+  en memoria (`OPTIONS` devuelve `Access-Control-Allow-Private-Network`, que
+  hace falta para que una página `file://` le hable a `localhost`).
+
+⚠️ **Navegar a otra página en el Chromium de prueba a veces pierde el
+`localStorage` entero de la pestaña** (medido: 1 de 3 corridas sin el equipo
+guardado). Los amigos 2-4 del test usan el link cambiando el `#` (el
+`hashchange`, que es el otro camino real) y la carga completa del link la
+prueba la Fase 115.
+
+`tests/fase116.js`, **30 checks**: el Worker real con cuatro navegadores
+separados.
 
 ## Deploy
 

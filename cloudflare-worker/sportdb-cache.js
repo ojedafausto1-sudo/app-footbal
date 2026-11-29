@@ -30,11 +30,19 @@
 // api=tmcoach&path=/verein/131 → baja la página del club en
 // transfermarkt.com y extrae el DT del HTML. Gratis, sin key.
 // Devuelve {coach:{name,id}} o {coach:null}.
+//
+// api=sala (Fase 116) → salas de torneos online del Draft del juego. Guarda en
+// el mismo KV los CÓDIGOS de los equipos y nada más: cada celular verifica los
+// equipos y calcula los mismos resultados (el juego es determinista).
+//   POST ?api=sala&op=crear   {nombre, cupo:4|8|16}  → {sala, clave}
+//   POST ?api=sala&op=unirse  {id, cod}             → {sala}
+//   POST ?api=sala&op=cerrar  {id, clave}           → {sala}   (sólo quien la creó)
+//   GET  ?api=sala&op=ver&id=ABC123                 → {sala}
 // ═══════════════════════════════════════════════════════════════
 
 // Se sube cada vez que cambia algo que el extractor necesita saber.
 // `?api=ping` la devuelve: es la forma de verificar que el deploy tomó.
-const WORKER_VERSION = '2026.11-valor';
+const WORKER_VERSION = '2026.12-salas';
 // Fase 103: el parser de planteles cambió (el valor de mercado ya no es el
 // traspaso). La clave del caché de tmkader lleva esta marca para que un
 // plantel parseado con el código viejo NO vuelva a salir del KV durante 30
@@ -45,14 +53,16 @@ const DEFAULT_TTL = 60 * 60 * 24 * 30; // 30 días — los valores TM cambian po
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
 };
 
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') {
-      return new Response(null, { headers: CORS });
+      // Private-Network: el juego abierto como archivo (file://) le habla a un
+      // Worker probado en la compu (localhost) sin que Chrome lo bloquee
+      return new Response(null, { headers: { ...CORS, 'Access-Control-Allow-Private-Network': 'true' } });
     }
 
     const u = new URL(request.url);
@@ -78,8 +88,11 @@ export default {
         // Fase 103: el valor de mercado sale de la celda, no del traspaso
         valorDeMercado: true,
         cacheKV: !!env.CACHE,
+        // Fase 116: salas de torneos online del Draft
+        salas: true,
       });
     }
+    if (api === 'sala') return salaApi(request, env, u);
     if (!key && api !== 'tmapi' && api !== 'tmcoach' && api !== 'tmkader' && api !== 'tmclubs') {
       return json({ error: 'Missing API key' }, 400);
     }
@@ -403,6 +416,66 @@ function parseClubes(html) {
   }
   return { clubs, _rawFirst: html.slice(0, 2500),
     diag: { encontrados: clubs.length } };
+}
+
+// ═══ FASE 116: SALAS DE TORNEOS ONLINE ═══
+// ⚠️ Una sola clave por sala (leer-modificar-escribir). Dos que se suman en el
+// mismo segundo pueden pisarse: el juego lo detecta al actualizar (su código no
+// está) y vuelve a sumarse solo. No se usa list() porque el KV gratis da 1.000
+// por día y el juego actualiza la sala cada 20 segundos mientras la mirás.
+// ⚠️ El KV tarda hasta un minuto en verse igual en todo el mundo.
+const SALA_TTL = 60 * 60 * 24 * 14;   // 14 días
+const SALA_CUPOS = [4, 8, 16];
+const SALA_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // sin 0/O ni 1/I
+function salaAzar(n) {
+  const a = new Uint8Array(n); crypto.getRandomValues(a);
+  let s = ''; for (const x of a) s += SALA_ABC[x % SALA_ABC.length]; return s;
+}
+async function salaApi(request, env, u) {
+  if (!env.CACHE) return json({ error: 'Este Worker no tiene el KV (CACHE): sin eso no puede guardar salas.' }, 500);
+  const op = u.searchParams.get('op') || 'ver';
+  let body = {};
+  if (request.method === 'POST') {
+    const t = await request.text();
+    if (t.length > 4000) return json({ error: 'Pedido demasiado grande.' }, 413);
+    try { body = JSON.parse(t || '{}') || {}; } catch (e) { return json({ error: 'JSON inválido.' }, 400); }
+  }
+  const publica = s => ({ id: s.id, nombre: s.nombre, cupo: s.cupo, creada: s.creada, cerrada: !!s.cerrada, equipos: s.equipos });
+  const guardar = s => env.CACHE.put('sala:' + s.id, JSON.stringify(s), { expirationTtl: SALA_TTL });
+  if (op === 'crear') {
+    if (request.method !== 'POST') return json({ error: 'Usá POST.' }, 405);
+    const cupo = +body.cupo;
+    if (!SALA_CUPOS.includes(cupo)) return json({ error: 'El cupo es 4, 8 o 16.' }, 400);
+    const nombre = String(body.nombre || '').replace(/[<>"&`\\]/g, '').trim().slice(0, 30) || 'Torneo';
+    const s = { id: salaAzar(6), nombre, cupo, creada: Date.now(), clave: salaAzar(12), equipos: [], cerrada: false };
+    await guardar(s);
+    return json({ ok: true, sala: publica(s), clave: s.clave });
+  }
+  const id = String(body.id || u.searchParams.get('id') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  if (!id) return json({ error: 'Falta el código de la sala.' }, 400);
+  const raw = await env.CACHE.get('sala:' + id);
+  if (!raw) return json({ error: 'No existe esa sala (o venció: duran 14 días).' }, 404);
+  const s = JSON.parse(raw);
+  if (op === 'ver') return json({ ok: true, sala: publica(s) });
+  if (request.method !== 'POST') return json({ error: 'Usá POST.' }, 405);
+  if (op === 'unirse') {
+    const cod = String(body.cod || '');
+    if (!/^DT1-[A-Za-z0-9_-]{10,200}$/.test(cod)) return json({ error: 'Ese código de equipo no es válido.' }, 400);
+    if (s.equipos.some(e => e.cod === cod)) return json({ ok: true, sala: publica(s) });
+    if (s.cerrada) return json({ error: 'La inscripción ya está cerrada.' }, 409);
+    if (s.equipos.length >= s.cupo) return json({ error: 'La sala está completa.' }, 409);
+    s.equipos.push({ cod, t: Date.now() });
+    await guardar(s);
+    return json({ ok: true, sala: publica(s) });
+  }
+  if (op === 'cerrar') {
+    if (String(body.clave || '') !== s.clave) return json({ error: 'Sólo quien creó la sala puede cerrar la inscripción.' }, 403);
+    if (s.equipos.length < 2) return json({ error: 'Hacen falta al menos dos equipos.' }, 409);
+    s.cerrada = true;
+    await guardar(s);
+    return json({ ok: true, sala: publica(s) });
+  }
+  return json({ error: 'op debe ser crear, ver, unirse o cerrar.' }, 400);
 }
 
 function json(obj, status) {

@@ -41496,7 +41496,7 @@ function draftAbrir(){
     drRender();
   });
 }
-function draftCerrar(){ drCerrarOfer(); _drVista=''; const ov=document.getElementById('drOv'); if(ov) ov.style.display='none'; }
+function draftCerrar(){ drCerrarOfer(); _drVista=''; try{ clearTimeout(_drSala.timer); }catch(e){} const ov=document.getElementById('drOv'); if(ov) ov.style.display='none'; }
 function drApellido(n){ try{ return dlsNombre(n).a||n; }catch(e){ return n; } }
 function drTier(r){ return r>=88?'t-icono':r>=85?'t-elite':'t-oro'; }
 function drCartaHTML(c,o){
@@ -41533,6 +41533,7 @@ function drKpis(st){
 function drRender(){
   const ov=document.getElementById('drOv'); if(!ov) return;
   if(_drVista==='vs'&&window.DRAFT_CARTAS){ ov.innerHTML=`<div class="dr-wrap">${drVsHTML()}</div>`; return; }
+  if(_drVista==='sala'&&window.DRAFT_CARTAS){ ov.innerHTML=`<div class="dr-wrap">${drSalaHTML()}</div>`; return; }
   const top=(t,s)=>`<div class="dr-top"><div><div class="dr-tit">${t}</div>${s?`<div class="dr-sub">${s}</div>`:''}</div><button class="dr-x" onclick="draftCerrar()">✕ Cerrar</button></div>`;
   let h='';
   if(!DR){
@@ -41710,12 +41711,169 @@ function drVsHTML(){
         <div class="dr-gol">${x.goles.map(g=>`<div style="text-align:${g.lado?'right':'left'}">⚽ ${g.min}' ${_esc(drApellido(g.n))}</div>`).join('')}</div></div>`).join('')+`</div>`;
     h+=`<div class="dr-panel"><h4>El equipo de tu amigo</h4>${drCanchaHTML(r.B.st,{})}</div>`;
   }
-  return h;
+  return h+drSalaPanelHTML();
 }
 // abrir el juego con un link #dt=<código> lleva directo al desafío
 function drVsDelLink(){ try{ const m=location.hash.match(/^#dt=(.+)$/); if(m) setTimeout(()=>drVsAbrir(decodeURIComponent(m[1])),400); }catch(e){} }
 document.addEventListener('DOMContentLoaded',drVsDelLink);
 window.addEventListener('hashchange',drVsDelLink);   // el juego ya abierto y tocan el link
+// ═══════════════════════════════════════════════════════════════════════
+// FASE 116 · SALAS DE TORNEOS ONLINE (CLAUDE.md)
+// ═══════════════════════════════════════════════════════════════════════
+// El servidor es el Worker de Cloudflare del usuario (api=sala): guarda los
+// códigos de los equipos y nada más. Cada celular verifica cada código
+// rearmando el draft (drLeerCodigo) y calcula el cuadro y los partidos con una
+// semilla que sale de la sala y de los códigos: todos ven lo mismo.
+// ⚠️ Es lo ÚNICO del juego que sale a internet además de importar una base, y
+// sólo cuando tocás crear, entrar o actualizar una sala.
+const DR_LS_SALAS='dt_salas', DR_LS_WK='dt_worker', DR_SALA_REFRESCO=20000;
+let _drSala={id:'',data:null,err:'',cargando:false,timer:null,entrar:'',crearN:'',cupo:8};
+function drWorker(){ try{ return String(localStorage.getItem(DR_LS_WK)||localStorage.getItem('cf_worker')||'').trim().replace(/\/+$/,''); }catch(e){ return ''; } }
+function drSetWorker(v){ try{ localStorage.setItem(DR_LS_WK,String(v||'').trim().replace(/\/+$/,'')); }catch(e){} }
+function drSalas(){ try{ return JSON.parse(localStorage.getItem(DR_LS_SALAS)||'[]'); }catch(e){ return []; } }
+function drSalaAnotar(o){ const L=drSalas().filter(x=>x.id!==o.id); L.unshift(Object.assign({},drSalas().find(x=>x.id===o.id)||{},o)); try{ localStorage.setItem(DR_LS_SALAS,JSON.stringify(L.slice(0,20))); }catch(e){} }
+async function drSalaPedir(op,body,w){
+  w=(w||drWorker()).replace(/\/+$/,'');
+  if(!/^https?:\/\/[^\s]+$/.test(w)) throw new Error('Falta la dirección de tu Worker de Cloudflare (https://….workers.dev).');
+  const url=w+'/?api=sala&op='+op+(op==='ver'?'&id='+encodeURIComponent(body.id):'');
+  const viejo='Tu Worker es de antes de las salas: actualizalo con cloudflare-worker/sportdb-cache.js del repo.';
+  let r; try{ r=await fetch(url,op==='ver'?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); }
+  catch(e){
+    // ⚠️ un Worker viejo contesta el preflight sólo con GET y el navegador corta el
+    // POST antes de mandarlo: parece "sin conexión". El ping dice si es eso.
+    let pg=null; try{ pg=await (await fetch(w+'/?api=ping',{cache:'no-store'})).json(); }catch(e2){}
+    if(pg&&pg.ok&&!pg.salas) throw new Error(viejo);
+    throw new Error('No hay conexión con el Worker (¿sin internet o la dirección está mal?).');
+  }
+  let j=null; try{ j=await r.json(); }catch(e){}
+  if(!j) throw new Error('El Worker no contestó bien ('+r.status+').');
+  if(j.error){ if(/api debe ser|Missing API key/.test(j.error)) throw new Error(viejo); throw new Error(j.error); }
+  return j;
+}
+function drSalaIdDe(txt){ const t=String(txt||''); const m=t.match(/#sala=([A-Za-z0-9]{4,8})/)||t.match(/\b([A-Z0-9]{6})\b/i); return m?m[1].toUpperCase():''; }
+async function drSalaCrear(){
+  const cod=drVsCodigoSel(); if(!cod){ _drSala.err='Elegí uno de tus equipos para entrar a la sala.'; drRender(); return; }
+  const n=(document.getElementById('drSalaNom')||{}).value||'', cupo=+((document.getElementById('drSalaCupo')||{}).value||8);
+  _drSala.cargando=true; _drSala.err=''; drRender();
+  try{
+    const w=drWorker(), c=await drSalaPedir('crear',{nombre:n,cupo},w);
+    const j=await drSalaPedir('unirse',{id:c.sala.id,cod},w);
+    drSalaAnotar({id:c.sala.id,w,nombre:c.sala.nombre,clave:c.clave,cod,f:new Date().toISOString().slice(0,10)});
+    _drSala.cargando=false; drSalaAbrir(c.sala.id,j.sala);
+  }catch(e){ _drSala.cargando=false; _drSala.err=e.message; drRender(); }
+}
+async function drSalaEntrar(){
+  const cod=drVsCodigoSel(); if(!cod){ _drSala.err='Elegí uno de tus equipos para entrar a la sala.'; drRender(); return; }
+  const txt=(document.getElementById('drSalaEnt')||{}).value||_drSala.entrar, id=drSalaIdDe(txt);
+  const mw=String(txt).match(/[#&]w=([^&\s]+)/); if(mw){ try{ drSetWorker(decodeURIComponent(mw[1])); }catch(e){} }
+  if(!id){ _drSala.err='Pegá el código de la sala (seis letras) o el link.'; drRender(); return; }
+  _drSala.cargando=true; _drSala.err=''; drRender();
+  try{ const w=drWorker(), j=await drSalaPedir('unirse',{id,cod},w);
+    drSalaAnotar({id,w,nombre:j.sala.nombre,cod,f:new Date().toISOString().slice(0,10)});
+    _drSala.cargando=false; drSalaAbrir(id,j.sala);
+  }catch(e){ _drSala.cargando=false; _drSala.err=e.message; drRender(); }
+}
+function drSalaAbrir(id,data){
+  _drVista='sala'; _drSala.id=id; _drSala.data=data||null; _drSala.err='';
+  drRender(); if(!data) drSalaRefrescar(); else drSalaProgramar();
+}
+function drSalaProgramar(){
+  clearTimeout(_drSala.timer); _drSala.timer=null;
+  const s=_drSala.data; if(!s||_drVista!=='sala') return;
+  if(!drSalaCuadro(s).completa) _drSala.timer=setTimeout(()=>{ const ov=document.getElementById('drOv'); if(_drVista==='sala'&&ov&&ov.style.display!=='none') drSalaRefrescar(); },DR_SALA_REFRESCO);
+}
+async function drSalaRefrescar(){
+  const yo=drSalas().find(x=>x.id===_drSala.id)||{};
+  try{
+    let j=await drSalaPedir('ver',{id:_drSala.id},yo.w);
+    // dos que se suman en el mismo segundo se pisan en el Worker: si mi equipo
+    // no quedó y todavía hay lugar, me vuelvo a sumar solo
+    const s=j.sala; if(yo.cod&&!s.equipos.some(e=>e.cod===yo.cod)&&!s.cerrada&&s.equipos.length<s.cupo) j=await drSalaPedir('unirse',{id:s.id,cod:yo.cod},yo.w);
+    _drSala.data=j.sala; _drSala.err='';
+    const C=drSalaCuadro(j.sala);
+    if(C.completa&&yo.cod) drSalaAnotar({id:j.sala.id,gano:C.campeon&&C.campeon.cod===yo.cod,fin:true});
+  }catch(e){ _drSala.err=e.message; }
+  if(_drVista==='sala') drRender();
+  drSalaProgramar();
+}
+async function drSalaCerrar(){
+  const yo=drSalas().find(x=>x.id===_drSala.id)||{}; if(!yo.clave) return;
+  try{ const j=await drSalaPedir('cerrar',{id:_drSala.id,clave:yo.clave},yo.w); _drSala.data=j.sala; _drSala.err=''; }
+  catch(e){ _drSala.err=e.message; }
+  drRender(); drSalaRefrescar();
+}
+// El cuadro: igual en todos los celulares. Los equipos entran por orden de
+// llegada (hasta el cupo), un código que no se puede rearmar queda afuera, y el
+// orden del cuadro se sortea con una semilla de la sala y de todos los códigos.
+let _drCuadroC={k:'',v:null};
+function drSalaCuadro(sala){
+  const ck=JSON.stringify(sala); if(_drCuadroC.k===ck) return _drCuadroC.v;
+  const v=drSalaCuadroCalc(sala); _drCuadroC={k:ck,v}; return v;
+}
+function drSalaCuadroCalc(sala){
+  const lista=(sala.equipos||[]).slice().sort((a,b)=>a.t-b.t||(a.cod<b.cod?-1:1)).slice(0,sala.cupo);
+  const eqs=lista.map(e=>{ const r=drLeerCodigo(e.cod); return r.err?{cod:e.cod,err:r.err}:{cod:e.cod,r,nombre:r.nombre,corto:r.apodo||r.nombre}; });
+  const val=eqs.filter(e=>!e.err), completa=(lista.length>=sala.cupo||!!sala.cerrada)&&val.length>=2;
+  if(!completa) return {eqs,completa:false,falta:Math.max(0,sala.cupo-lista.length)};
+  const rng=drRng(drH(sala.id+'|'+val.map(e=>e.cod).sort().join('|'))), ord=val.slice();
+  for(let i=ord.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [ord[i],ord[j]]=[ord[j],ord[i]]; }
+  let P=2; while(P<ord.length) P*=2;
+  const k=P/2, libres=P-ord.length, rondas=[];
+  let pares=[]; for(let i=0;i<k;i++) pares.push([ord[i], i<k-libres?ord[k+i]:null]);   // los libres se reparten: nadie juega contra un hueco dos veces
+  let r=0;
+  while(true){
+    const R=pares.map(([a,b])=>{
+      if(!b) return {a,b:null,pasa:a};
+      const [x,y]=[a,b].sort((p,q)=>p.cod<q.cod?-1:1), m=drPartido(drEquipo(x.r.st,x.nombre),drEquipo(y.r.st,y.nombre),drH(sala.id+'|'+r+'|'+x.cod+'|'+y.cod),true);
+      const ga=x===a?m.ga:m.gb, gb=x===a?m.gb:m.ga, pen=m.pen?(x===a?[m.pen.a,m.pen.b]:[m.pen.b,m.pen.a]):null, ganaX=m.gana===0;
+      return {a,b,ga,gb,pen,pro:m.pro,pasa:(ganaX?x:y)};
+    });
+    rondas.push(R);
+    if(R.length===1) break;
+    pares=[]; for(let i=0;i<R.length;i+=2) pares.push([R[i].pasa,R[i+1].pasa]); r++;
+  }
+  return {eqs,completa:true,rondas,campeon:rondas[rondas.length-1][0].pasa};
+}
+function drSalaRondaNom(n){ return n===1?'Final':n===2?'Semifinales':n===4?'Cuartos':'Octavos'; }
+function drSalaLink(id){ const w=drWorker(); return /^https?:/.test(location.protocol)?(location.origin+location.pathname+'#sala='+id+(w?'&w='+encodeURIComponent(w):'')):''; }
+function drSalaCompartir(){
+  const id=_drSala.id, link=drSalaLink(id), txt='🏆 Sumate a mi torneo del Draft (Director Técnico). Código de sala: '+id+(link?'\n'+link:'');
+  if(navigator.share){ navigator.share({text:txt}).catch(()=>{}); return; }
+  drVsCopiar(txt);
+}
+function drSalaPanelHTML(){
+  const w=drWorker(), S=drSalas();
+  return `<div class="dr-panel"><h4>🌐 Torneo online con amigos</h4>
+   <div class="dr-nota" style="margin-bottom:8px">Una sala junta 4, 8 o 16 equipos del Draft y se juega un cuadro de eliminación. Se guarda en tu Worker de Cloudflare (el mismo del extractor), y cada celular calcula los mismos resultados. Es lo único del juego que usa internet.</div>
+   <div class="dr-nota">Tu Worker:</div><input id="drWk" class="dr-inp" placeholder="https://….workers.dev" value="${_esc(w)}" onchange="drSetWorker(this.value)">
+   <div class="dr-fila" style="margin-top:10px;align-items:center"><input id="drSalaNom" class="dr-inp" style="flex:1 1 160px;width:auto" maxlength="30" placeholder="Nombre del torneo">
+     <select id="drSalaCupo" class="dr-inp" style="flex:none;width:auto">${[4,8,16].map(n=>`<option value="${n}"${n===8?' selected':''}>${n} equipos</option>`).join('')}</select>
+     <button class="dr-btn" onclick="drSalaCrear()"${_drSala.cargando?' disabled':''}>＋ Crear sala</button></div>
+   <div class="dr-fila" style="margin-top:8px;align-items:center"><input id="drSalaEnt" class="dr-inp" style="flex:1 1 160px;width:auto" placeholder="Código de sala o link" value="${_esc(_drSala.entrar||'')}">
+     <button class="dr-btn2" onclick="drSalaEntrar()"${_drSala.cargando?' disabled':''}>Entrar con mi equipo</button></div>
+   ${_drSala.cargando?'<div class="dr-nota" style="margin-top:8px">⏳ Hablando con el Worker…</div>':''}
+   ${_drSala.err&&_drVista==='vs'?`<div class="dr-nota" style="color:#ef5a5a;margin-top:8px">${_esc(_drSala.err)}</div>`:''}
+   ${S.length?'<div class="dr-nota" style="margin-top:10px">Mis salas:</div>'+S.map(x=>`<button class="dr-btn2 dr-eq" onclick="drSalaAbrir('${x.id}')"><b>${_esc(x.id)}</b> · ${_esc(x.nombre||'')} ${x.gano?'🏆':x.fin?'· terminada':''} <span style="color:var(--t3)">${_esc(x.f||'')}</span></button>`).join(''):''}
+  </div>`;
+}
+function drSalaHTML(){
+  const s=_drSala.data, yo=drSalas().find(x=>x.id===_drSala.id)||{};
+  let h=`<div class="dr-top"><div><div class="dr-tit">🌐 Sala ${_esc(_drSala.id)}${s?' · '+_esc(s.nombre):''}</div><div class="dr-sub">${s?(s.cupo+' equipos · eliminación directa, con penales si empatan'):'Cargando…'}</div></div><button class="dr-x" onclick="clearTimeout(_drSala.timer);_drVista='vs';drRender()">← Volver</button></div>`;
+  if(_drSala.err) h+=`<div class="dr-panel" style="color:#ef5a5a">${_esc(_drSala.err)}</div>`;
+  if(!s) return h+'<div class="dr-nota">⏳ Buscando la sala…</div>';
+  const C=drSalaCuadro(s), mio=c=>c&&c.cod===yo.cod;
+  h+=`<div class="dr-panel"><h4>Equipos (${(s.equipos||[]).length} de ${s.cupo})</h4>`+C.eqs.map((e,i)=>`<div class="md-cr${mio(e)?' md-yo':''}">${i+1}. ${e.err?`<span style="color:#ef5a5a">✗ código inválido (${_esc(e.err)})</span>`:`${_esc(e.nombre)} <span style="color:var(--t3)">· media ${drMedia(e.r.st)} · química ${drQuimica(e.r.st).total}</span>`}</div>`).join('')+
+    (!C.completa?`<div class="dr-nota" style="margin-top:8px">Faltan ${C.falta} equipo${C.falta===1?'':'s'}. La sala se actualiza sola cada 20 segundos.</div>
+     <div class="dr-fila" style="margin-top:8px"><button class="dr-btn" onclick="drSalaCompartir()">📤 Invitar</button><button class="dr-btn2" onclick="drSalaRefrescar()">🔄 Actualizar</button>${yo.clave&&(s.equipos||[]).length>=2&&!s.cerrada?'<button class="dr-btn2" onclick="drSalaCerrar()">🔒 Cerrar la inscripción y jugar</button>':''}</div>
+     <div class="dr-nota" style="margin-top:6px">Código de la sala: <b style="font-family:ui-monospace,Menlo,monospace;letter-spacing:.08em">${_esc(_drSala.id)}</b></div>`:'')+`</div>`;
+  if(C.completa){
+    h+=`<div class="dr-panel"><h4>🏆 Campeón: ${_esc(C.campeon.nombre)}${mio(C.campeon)?' (¡vos!)':''}</h4><div class="md-grupos">`+C.rondas.map(R=>`<div class="dr-ronda"><b>${drSalaRondaNom(R.length)}</b>${R.map(p=>p.b?`<div class="md-cr${mio(p.a)||mio(p.b)?' md-yo':''}">${_esc(p.a.corto)} <span class="md-res">${p.ga}-${p.gb}${p.pen?` (${p.pen[0]}-${p.pen[1]} pen.)`:p.pro?' (alargue)':''}</span> ${_esc(p.b.corto)}</div>`:`<div class="md-cr${mio(p.a)?' md-yo':''}">${_esc(p.a.corto)} <span class="md-res">pasa libre</span></div>`).join('')}</div>`).join('')+`</div></div>`;
+  }
+  return h;
+}
+function drSalaDelLink(){ try{ const h=location.hash; const m=h.match(/^#sala=([A-Za-z0-9]{4,8})/); if(!m) return; const mw=h.match(/[&]w=([^&]+)/); if(mw) drSetWorker(decodeURIComponent(mw[1])); _drSala.entrar=m[1].toUpperCase(); setTimeout(()=>drVsAbrir(),400); }catch(e){} }
+document.addEventListener('DOMContentLoaded',drSalaDelLink);
+window.addEventListener('hashchange',drSalaDelLink);
 // ═══════════════════════════════════════════════════════════════════════
 // FASE 114 · MUNDIAL DE SELECCIONES (CLAUDE.md)
 // ═══════════════════════════════════════════════════════════════════════
