@@ -41174,6 +41174,10 @@ try{ modoInstalar(); }catch(e){ console.error('modoInstalar',e); }
 .md-cr{padding:4px 0;border-top:1px solid var(--bdr);line-height:1.35}.md-cr:first-of-type{border-top:0}
 .md-res{font-family:var(--f-data);font-weight:800;white-space:nowrap;color:var(--tx)}
 .md-pick{gap:10px;align-items:center}.md-pick>span:first-child{min-width:0}.md-pick>span:last-child{flex:none;max-width:42%;text-align:right;font-size:11.5px}
+.dr-inp{width:100%;box-sizing:border-box;background:var(--panel-3);border:1px solid var(--bdr);border-radius:10px;color:var(--tx);padding:10px 12px;font-size:14px;font-family:inherit;resize:vertical}
+.dr-inp:focus{outline:2px solid var(--gold);outline-offset:1px}
+.dr-cod{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;margin-top:4px}
+.dr-eq{display:block;width:100%;text-align:left;margin-bottom:6px;font-size:13px}
 .dr-trofeo{display:inline-flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--gold);border-radius:10px;padding:7px 10px;font-size:12px;margin:0 6px 6px 0}
 @media (max-width:600px){ #drOv .dr-wrap,#mdOv .dr-wrap{padding:10px 10px 40px} .md-grupos{grid-template-columns:1fr 1fr;gap:6px} .md-grupos .dr-ronda{padding:6px 7px!important;min-width:0} .md-tab{font-size:11px} .dr-kpi{padding:6px 8px} .dr-kpi b{font-size:19px} .dr-kpi span{font-size:10.5px} .dr-cuadro{grid-template-columns:repeat(2,1fr)} .dr-lista{columns:1} .dr-marc .gl{font-size:34px} }
 </style>
@@ -41193,6 +41197,7 @@ const DR_K=8;                // cuánto pesa la diferencia de fuerza en los gole
 const DR_QPESO=0.6;          // puntos de media que vale cada punto de química de un jugador (sobre 6)
 const DR_OF_LAZO=2;          // de las 5 ofertas, cuántas se conectan con un vecino
 const DR_LS='dt_draft', DR_LS_VIT='dt_draft_vit';
+const DR_S36='0123456789a';   // un puesto (0-10) en un carácter, para el código
 let DR=null, _drSel=null, _drVista='', _drCs=null, _drPools={}, _drTemasC=null, _drLinksC={}, _drEstado=0, _drCola=[];
 
 function drCargar(cb){
@@ -41280,6 +41285,7 @@ function drOfertas(st,slot){
   const resto=drSortea([drPool(sp)],rng,5-conLazo.length,us.concat(conLazo.map(i=>drCartas()[i].k)));
   const todas=conLazo.concat(resto);
   for(let i=todas.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [todas[i],todas[j]]=[todas[j],todas[i]]; }
+  if(st.ev) st.ev.push('o'+DR_S36[slot]);   // se registra cuándo se sortearon (Fase 115)
   return (st.of[k]=todas);
 }
 function drCapitanes(st){
@@ -41414,24 +41420,29 @@ function drRival(ronda,seed,sacar){
   return mejor.R;
 }
 // ═══ ESTADO, GUARDADO Y VITRINA ═══ (en el navegador, nunca en G)
-function drGuardar(){ try{ if(DR) localStorage.setItem(DR_LS,JSON.stringify(DR)); else localStorage.removeItem(DR_LS); }catch(e){} }
+function drGuardar(){ try{ if(DR) localStorage.setItem(DR_LS,JSON.stringify(DR)); else localStorage.removeItem(DR_LS); }catch(e){}
+  try{ if(DR&&DR.ev&&DR.fi!=null&&DR.ci!=null&&DR.xi.every(x=>x!=null)) drEqGuardar(DR); }catch(e){} }
 function drLeer(){ try{ const s=localStorage.getItem(DR_LS); return s?JSON.parse(s):null; }catch(e){ return null; } }
 function drVit(){ try{ return Object.assign({jug:0,camp:0,vic:0,mejor:0,titulos:[]},JSON.parse(localStorage.getItem(DR_LS_VIT)||'{}')); }catch(e){ return {jug:0,camp:0,vic:0,mejor:0,titulos:[]}; } }
 function drVitGuardar(v){ try{ localStorage.setItem(DR_LS_VIT,JSON.stringify(v)); }catch(e){} }
 function drNuevo(seed){
-  DR={v:1,cv:(window.DRAFT_CARTAS||{}).v||1,seed:(seed==null?((Date.now()^Math.floor(Math.random()*1e9))>>>0):seed)>>>0,paso:'form',form:null,xi:new Array(11).fill(null),cap:-1,of:{},ronda:0,res:[],riv:null,ult:null};
+  DR={v:1,cv:(window.DRAFT_CARTAS||{}).v||1,seed:(seed==null?((Date.now()^Math.floor(Math.random()*1e9))>>>0):seed)>>>0,paso:'form',form:null,xi:new Array(11).fill(null),cap:-1,of:{},ev:[],ronda:0,res:[],riv:null,ult:null};
   drFormas(DR); drGuardar(); return DR;
 }
-function drElegirForma(f){ if(!DR||DR.paso!=='form'||!FORMS[f]) return; DR.form=f; DR.paso='cap'; DR.capOf=null; drCapitanes(DR); drGuardar(); drRender(); }
+function drElegirForma(f){ if(!DR||DR.paso!=='form'||!FORMS[f]) return; DR.form=f; DR.fi=DR.formOf.indexOf(f); DR.paso='cap'; DR.capOf=null; drCapitanes(DR); drGuardar(); drRender(); }
 function drElegirCapitan(id){
   if(!DR||DR.paso!=='cap'||!(DR.capOf||[]).includes(id)) return;
-  const c=drCartas()[id], S=FORMS[DR.form];
+  DR.ci=DR.capOf.indexOf(id); drPonerCap(DR,id); DR.paso='arma'; drGuardar(); drRender();
+}
+function drPonerCap(st,id){
+  const c=drCartas()[id], S=FORMS[st.form];
   let slot=S.findIndex(s=>DR_FIT[s.pos]&&DR_FIT[s.pos][c.p]===1); if(slot<0) slot=S.findIndex(s=>drNatural(c,s.pos)); if(slot<0) slot=S.findIndex(s=>s.pos!=='ARQ');
-  DR.xi[slot]=id; DR.cap=slot; DR.paso='arma'; drGuardar(); drRender();
+  st.xi[slot]=id; st.cap=slot;
 }
 function drElegirCarta(slot,id){
   if(!DR||DR.paso!=='arma'||DR.xi[slot]!=null||!drOfertas(DR,slot).includes(id)) return;
   if(drUsados(DR,slot).includes(drCartas()[id].k)) return;   // ya está en el equipo (otra versión o la misma)
+  if(DR.ev) DR.ev.push('p'+DR_S36[slot]+drOfertas(DR,slot).indexOf(id));
   DR.xi[slot]=id; drGuardar(); drCerrarOfer(); drRender();
 }
 function drTocar(i){
@@ -41440,12 +41451,12 @@ function drTocar(i){
   if(DR.paso!=='arma'&&DR.paso!=='torneo') return;
   if(_drSel==null){ if(DR.xi[i]!=null){ _drSel=i; drRender(); } return; }
   if(_drSel===i){ _drSel=null; drRender(); return; }
-  const a=_drSel, b=i; [DR.xi[a],DR.xi[b]]=[DR.xi[b],DR.xi[a]];
-  if(DR.cap===a) DR.cap=b; else if(DR.cap===b) DR.cap=a;
+  const a=_drSel, b=i; drCambiar(DR,a,b); if(DR.ev) DR.ev.push('x'+DR_S36[a]+DR_S36[b]);
   // las ofertas de un puesto vacío se sortearon para ESE puesto: si se mueve una
   // carta a un hueco, el hueco nuevo conserva sus propias ofertas
   _drSel=null; drGuardar(); drRender();
 }
+function drCambiar(st,a,b){ [st.xi[a],st.xi[b]]=[st.xi[b],st.xi[a]]; if(st.cap===a) st.cap=b; else if(st.cap===b) st.cap=a; }
 function drAlTorneo(){
   if(!DR||DR.paso!=='arma'||DR.xi.some(x=>x==null)) return;
   const R=[], sac=[]; for(let r=0;r<DR_RONDAS.length;r++){ const x=drRival(r,drH(DR.seed+':riv:'+r),sac); sac.push(x.tema); R.push(x); }
@@ -41485,7 +41496,7 @@ function draftAbrir(){
     drRender();
   });
 }
-function draftCerrar(){ drCerrarOfer(); const ov=document.getElementById('drOv'); if(ov) ov.style.display='none'; }
+function draftCerrar(){ drCerrarOfer(); _drVista=''; const ov=document.getElementById('drOv'); if(ov) ov.style.display='none'; }
 function drApellido(n){ try{ return dlsNombre(n).a||n; }catch(e){ return n; } }
 function drTier(r){ return r>=88?'t-icono':r>=85?'t-elite':'t-oro'; }
 function drCartaHTML(c,o){
@@ -41521,13 +41532,14 @@ function drKpis(st){
 }
 function drRender(){
   const ov=document.getElementById('drOv'); if(!ov) return;
+  if(_drVista==='vs'&&window.DRAFT_CARTAS){ ov.innerHTML=`<div class="dr-wrap">${drVsHTML()}</div>`; return; }
   const top=(t,s)=>`<div class="dr-top"><div><div class="dr-tit">${t}</div>${s?`<div class="dr-sub">${s}</div>`:''}</div><button class="dr-x" onclick="draftCerrar()">✕ Cerrar</button></div>`;
   let h='';
   if(!DR){
     const v=drVit();
     h=top('🃏 Draft de leyendas','Cartas de 2000 a 2026, con la media que tenía cada jugador ese año.')+
     `<div class="dr-panel"><h4>Cómo se juega</h4><div class="dr-nota">Elegís la formación y el capitán, y después, puesto por puesto, uno de cinco jugadores. Los que comparten país, liga o club suman <b>química</b> con sus vecinos de la cancha: un once de estrellas sueltas rinde menos que uno que se conoce. Con el equipo armado jugás cuatro partidos seguidos (octavos, cuartos, semi y final). Si ganás los cuatro, la copa va a tu vitrina.</div>
-    <div class="dr-ini-cta" style="margin-top:12px"><button class="dr-btn" onclick="drNuevo();drRender()">▶ Empezar un draft</button></div></div>
+    <div class="dr-ini-cta" style="margin-top:12px"><button class="dr-btn" onclick="drNuevo();drRender()">▶ Empezar un draft</button><button class="dr-btn2" onclick="drVsAbrir()">⚔️ Jugar contra un amigo</button></div></div>
     <div class="dr-panel"><h4>Tu vitrina</h4><div class="dr-kpis"><div class="dr-kpi"><b>${v.jug}</b><span>Drafts jugados</span></div><div class="dr-kpi"><b>${v.camp}</b><span>Copas ganadas</span></div><div class="dr-kpi"><b>${v.vic}</b><span>Partidos ganados</span></div><div class="dr-kpi"><b>${v.mejor||0}/4</b><span>Mejor campaña</span></div></div>
     ${v.titulos.length?'<div style="margin-top:10px">'+v.titulos.slice(0,12).map(t=>`<span class="dr-trofeo">🏆 <span>${_esc(t.f)} · media ${t.media} · química ${t.quim}<br><b>${_esc(drApellido(t.cap))} ${t.capY||''}</b> · ${_esc(t.form)}</span></span>`).join('')+'</div>':'<div class="dr-nota" style="margin-top:8px">Todavía no ganaste ninguna copa del Draft.</div>'}</div>`;
   } else if(DR.paso==='form'){
@@ -41564,7 +41576,7 @@ function drTorneoHTML(){
      <div class="dr-ini-cta" style="margin-top:12px"><button class="dr-btn" onclick="drJugar()">▶ Jugar ${DR_RONDAS[DR.ronda].n.toLowerCase()}</button><span class="dr-nota">Capitán rival: ${_esc(cap.n)} ${cap.y}</span></div></div>`; }
   else { const gan=DR.res.filter(r=>r.gana===0).length;
     sig=`<div class="dr-panel"><h4>${DR.campeon?'Ganaste los cuatro partidos':'Ganaste '+gan+' de 4'}</h4><div class="dr-nota">${DR.campeon?'La copa ya está en tu vitrina.':'Para la próxima: mirá la química de cada puesto antes de elegir.'}</div>
-     <div class="dr-ini-cta" style="margin-top:10px"><button class="dr-btn" onclick="DR=null;drGuardar();drNuevo();drRender()">▶ Otro draft</button><button class="dr-btn2" onclick="DR=null;drGuardar();drRender()">Ver la vitrina</button></div></div>`; }
+     <div class="dr-ini-cta" style="margin-top:10px"><button class="dr-btn" onclick="DR=null;drGuardar();drNuevo();drRender()">▶ Otro draft</button>${DR.ev?`<button class="dr-btn2" onclick="_drVs.sel=${DR.seed};drVsAbrir()">⚔️ Desafiar a un amigo con este equipo</button>`:''}<button class="dr-btn2" onclick="DR=null;drGuardar();drRender()">Ver la vitrina</button></div></div>`; }
   const cancha=`<div class="dr-panel"><h4>Tu equipo</h4><div class="dr-nota" style="margin-bottom:8px">${DR.paso==='torneo'?'Entre partido y partido podés cambiar de lugar a dos jugadores tocándolos.':''}</div>${drCanchaHTML(DR,{tocar:DR.paso==='torneo'})}</div>`;
   return cuadro+'<div style="height:12px"></div>'+ult+sig+cancha;
 }
@@ -41580,6 +41592,130 @@ function drAbrirOfer(slot){
   d.style.display='flex';
 }
 function drCerrarOfer(){ const d=document.getElementById('drOfer'); if(d) d.style.display='none'; }
+// ═══════════════════════════════════════════════════════════════════════
+// FASE 115 · JUGAR CONTRA UN AMIGO CON UN CÓDIGO (CLAUDE.md)
+// ═══════════════════════════════════════════════════════════════════════
+// El código NO lista las cartas: lleva la semilla del draft y cada cosa que
+// pasó (qué formación, qué capitán, cuándo se sortearon las ofertas de cada
+// puesto, qué se eligió y qué se cambió de lugar). El celular del amigo vuelve
+// a jugar el draft paso a paso y comprueba que cada carta salió de verdad en
+// las ofertas: no se puede inventar un once de 91.
+//   DT1-<versión de cartas>-<semilla>-<formación><capitán>-<eventos>-<planteo>-<apodo>-<control>
+// La serie es al mejor de tres y la semilla de cada partido sale de los DOS
+// códigos ordenados: los dos ven exactamente los mismos resultados.
+const DR_COD='DT1', DR_LS_EQS='dt_draft_eqs', DR_LS_APODO='dt_apodo', DR_LS_VS='dt_desafios';
+let _drVs={rival:'',sel:null,res:null,err:''};
+function drApodoLimpio(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9 ]/g,'').replace(/\s+/g,' ').trim().slice(0,16); }
+function drApodo(){ try{ return drApodoLimpio(localStorage.getItem(DR_LS_APODO)||''); }catch(e){ return ''; } }
+function drSetApodo(v){ try{ localStorage.setItem(DR_LS_APODO,drApodoLimpio(v)); }catch(e){} }
+function drControl(t){ return (drH(t)%1296).toString(36).padStart(2,'0'); }
+function drCodigo(st,apodo){
+  if(!st||st.fi==null||st.ci==null||!st.xi||st.xi.some(x=>x==null)) return null;
+  const ev=Array.isArray(st.ev)?st.ev.join(''):String(st.ev||'');
+  const cuerpo=[DR_COD,st.cv||1,(st.seed>>>0).toString(36),String(st.fi)+String(st.ci),ev,st.ment||'eq',drApodoLimpio(apodo==null?drApodo():apodo).replace(/ /g,'_')].join('-');
+  return cuerpo+'-'+drControl(cuerpo);
+}
+// Lee un código (o un link con #dt=) y rearma el equipo jugando el draft de nuevo
+function drLeerCodigo(txt){
+  const mal=m=>({err:m});
+  const m=String(txt||'').match(/DT1-[A-Za-z0-9_-]+/); if(!m) return mal('No encontré un código de equipo (empieza con DT1-).');
+  const cod=m[0], P=cod.split('-'); if(P.length!==8) return mal('El código está incompleto: ¿se cortó al copiarlo?');
+  if(drControl(P.slice(0,7).join('-'))!==P[7]) return mal('El código tiene un error: ¿se cortó o se cambió una letra al copiarlo?');
+  const cv=+P[1]; if(cv!==((window.DRAFT_CARTAS||{}).v||1)) return mal('Ese equipo es de otra versión de las cartas: actualicen los dos el juego.');
+  const seed=parseInt(P[2],36)>>>0, fi=+P[3][0], ci=+P[3][1], ev=P[4], ment=P[5], apodo=drApodoLimpio(P[6].replace(/_/g,' '));
+  if(!DR_MENT[ment]||P[3].length!==2) return mal('El código tiene un error.');
+  const st={v:1,cv,seed,form:null,xi:new Array(11).fill(null),cap:-1,of:{},ment,fi,ci};   // sin st.ev: rearmar no registra
+  const F=drFormas(st); if(!(fi>=0&&fi<F.length)) return mal('El código tiene un error.');
+  st.form=F[fi];
+  const C=drCapitanes(st); if(!(ci>=0&&ci<C.length)) return mal('El código tiene un error.');
+  drPonerCap(st,C[ci]);
+  const S=s=>DR_S36.indexOf(s);
+  for(let i=0;i<ev.length;){
+    const t=ev[i], a=S(ev[i+1]); if(a<0) return mal('El código tiene un error.');
+    if(t==='o'){ drOfertas(st,a); i+=2; }
+    else if(t==='p'){ const k=+ev[i+2], o=drOfertas(st,a), id=o[k];
+      if(id==null||st.xi[a]!=null||drUsados(st,a).includes(drCartas()[id].k)) return mal('Ese equipo no salió de un draft de verdad.');
+      st.xi[a]=id; i+=3; }
+    else if(t==='x'){ const b=S(ev[i+2]); if(b<0) return mal('El código tiene un error.'); drCambiar(st,a,b); i+=3; }
+    else return mal('El código tiene un error.');
+  }
+  if(st.xi.some(x=>x==null)) return mal('Ese equipo está incompleto.');
+  st.ev=ev;
+  return {st,apodo,cod,nombre:apodo?('El equipo de '+apodo):drNombreEq(st)};
+}
+// La serie al mejor de tres. Devuelve los partidos vistos desde "mio".
+function drSerie(codMio,codRival){
+  const A=drLeerCodigo(codMio), B=drLeerCodigo(codRival);
+  if(A.err) return {err:'Tu equipo: '+A.err}; if(B.err) return {err:B.err};
+  if(A.cod===B.cod) return {err:'Es tu mismo equipo: pegá el código de tu amigo.'};
+  const [c1,c2]=[A.cod,B.cod].sort(), yo1=A.cod===c1;
+  const X=yo1?A:B, Y=yo1?B:A, E1=drEquipo(X.st,X.nombre), E2=drEquipo(Y.st,Y.nombre);
+  const par=[]; let w1=0,w2=0;
+  for(let n=1;n<=3&&w1<2&&w2<2;n++){ const x=drPartido(E1,E2,drH(c1+'|'+c2+'|'+n),true); par.push(x); if(x.gana===0) w1++; else w2++; }
+  // de mi lado
+  const mios=par.map(x=>yo1?x:{ga:x.gb,gb:x.ga,ht:[x.ht[1],x.ht[0]],pro:x.pro,pen:x.pen?{a:x.pen.b,b:x.pen.a,gana:1-x.pen.gana}:null,gana:1-x.gana,goles:x.goles.map(g=>Object.assign({},g,{lado:1-g.lado}))});
+  const yo=yo1?w1:w2, el=yo1?w2:w1;
+  return {par:mios,yo,el,gano:yo>el,miNombre:A.nombre,suNombre:B.nombre,A,B};
+}
+// ═══ MIS EQUIPOS ═══ cada once completo del draft queda guardado (los últimos 12)
+function drEqs(){ try{ return JSON.parse(localStorage.getItem(DR_LS_EQS)||'[]'); }catch(e){ return []; } }
+function drEqGuardar(st){
+  const L=drEqs().filter(e=>e.seed!==st.seed);
+  L.unshift({seed:st.seed,cv:st.cv||1,fi:st.fi,ci:st.ci,ev:(st.ev||[]).join(''),ment:st.ment||'eq',xi:st.xi.slice(),cap:st.cap,form:st.form,
+    media:drMedia(st),quim:drQuimica(st).total,cap_n:(drCartas()[st.xi[st.cap]]||{}).n||'',f:new Date().toISOString().slice(0,10)});
+  try{ localStorage.setItem(DR_LS_EQS,JSON.stringify(L.slice(0,12))); }catch(e){}
+}
+function drVsAbrir(rival){
+  draftAbrir(); _drVista='vs'; _drVs.res=null; _drVs.err='';
+  if(rival) _drVs.rival=rival;
+  const L=drEqs(); if(_drVs.sel==null&&L.length) _drVs.sel=L[0].seed;
+  drCargar(()=>drRender());
+}
+function drVsCerrar(){ _drVista=''; drRender(); }
+function drVsCodigoSel(){ const e=drEqs().find(x=>x.seed===_drVs.sel); return e?drCodigo(e):null; }
+function drVsLink(cod){ return /^https?:/.test(location.protocol)?(location.origin+location.pathname+'#dt='+cod):''; }
+function drVsCompartir(){
+  const cod=drVsCodigoSel(); if(!cod) return;
+  const link=drVsLink(cod), txt='⚔️ Te desafío en el Draft del Director Técnico. Pegá este código en "Jugar contra un amigo":\n'+cod+(link?'\n'+link:'');
+  if(navigator.share){ navigator.share({text:txt}).catch(()=>{}); return; }
+  drVsCopiar(txt);
+}
+function drVsCopiar(txt){
+  const fin=ok=>{ const m=document.getElementById('drVsMsg'); if(m) m.textContent=ok?'✅ Copiado. Mandáselo a tu amigo.':'Seleccioná el código y copialo a mano.'; };
+  try{ navigator.clipboard.writeText(txt).then(()=>fin(true),()=>fin(false)); }catch(e){ fin(false); }
+}
+function drVsJugar(){
+  const inp=document.getElementById('drVsRival'); if(inp) _drVs.rival=inp.value;
+  const mio=drVsCodigoSel(); if(!mio){ _drVs.err='Elegí uno de tus equipos.'; drRender(); return; }
+  const r=drSerie(mio,_drVs.rival);
+  if(r.err){ _drVs.err=r.err; _drVs.res=null; drRender(); return; }
+  _drVs.err=''; _drVs.res=r;
+  try{ const H=JSON.parse(localStorage.getItem(DR_LS_VS)||'[]'); H.unshift({f:new Date().toISOString().slice(0,10),rival:r.suNombre,yo:r.yo,el:r.el}); localStorage.setItem(DR_LS_VS,JSON.stringify(H.slice(0,20))); }catch(e){}
+  drRender();
+}
+function drVsHTML(){
+  const L=drEqs(), apodo=drApodo(), cod=drVsCodigoSel();
+  let h=`<div class="dr-top"><div><div class="dr-tit">⚔️ Jugar contra un amigo</div><div class="dr-sub">Cada uno manda el código de un equipo armado en el Draft. La serie es al mejor de tres y los dos ven los mismos resultados.</div></div><button class="dr-x" onclick="drVsCerrar()">← Volver</button></div>`;
+  h+=`<div class="dr-panel"><h4>1 · Tu nombre</h4><input id="drVsApodo" class="dr-inp" maxlength="16" placeholder="Cómo te ve tu amigo" value="${_esc(apodo)}" onchange="drSetApodo(this.value);drRender()"></div>`;
+  h+=`<div class="dr-panel"><h4>2 · Tu equipo</h4>`+(L.length?L.map(e=>`<button class="dr-btn2 dr-eq${e.seed===_drVs.sel?' md-on':''}" onclick="_drVs.sel=${e.seed};_drVs.res=null;drRender()"><b>${e.media}</b> · química ${e.quim} · ${_esc(e.form)} · capitán ${_esc(drApellido(e.cap_n))} <span style="color:var(--t3)">${_esc(e.f)}</span></button>`).join('')
+    +(cod?`<div class="dr-nota" style="margin-top:8px">Tu código:</div><input class="dr-inp dr-cod" readonly value="${_esc(cod)}" onclick="this.select()"><div class="dr-fila" style="margin-top:8px"><button class="dr-btn" onclick="drVsCompartir()">📤 Mandar el código</button><button class="dr-btn2" onclick="drVsCopiar('${cod}')">📋 Copiar</button></div><div id="drVsMsg" class="dr-nota" style="margin-top:6px"></div>`:'')
+    :`<div class="dr-nota">Todavía no tenés equipos: cuando completás un once en el Draft, queda guardado acá.</div><div style="margin-top:8px"><button class="dr-btn" onclick="drVsCerrar();if(!DR){drNuevo();}drRender()">▶ Armar uno</button></div>`)+`</div>`;
+  h+=`<div class="dr-panel"><h4>3 · El código de tu amigo</h4><textarea id="drVsRival" class="dr-inp" rows="2" placeholder="DT1-…">${_esc(_drVs.rival||'')}</textarea>
+    <div class="dr-ini-cta" style="margin-top:8px"><button class="dr-btn" onclick="drVsJugar()"${L.length?'':' disabled'}>▶ Jugar la serie</button></div>${_drVs.err?`<div class="dr-nota" style="color:#ef5a5a;margin-top:8px">${_esc(_drVs.err)}</div>`:''}</div>`;
+  const r=_drVs.res;
+  if(r){
+    h+=`<div class="dr-panel"><h4>${r.gano?'🏆 Ganaste la serie':'Perdiste la serie'} ${r.yo}-${r.el}</h4><div class="dr-nota" style="margin-bottom:8px">${_esc(r.miNombre)} (media ${drMedia(r.A.st)}, química ${drQuimica(r.A.st).total}) contra ${_esc(r.suNombre)} (media ${drMedia(r.B.st)}, química ${drQuimica(r.B.st).total})</div>`+
+      r.par.map((x,i)=>`<div class="dr-ronda" style="margin-bottom:8px"><b>Partido ${i+1}</b><div class="dr-marc" style="margin:4px 0"><span class="eq">${_esc(r.miNombre)}</span><span class="gl" style="font-size:30px">${x.ga} - ${x.gb}</span><span class="eq">${_esc(r.suNombre)}</span></div>
+        <div class="dr-nota" style="text-align:center">${x.pro?'con alargue':''}${x.pen?` · penales ${x.pen.a}-${x.pen.b}`:''}</div>
+        <div class="dr-gol">${x.goles.map(g=>`<div style="text-align:${g.lado?'right':'left'}">⚽ ${g.min}' ${_esc(drApellido(g.n))}</div>`).join('')}</div></div>`).join('')+`</div>`;
+    h+=`<div class="dr-panel"><h4>El equipo de tu amigo</h4>${drCanchaHTML(r.B.st,{})}</div>`;
+  }
+  return h;
+}
+// abrir el juego con un link #dt=<código> lleva directo al desafío
+function drVsDelLink(){ try{ const m=location.hash.match(/^#dt=(.+)$/); if(m) setTimeout(()=>drVsAbrir(decodeURIComponent(m[1])),400); }catch(e){} }
+document.addEventListener('DOMContentLoaded',drVsDelLink);
+window.addEventListener('hashchange',drVsDelLink);   // el juego ya abierto y tocan el link
 // ═══════════════════════════════════════════════════════════════════════
 // FASE 114 · MUNDIAL DE SELECCIONES (CLAUDE.md)
 // ═══════════════════════════════════════════════════════════════════════

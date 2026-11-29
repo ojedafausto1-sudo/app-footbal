@@ -176,6 +176,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('tocando, se llenan los once', await pg.evaluate(() => DR.xi.every(x => x != null) && !!document.querySelector('#drOv .dr-btn')));
   // recargar a mitad: el draft sigue igual
   const antes = await pg.evaluate(() => JSON.stringify(DR.xi) + DR.seed);
+  await pg.waitForTimeout(1000);   // Chromium guarda el localStorage en segundo plano (ver Fase 114)
   await pg.reload({ waitUntil: 'load' }); await pg.waitForTimeout(300);
   await pg.click('#tsDraftBtn'); await pg.waitForFunction(() => document.querySelector('#drOv .dr-cancha'), null, { timeout: 8000 });
   chk('recargar la página no pierde ni re-sortea el draft', await pg.evaluate(a => JSON.stringify(DR.xi) + DR.seed === a, antes));

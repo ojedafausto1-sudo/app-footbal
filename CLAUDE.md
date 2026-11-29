@@ -26,7 +26,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115` |
 
 ## Formato de `players-db.js`
 
@@ -10318,11 +10318,51 @@ partidos se simulan con el mismo motor.
 Medido (160 Mundiales de 2006): los 8 más fuertes ganan el 90%, el favorito el
 31% y los 8 más flojos nunca. España 2006 33%, Inglaterra 19%, Argentina 12%.
 
-⚠️ **El test espera un segundo antes de recargar**: el Chromium de prueba perdió
-el `localStorage` recién escrito en 1 de cada 2 recargas inmediatas. No pasa
-con un usuario (nadie recarga en el mismo milisegundo).
+⚠️ **Un test que recarga tiene que esperar antes**: Chromium guarda el
+`localStorage` en segundo plano y una recarga en el mismo instante en que se
+escribe pierde la última escritura (medido: 1 de cada 2 recargas inmediatas
+volvía con el Mundial vacío; con 1 segundo de espera, 5 de 5 bien). Con un
+usuario no pasa: nadie recarga en el mismo milisegundo en que toca un botón.
 
 `tests/fase114.js`, **32 checks**.
+
+## Fase 115: jugar contra un amigo con un código
+
+En el Draft, **⚔️ Jugar contra un amigo**: cada uno manda el código de un
+equipo armado en el Draft (por WhatsApp, con **📤 Mandar el código**) y pega el
+del otro. Se juega una serie al mejor de tres y **los dos ven exactamente los
+mismos resultados**, sin servidor.
+
+- ⚠️ **El código NO lista las cartas: lleva el draft entero.**
+  `DT1-<versión de cartas>-<semilla>-<formación><capitán>-<eventos>-<planteo>-<nombre>-<control>`.
+  Los eventos son lo que pasó, en orden: `o`+puesto (se sortearon las ofertas de
+  ese puesto), `p`+puesto+opción (se eligió la carta N de esas ofertas) y
+  `x`+puesto+puesto (se cambiaron de lugar). `drLeerCodigo` **vuelve a jugar el
+  draft** con esa semilla y comprueba que cada carta salió de verdad en las
+  ofertas: no se puede escribir a mano un once de 91. Mide ~85 caracteres.
+  ⚠️ **Por qué hacen falta las aperturas**: las ofertas se congelan la primera
+  vez que se abre un puesto y dependen de los vecinos que ya estaban en la
+  cancha en ESE momento (Fase 113, las dos que se conectan). Sin registrar
+  cuándo se abrió cada puesto, el draft no se puede repetir igual.
+- `DR.ev` (los eventos), `DR.fi` y `DR.ci` (qué formación y qué capitán de las
+  ofertas) se registran en `drOfertas`, `drElegirCarta`, `drTocar`,
+  `drElegirForma` y `drElegirCapitan`. Un draft empezado antes de esta fase no
+  los tiene y no da código.
+- **La semilla de cada partido sale de los DOS códigos ordenados**
+  (`drSerie`): desde el otro lado se ve la misma serie con los marcadores dados
+  vuelta. El nombre (`dt_apodo`, sin tildes ni símbolos) va en el código, así
+  que cambiarlo cambia la serie: los dos tienen que usar los códigos que se
+  mandaron.
+- **"Mis equipos"** (`dt_draft_eqs`, los últimos 12): cada once completo del
+  Draft queda guardado al guardar el draft, con su código.
+- **El link `#dt=<código>`** abre el juego directo en el desafío con el código
+  del rival puesto (también con el juego ya abierto: `hashchange`). Desde
+  `file://` no hay link para mandar, sólo el código.
+- Un código cortado, con una letra cambiada (dígito de control), de otra
+  versión de las cartas o que no sale de un draft real se rechaza con un
+  mensaje que dice cuál de esas cosas pasó.
+
+`tests/fase115.js`, **21 checks**.
 
 ## Deploy
 
