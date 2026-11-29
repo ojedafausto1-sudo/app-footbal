@@ -21,11 +21,12 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `netlify/functions/sportdb.js` | Proxy (soporta transfermarkt, flashscore, tmapi, tmcoach) |
 | `netlify/functions/kit.js` | Dibuja camisetas y escudos en PNG para cargarlos en otro juego (Fase 108). `/kit/<c1>-<c2>-<tipo>.png` |
 | `cloudflare-worker/sportdb-cache.js` | Mismo proxy + caché KV. El usuario lo tiene desplegado |
+| `draft-cartas.js` + `tools/draft-cartas.js` | Las 9.894 cartas del modo Draft (Fase 113), **generadas**: `node tools/draft-cartas.js` las saca con las medias del juego de cada temporada. No se editan a mano (los índices son el código de un equipo) |
 | `three.min.js` | three.js r160, **local** (el juego no pide nada por red). Se carga recién cuando hace falta 3D (Fase 71) |
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113` |
 
 ## Formato de `players-db.js`
 
@@ -10203,6 +10204,68 @@ sobre Jugadores). La única columna para completar es **Hecho** (una X).
   el mismo año.
 - Verificado en las 27: los clubes suman exactamente las filas de Jugadores y
   cada club da jugadores = crear + probablemente + buscar.
+
+## Fase 113: el modo Draft (cartas de 2000 a 2026)
+
+Un mini-juego aparte de la carrera, desde **🃏 Draft de leyendas** en el inicio
+("Otros modos"): elegís la formación (una de 5), el capitán (uno de 5, de 87 o
+más) y después, puesto por puesto, uno de cinco jugadores. Con el once armado
+se juegan cuatro partidos seguidos (octavos, cuartos, semi y final); si ganás
+los cuatro, la copa va a la vitrina del modo.
+
+- **No toca `G`.** El draft en curso vive en `localStorage['dt_draft']` (`DR`) y
+  la vitrina en `dt_draft_vit`. Se puede abrir sin haber empezado una carrera y
+  cerrar vuelve al inicio.
+- **Las cartas son `draft-cartas.js`** (580 KB, se carga recién al entrar, como
+  three.js; está en el núcleo de `sw.js` para jugar sin internet). Lo genera
+  `tools/draft-cartas.js` pasando cada fila por `_filaAJugador`: la media es la
+  del juego en ese año. Media 80+, hasta 3 versiones por jugador (nombre + año de
+  nacimiento) separadas por 3 años, las de mejor media primero.
+  ⚠️ **Se excluye toda carta con `valRef`** (la tasación prestada de otro año u
+  otro club, Fase 74): trae homónimos — "Kaká" del Brasiliense 2008 con los 55M
+  del de Milan, "Ronaldo" del Paysandu, "Emerson" de la Portuguesa, todos en 91.
+  Medido sobre las 80+: el 5-30% según el año tiene `valRef`. Las de valor
+  reconstruido por un traspaso real (`valRec`, Fase 103) se quedan: son la mitad.
+  ⚠️ Quedan veteranos con un valor real de TM que la curva de edad sube a 90+
+  (Mangone en el Parma 2001, Siviglia 2005): es la media que da el juego.
+- **Todo el azar sale de la semilla del draft** (`drRng` = mulberry32, `drH`):
+  las formaciones, las ofertas, los rivales y los partidos. Recargar no
+  re-sortea nada (las ofertas de un puesto se guardan la primera vez que se
+  abren) y el test cuenta **0 `Math.random`**. Es la base de la Fase 115: dos
+  jugadores con la misma semilla ven el mismo partido.
+- **El puesto** (`DR_FIT`): natural 1 (MI y EI son el mismo), cercano 0,86-0,95,
+  otro 0,72 y un arquero de campo (o al revés) 0,35. Fuera de puesto la media
+  efectiva baja `(1−fit)×55`.
+- **La química** (`drLinks`, `drLazo`, `drQuimica`): los lazos salen de las
+  posiciones del dibujo (los 2 vecinos más cercanos + los que están a 25 o
+  menos). Compañeros del mismo club Y año = 3; país + liga, o país + club = 2
+  (verde); una sola cosa = 1 (amarillo); nada = 0. La química de cada jugador
+  (0-10) sale del promedio de sus lazos y de su puesto; el capitán suma 1; el
+  equipo suma hasta 100. Cada punto de química de un jugador sobre 6 vale
+  `DR_QPESO`=0,6 de media.
+  ⚠️ **Con cinco ofertas al azar la química no era una decisión**: de 21 ligas y
+  27 años casi nunca había lazos (medido: elegir por química daba 55 contra 48 y
+  el mismo 27% de copas). Ahora **dos de las cinco ofertas** (`DR_OF_LAZO`) se
+  conectan con un vecino que ya está en la cancha (`drPoolLazos`).
+- **El partido** (`drPartido`): fuerza de ataque y de defensa ponderada por
+  puesto (`DR_ATK`/`DR_DEF`), goles esperados `1,35·e^((ataque−defensa)/8)`,
+  Poisson en dos tiempos (45/55), goleador sorteado con peso por puesto y media,
+  alargue y penales en eliminación. Trabaja sobre un equipo GENÉRICO
+  (`drEquipo` → `{jug:[{n,r,sp,fit,q}]}`): el Mundial lo va a usar igual.
+- **Los rivales** (`drRival`) son temáticos —un país, una liga o un club "de
+  todas las épocas"—, que les da química sola (91-96), con la media de su
+  ronda (`DR_RONDAS`: 82,5 / 84 / 85,5 / 87) y temas distintos.
+
+Medido (150-200 drafts por estrategia):
+
+| cómo se arma | copas | partidos ganados | media | química |
+|---|---|---|---|---|
+| media + química | **30%** | 2,3 | 88,9 | 70 |
+| sólo la media más alta | 27% | — | 89,0 | 59 |
+| al azar | 0-3% | 1,0 | 85,5 | 55 |
+| lo peor de cada oferta | 0% | — | 82,2 | 53 |
+
+`tests/fase113.js`, **38 checks**.
 
 ## Deploy
 

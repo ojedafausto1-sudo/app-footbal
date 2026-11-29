@@ -18,12 +18,12 @@
 // por atrás", que es lo que hace que abra al instante.
 // ⚠️ Cambiá DT_VER en cada deploy que toque el núcleo: es lo que dispara la
 // instalación nueva y la limpieza del caché viejo.
-const DT_VER='v111-1';
+const DT_VER='v113-1';
 const CORE = 'dt-core-' + DT_VER;
 const HIST = 'dt-hist';
 const CORE_FILES = [
   'director-tecnico.html', 'index.html', 'players-db.js', 'dts-db.js', 'dts-anios.js',
-  'players-hist-index.js', 'three.min.js', 'manifest.webmanifest',
+  'players-hist-index.js', 'three.min.js', 'draft-cartas.js', 'manifest.webmanifest',
   'fonts/fonts.css', 'icons/icon-180.png', 'icons/icon-192.png',
   'icons/icon-512.png', 'icons/icon-512-maskable.png'
 ];
