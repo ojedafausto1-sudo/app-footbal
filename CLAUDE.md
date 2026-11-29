@@ -16,6 +16,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `tools/arnes11.js` | El arnés determinista del 11v11, **en el repo** (Fase 100): `node tools/arnes11.js 12 1 --json=a.json` y `--vs=a.json` para comparar |
 | `tools/auditoria.js` | Juega carreras enteras como un usuario y anota todo lo raro (Fase 102): `node tools/auditoria.js madrid 2 1`. Escenarios: boca, madrid, city, flamengo, lanusdt (modo DT), sanmartin, boca2005, river2018, nacional, fundar |
 | `tools/hist-valores.js` | Repara los `players-hist-*.js`: el extractor guardaba el **traspaso** como valor de mercado (Fase 103). `node tools/hist-valores.js --verdad` valida contra 2026, `--escribir` reescribe. Idempotente |
+| `tools/excel-dls.js` + `tools/excel-dls.py` | Los Excel "para DLS", uno por temporada, con las cuentas del juego (Fase 112): `node tools/excel-dls.js <carpeta> 2000 … 2026` y `python3 tools/excel-dls.py <carpeta>/2026.json "DT DLS 2026.xlsx"` |
 | `extractor.html` | Herramienta para bajar datos de SportDB/Transfermarkt |
 | `netlify/functions/sportdb.js` | Proxy (soporta transfermarkt, flashscore, tmapi, tmcoach) |
 | `netlify/functions/kit.js` | Dibuja camisetas y escudos en PNG para cargarlos en otro juego (Fase 108). `/kit/<c1>-<c2>-<tipo>.png` |
@@ -10175,6 +10176,33 @@ corre un 20% menos. Medido: en 60 ticks el arquero salía **125 px con sol,
 bien en los tres; el chequeo no esperaba lo suficiente. Ahora fija el clima de
 la escena en soleado y le da 100 ticks. Si escribís un chequeo que mide
 DISTANCIAS en el 11v11, fijá `window.matchWeather`.
+
+## Fase 112: el Excel con todos los jugadores, de todas las temporadas
+
+El presidente prefirió armar los planteles en DLS con una planilla: un Excel
+por temporada (2000-2026, ~566.000 jugadores, ~3-5 MB cada uno) con las hojas
+**Cómo usar**, **Jugadores** (una fila por jugador, con filtro) y **Clubes**
+(cuántos hay, para crear, para buscar, hechos y faltan, con fórmulas COUNTIFS
+sobre Jugadores). La única columna para completar es **Hecho** (una X).
+
+- **Los datos salen del juego, no de una cuenta aparte**: `tools/excel-dls.js`
+  abre el juego, carga cada año con `cargarTemporada` + `aplicarTemporada` y
+  pasa cada fila por `_filaAJugador` (media con la inflación del año, valor
+  estimado de la Fase 74) y por las funciones de la lista Para DLS
+  (`dlsNombre`, `DLS_POS`, `DLS_PIE`, `dlsPais`, `dlsStats`).
+- ⚠️ **Los atributos van SIN el ±4,5 al azar de `genA`**: son la base. Cada
+  partida nueva los sortea, así que en una carrera pueden diferir hasta ±4.
+- ⚠️ **La estimación "En DLS 19" calcula el año de nacimiento con el año del
+  ARCHIVO** (`año − edad`), no con `G.season` como `dlsEstima`: con un año viejo
+  `dlsEstima` daría el nacimiento mal. Misma regla: nombre + edad ±1 en 2018.
+- ⚠️ **Categoría**: el ascenso argentino viene como `Liga ARG` en la base de
+  hoy y como `Primera Nacional` en las históricas; las dos salen "Ascenso". Las
+  segundas divisiones del resto salen "2ª división" (son clubes de mercado).
+- La hoja Clubes cuenta por **club + país + categoría**: hay homónimos entre
+  países (Racing Club, tres "Nacional") y un club puede estar en dos categorías
+  el mismo año.
+- Verificado en las 27: los clubes suman exactamente las filas de Jugadores y
+  cada club da jugadores = crear + probablemente + buscar.
 
 ## Deploy
 
