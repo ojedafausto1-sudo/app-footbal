@@ -22,23 +22,47 @@
 // api=tmapi → proxy a transfermarkt-api.fly.dev (API LIBRE, sin key,
 // no gasta créditos de SportDB). Sirve para completar nacionalidades.
 //
+// ⚠️ ¿Actualizaste este archivo y querés saber si el deploy tomó?
+// Abrí  {worker}/?api=ping  en el navegador. Si dice version y historicos:true,
+// está actualizado. La URL pelada devuelve "Missing API key" en TODAS las
+// versiones, así que no sirve para verificar nada.
+//
 // api=tmcoach&path=/verein/131 → baja la página del club en
 // transfermarkt.com y extrae el DT del HTML. Gratis, sin key.
 // Devuelve {coach:{name,id}} o {coach:null}.
+//
+// api=sala (Fase 116) → salas de torneos online del Draft del juego. Guarda en
+// el mismo KV los CÓDIGOS de los equipos y nada más: cada celular verifica los
+// equipos y calcula los mismos resultados (el juego es determinista).
+//   POST ?api=sala&op=crear   {nombre, cupo:4|8|16}  → {sala, clave}
+//   POST ?api=sala&op=unirse  {id, cod}             → {sala}
+//   POST ?api=sala&op=cerrar  {id, clave}           → {sala}   (sólo quien la creó)
+//   GET  ?api=sala&op=ver&id=ABC123                 → {sala}
 // ═══════════════════════════════════════════════════════════════
+
+// Se sube cada vez que cambia algo que el extractor necesita saber.
+// `?api=ping` la devuelve: es la forma de verificar que el deploy tomó.
+const WORKER_VERSION = '2026.12-salas';
+// Fase 103: el parser de planteles cambió (el valor de mercado ya no es el
+// traspaso). La clave del caché de tmkader lleva esta marca para que un
+// plantel parseado con el código viejo NO vuelva a salir del KV durante 30
+// días: con la misma clave, actualizar el Worker no habría cambiado nada.
+const KADER_PARSER = 'v2';
 
 const DEFAULT_TTL = 60 * 60 * 24 * 30; // 30 días — los valores TM cambian pocas veces por temporada
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
 };
 
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') {
-      return new Response(null, { headers: CORS });
+      // Private-Network: el juego abierto como archivo (file://) le habla a un
+      // Worker probado en la compu (localhost) sin que Chrome lo bloquee
+      return new Response(null, { headers: { ...CORS, 'Access-Control-Allow-Private-Network': 'true' } });
     }
 
     const u = new URL(request.url);
@@ -48,16 +72,37 @@ export default {
     const ttl = Math.max(300, parseInt(u.searchParams.get('ttl') || DEFAULT_TTL, 10));
     const fresh = u.searchParams.get('fresh') === '1';
 
-    if (!key && api !== 'tmapi' && api !== 'tmcoach') {
+    // ═══ ¿ESTE WORKER ESTÁ ACTUALIZADO? ═══
+    // Entrar a la URL pelada devuelve {"error":"Missing API key"} en TODAS las
+    // versiones, vieja y nueva, así que no sirve para saber si el deploy tomó.
+    // `?api=ping` contesta la versión y qué fuentes soporta: es lo único que
+    // distingue un Worker actualizado de uno que quedó con el código de antes.
+    // No pide key a propósito — tiene que poder abrirse desde el navegador.
+    if (api === 'ping') {
+      return json({
+        ok: true,
+        worker: 'sportdb-cache',
+        version: WORKER_VERSION,
+        apis: ['transfermarkt', 'flashscore', 'tmapi', 'tmcoach', 'tmkader', 'tmclubs'],
+        historicos: true,
+        // Fase 103: el valor de mercado sale de la celda, no del traspaso
+        valorDeMercado: true,
+        cacheKV: !!env.CACHE,
+        // Fase 116: salas de torneos online del Draft
+        salas: true,
+      });
+    }
+    if (api === 'sala') return salaApi(request, env, u);
+    if (!key && api !== 'tmapi' && api !== 'tmcoach' && api !== 'tmkader' && api !== 'tmclubs') {
       return json({ error: 'Missing API key' }, 400);
     }
-    if (!['transfermarkt', 'flashscore', 'tmapi', 'tmcoach'].includes(api)) {
-      return json({ error: 'api debe ser transfermarkt, flashscore, tmapi o tmcoach' }, 400);
+    if (!['transfermarkt', 'flashscore', 'tmapi', 'tmcoach', 'tmkader', 'tmclubs'].includes(api)) {
+      return json({ error: 'api debe ser transfermarkt, flashscore, tmapi, tmcoach, tmkader o tmclubs' }, 400);
     }
 
     // La clave de caché NO incluye la API key: si cambiás de cuenta
     // de SportDB, el caché acumulado se sigue aprovechando.
-    const cacheKey = `${api}:${path}`;
+    const cacheKey = api === 'tmkader' ? `${api}:${KADER_PARSER}:${path}` : `${api}:${path}`;
 
     // 1. ¿Está en KV?
     if (!fresh && env.CACHE) {
@@ -129,6 +174,76 @@ export default {
       }
       text = JSON.stringify({ coach, url: usedUrl });
 
+    } else if (api === 'tmkader' || api === 'tmclubs') {
+      // ═══════════════════════════════════════════════════════════════
+      // PLANTELES HISTÓRICOS — Transfermarkt guarda todas las temporadas
+      //
+      //   api=tmkader&path=/verein/{clubId}/saison/{año}
+      //   api=tmclubs&path=/wettbewerb/{compId}/saison/{año}
+      //
+      // Gratis, sin key, sin créditos de SportDB: se baja el HTML
+      // server-rendered de transfermarkt y se parsea. SportDB sólo tiene el
+      // plantel ACTUAL, así que para los años viejos esta es la única vía.
+      //
+      // ⚠️ ESTO NO ESTÁ VERIFICADO CONTRA EL SITIO REAL. Se escribió sin
+      // poder hacer un solo pedido a transfermarkt.com (el contenedor donde
+      // se programó sólo tiene salida a GitHub). El parser es tolerante a
+      // propósito y SIEMPRE devuelve un bloque `diag`: si el layout cambió,
+      // `diag` dice cuántas filas encontró, cuántas parseó y trae el HTML de
+      // la primera fila cruda con &debug=1, que es lo que hace falta para
+      // arreglarlo en UNA vuelta en vez de cinco a ciegas.
+      // ═══════════════════════════════════════════════════════════════
+      const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
+      const debug = u.searchParams.get('debug') === '1';
+      const m = path.match(/\/(?:verein|wettbewerb)\/([^\/]+)(?:\/saison\/(\d{4}))?/);
+      if (!m) return json({ error: 'path: /verein/{id}/saison/{año} o /wettbewerb/{id}/saison/{año}' }, 400);
+      const id = m[1], year = m[2] || '';
+
+      const urls = api === 'tmkader'
+        ? [
+            `https://www.transfermarkt.com/-/kader/verein/${id}${year ? '/saison_id/' + year : ''}/plus/1`,
+            `https://www.transfermarkt.es/-/kader/verein/${id}${year ? '/saison_id/' + year : ''}/plus/1`,
+            `https://www.transfermarkt.com/-/kader/verein/${id}${year ? '/saison_id/' + year : ''}`,
+          ]
+        : [
+            `https://www.transfermarkt.com/-/startseite/wettbewerb/${id}${year ? '/plus/?saison_id=' + year : ''}`,
+            `https://www.transfermarkt.es/-/startseite/wettbewerb/${id}${year ? '/plus/?saison_id=' + year : ''}`,
+          ];
+
+      let html = '', usedUrl = '', status = 0;
+      for (const uu of urls) {
+        try {
+          const r = await fetch(uu, { headers: { 'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml', 'Accept-Language': 'en-US,en;q=0.9' } });
+          status = r.status;
+          if (r.status !== 200) continue;
+          const t = await r.text();
+          // La página buena tiene la tabla de items; si TM devolvió un
+          // interstitial o un 403 maquillado, no la tiene.
+          if (/\/profil\/(spieler|verein)\//.test(t)) { html = t; usedUrl = uu; break; }
+          if (!html) { html = t; usedUrl = uu; }
+        } catch (e) { /* siguiente URL */ }
+      }
+      if (!html) {
+        return json({ error: 'TM no respondió en ninguna URL', status, urls }, 502);
+      }
+
+      const out = api === 'tmkader' ? parseKader(html, year) : parseClubes(html);
+      out.club = id; out.season = year || null;
+      out.diag = Object.assign({ url: usedUrl, htmlLen: html.length }, out.diag || {});
+      if (debug) out.diag.muestraHTML = (out._rawFirst || '').slice(0, 2500);
+      delete out._rawFirst;
+
+      // Una respuesta VACÍA no se cachea: si se cachea un fallo de parseo,
+      // volver a correr la liga devuelve el mismo vacío durante 30 días y
+      // parece que el club no existe. Es el bug de los clubes perdidos otra vez.
+      if (!(out.players || out.clubs || []).length) {
+        return new Response(JSON.stringify(out), {
+          status: 200, headers: { 'Content-Type': 'application/json', 'x-cache': 'MISS', ...CORS },
+        });
+      }
+      res = { status: 200 };
+      text = JSON.stringify(out);
+
     } else {
       const upstream = api === 'tmapi'
         ? `https://transfermarkt-api.fly.dev${path}`
@@ -159,6 +274,209 @@ export default {
     });
   },
 };
+
+// ═══════════════════════════════════════════════════════════════
+// PARSERS DE HTML DE TRANSFERMARKT  ⚠️ NO VERIFICADOS CONTRA EL SITIO
+// ═══════════════════════════════════════════════════════════════
+// Escritos a partir del layout conocido de la tabla de plantel, sin haber
+// podido hacer un pedido real. Cada uno es TOLERANTE: prueba varios patrones
+// por campo y, si uno no sale, deja el campo vacío en vez de descartar al
+// jugador. Un jugador con el nombre y nada más ya sirve para saber que el
+// parser encuentra las filas; un jugador descartado no dice nada.
+
+function rowsDe(html) {
+  // Las filas del plantel son <tr class="odd"> / <tr class="even">. Se corta
+  // por ahí en vez de parsear la tabla entera: cualquier cambio en el
+  // contenedor (que TM toca seguido) no rompe esto.
+  const partes = html.split(/<tr class="(?:odd|even)"[^>]*>/i);
+  return partes.slice(1);
+}
+
+function txt(s) {
+  return String(s || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&').replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"')
+    .replace(/\s+/g, ' ').trim();
+}
+
+function valorEnMillones(s) {
+  if (!s) return 0;
+  const m = String(s).match(/€\s*([\d.,]+)\s*([a-zäöü.]*)/i);
+  if (!m) return 0;
+  // ⚠️ La unidad se lee ENTERA, no con una alternancia. Con `(bn|m|k|mil|th)?`
+  // la 'm' ganaba antes que 'mil' y "€930 mil" quedaba en 930 MILLONES.
+  const u = (m[2] || '').toLowerCase().replace(/\./g, '');
+  const mill = u === 'm' || u.indexOf('mill') === 0 || u === 'mio';
+  const bn = u === 'bn' || u.indexOf('mrd') === 0 || u.indexOf('bil') === 0;
+  const mil = !mill && !bn && (u === 'k' || u === 'th' || u === 'tsd' || u === 'mil');
+  let n = m[1];
+  // ⚠️ Sin unidad, los separadores son de MILES. Ésta es la que rompía:
+  // "€930,000" (el formato de la .com) caía en la regla de "el último
+  // separador es el decimal" y daba 930 en vez de 0,93. Con unidad sí manda
+  // esa regla, porque ahí TM escribe decimales: "1,20 mill." / "1.20m".
+  if (!mill && !bn && !mil) {
+    n = n.replace(/[.,]/g, '');
+  } else {
+    const iC = n.lastIndexOf(','), iP = n.lastIndexOf('.');
+    n = (iC > iP) ? n.replace(/\./g, '').replace(',', '.') : n.replace(/,/g, '');
+  }
+  let v = parseFloat(n);
+  if (isNaN(v)) return 0;
+  if (bn) v *= 1000;
+  else if (mil) v /= 1000;
+  // ⚠️ Sin unidad, el número son EUROS, siempre. El umbral que había
+  // (`v>=10000 ? v/1e6 : v`) dejaba pasar "€2.500" como 2.500 millones. TM
+  // nunca escribe un valor en millones sin poner la unidad.
+  else if (!mill) v = v / 1e6;
+  return Math.round(v * 1000) / 1000;
+}
+
+function parseKader(html, year) {
+  const filas = rowsDe(html);
+  const players = [];
+  let raw = '';
+  for (const f of filas) {
+    if (!raw) raw = f;
+    // nombre + id: el link al perfil es lo único que TM no cambió nunca
+    const nm = f.match(/\/profil\/spieler\/(\d+)"[^>]*(?:title="([^"]*)")?[^>]*>([^<]{2,60})</i)
+            || f.match(/\/profil\/spieler\/(\d+)"[^>]*>\s*([^<]{2,60})</i);
+    if (!nm) continue;
+    const pid = nm[1];
+    const name = txt(nm[3] || nm[2] || '');
+    if (!name || /^\d+$/.test(name)) continue;
+
+    // dorsal: <div class="rn_nummer">12</div>
+    const num = (f.match(/rn_nummer"[^>]*>\s*(\d{1,2})\s*</i) || [])[1] || '';
+    // posición: la segunda línea de la inline-table, debajo del nombre
+    let pos = (f.match(/<\/a>\s*<\/td>\s*<\/tr>\s*<tr>\s*<td[^>]*>\s*([^<]{3,40})\s*<\/td>/i) || [])[1] || '';
+    if (!pos) pos = (f.match(/<tr>\s*<td[^>]*>\s*(Goalkeeper|Centre-Back|Left-Back|Right-Back|Defensive Midfield|Central Midfield|Attacking Midfield|Left Midfield|Right Midfield|Left Winger|Right Winger|Second Striker|Centre-Forward|Midfielder|Defender|Attack)[^<]*<\/td>/i) || [])[1] || '';
+    pos = txt(pos);
+    // fecha de nacimiento y edad: "Jan 1, 2000 (25)" / "01/01/2000 (25)"
+    const fn = f.match(/>\s*([A-Za-z]{3}\s+\d{1,2},\s*\d{4}|\d{1,2}[./]\d{1,2}[./]\d{4})\s*\((\d{1,2})\)\s*</);
+    const birth = fn ? fn[1] : '';
+    const age = fn ? +fn[2] : 0;
+    // nacionalidades: los banderines, en orden
+    const nats = [];
+    const reNat = /class="flaggenrahmen"[^>]*title="([^"]+)"|title="([^"]+)"[^>]*class="flaggenrahmen"/gi;
+    let mn; while ((mn = reNat.exec(f))) { const v = mn[1] || mn[2]; if (v && nats.indexOf(v) < 0) nats.push(v); }
+    // altura "1,85 m" · pie "right/left/both"
+    const hm = f.match(/(\d)[.,](\d{2})\s*m/);
+    const height = hm ? (+hm[1] * 100 + +hm[2]) : 0;
+    const foot = ((f.match(/>\s*(right|left|both|rechts|links|beidfüßig)\s*</i) || [])[1] || '').toLowerCase();
+    // contrato: la ÚLTIMA fecha suelta de la fila (la columna de vencimiento)
+    const fechas = f.match(/([A-Za-z]{3}\s+\d{1,2},\s*\d{4}|\d{1,2}[./]\d{1,2}[./]\d{4})/g) || [];
+    const contract = fechas.length > 1 ? fechas[fechas.length - 1] : '';
+    // ═══ VALOR DE MERCADO Y TRASPASO, POR SEPARADO (Fase 103) ═══
+    // ⚠️ Se tomaba el PRIMER "€" de la fila, y en la vista detallada el
+    // primero no es el valor de mercado: es el TRASPASO, que TM esconde en el
+    // `title` del escudo de "Llegó de" ("Manchester United: Ablöse €94.00m").
+    // Cristiano quedaba con €94M en todas las temporadas de 2009 a 2017 y, en
+    // las 26 temporadas bajadas, el 70% de las filas de €10M+ era un traspaso.
+    // El valor de mercado es TEXTO VISIBLE (el link de la última celda) y el
+    // traspaso vive sólo en un atributo, así que: valor = el último "€" del
+    // texto sin etiquetas; traspaso = el "€" de un `title`.
+    // ⚠️ El traspaso es el del ÚLTIMO pase a ese club, también en las
+    // temporadas de antes (Pogba en el United 2010 trae los €105M de 2016).
+    // ⚠️ LA UNIDAD SE CAPTURA ENTERA, con `[a-zäöü.]*` y no con una
+    // alternancia. Acá estaba la otra mitad del bug que la Fase 43 arregló a
+    // medias: `(?:bn|m|k|mil|th)?` prueba `m` antes que `mil`, así que
+    // "€500 mil" se capturaba como "€500 m" y `valorEnMillones` —que SÍ lee
+    // la unidad completa— recibía ya la palabra TRUNCADA y devolvía 500
+    // MILLONES en vez de 0,5. Y al revés, "€500 Tsd." perdía la unidad entera
+    // y daba 0,001. El `.es` escribe "mil" y el `.de` "Tsd.".
+    const visibles = txt(f).match(/€\s*[\d.,]+\s*[a-zäöü.]*/gi) || [];
+    const value = valorEnMillones(visibles[visibles.length - 1]);
+    const tFee = f.match(/title="[^"]*?(€\s*[\d.,]+\s*[a-zäöü.]*)[^"]*"/i);
+    const fee = tFee ? valorEnMillones(tFee[1]) : 0;
+
+    players.push({ id: pid, name, num, pos, age, birth,
+      nat: nats[0] || '', nat2: nats[1] || '',
+      height, foot, contract, value, fee });
+  }
+  return { players, _rawFirst: raw,
+    diag: { filas: filas.length, parseados: players.length,
+      conValor: players.filter(p => p.value > 0).length,
+      conTraspaso: players.filter(p => p.fee > 0).length,
+      conNac: players.filter(p => p.nat).length,
+      conPos: players.filter(p => p.pos).length,
+      temporada: year || null } };
+}
+
+function parseClubes(html) {
+  const clubs = [];
+  const vistos = {};
+  const re = /\/([^"\/]+)\/startseite\/verein\/(\d+)(?:\/saison_id\/\d+)?"[^>]*(?:title="([^"]*)")?[^>]*>([^<]*)</gi;
+  let m;
+  while ((m = re.exec(html))) {
+    const id = m[2];
+    if (vistos[id]) continue;
+    const name = txt(m[3] || m[4] || '') || m[1].replace(/-/g, ' ');
+    if (!name) continue;
+    vistos[id] = 1;
+    clubs.push({ id, name });
+  }
+  return { clubs, _rawFirst: html.slice(0, 2500),
+    diag: { encontrados: clubs.length } };
+}
+
+// ═══ FASE 116: SALAS DE TORNEOS ONLINE ═══
+// ⚠️ Una sola clave por sala (leer-modificar-escribir). Dos que se suman en el
+// mismo segundo pueden pisarse: el juego lo detecta al actualizar (su código no
+// está) y vuelve a sumarse solo. No se usa list() porque el KV gratis da 1.000
+// por día y el juego actualiza la sala cada 20 segundos mientras la mirás.
+// ⚠️ El KV tarda hasta un minuto en verse igual en todo el mundo.
+const SALA_TTL = 60 * 60 * 24 * 14;   // 14 días
+const SALA_CUPOS = [4, 8, 16];
+const SALA_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // sin 0/O ni 1/I
+function salaAzar(n) {
+  const a = new Uint8Array(n); crypto.getRandomValues(a);
+  let s = ''; for (const x of a) s += SALA_ABC[x % SALA_ABC.length]; return s;
+}
+async function salaApi(request, env, u) {
+  if (!env.CACHE) return json({ error: 'Este Worker no tiene el KV (CACHE): sin eso no puede guardar salas.' }, 500);
+  const op = u.searchParams.get('op') || 'ver';
+  let body = {};
+  if (request.method === 'POST') {
+    const t = await request.text();
+    if (t.length > 4000) return json({ error: 'Pedido demasiado grande.' }, 413);
+    try { body = JSON.parse(t || '{}') || {}; } catch (e) { return json({ error: 'JSON inválido.' }, 400); }
+  }
+  const publica = s => ({ id: s.id, nombre: s.nombre, cupo: s.cupo, creada: s.creada, cerrada: !!s.cerrada, equipos: s.equipos });
+  const guardar = s => env.CACHE.put('sala:' + s.id, JSON.stringify(s), { expirationTtl: SALA_TTL });
+  if (op === 'crear') {
+    if (request.method !== 'POST') return json({ error: 'Usá POST.' }, 405);
+    const cupo = +body.cupo;
+    if (!SALA_CUPOS.includes(cupo)) return json({ error: 'El cupo es 4, 8 o 16.' }, 400);
+    const nombre = String(body.nombre || '').replace(/[<>"&`\\]/g, '').trim().slice(0, 30) || 'Torneo';
+    const s = { id: salaAzar(6), nombre, cupo, creada: Date.now(), clave: salaAzar(12), equipos: [], cerrada: false };
+    await guardar(s);
+    return json({ ok: true, sala: publica(s), clave: s.clave });
+  }
+  const id = String(body.id || u.searchParams.get('id') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  if (!id) return json({ error: 'Falta el código de la sala.' }, 400);
+  const raw = await env.CACHE.get('sala:' + id);
+  if (!raw) return json({ error: 'No existe esa sala (o venció: duran 14 días).' }, 404);
+  const s = JSON.parse(raw);
+  if (op === 'ver') return json({ ok: true, sala: publica(s) });
+  if (request.method !== 'POST') return json({ error: 'Usá POST.' }, 405);
+  if (op === 'unirse') {
+    const cod = String(body.cod || '');
+    if (!/^DT1-[A-Za-z0-9_-]{10,200}$/.test(cod)) return json({ error: 'Ese código de equipo no es válido.' }, 400);
+    if (s.equipos.some(e => e.cod === cod)) return json({ ok: true, sala: publica(s) });
+    if (s.cerrada) return json({ error: 'La inscripción ya está cerrada.' }, 409);
+    if (s.equipos.length >= s.cupo) return json({ error: 'La sala está completa.' }, 409);
+    s.equipos.push({ cod, t: Date.now() });
+    await guardar(s);
+    return json({ ok: true, sala: publica(s) });
+  }
+  if (op === 'cerrar') {
+    if (String(body.clave || '') !== s.clave) return json({ error: 'Sólo quien creó la sala puede cerrar la inscripción.' }, 403);
+    if (s.equipos.length < 2) return json({ error: 'Hacen falta al menos dos equipos.' }, 409);
+    s.cerrada = true;
+    await guardar(s);
+    return json({ ok: true, sala: publica(s) });
+  }
+  return json({ error: 'op debe ser crear, ver, unirse o cerrar.' }, 400);
+}
 
 function json(obj, status) {
   return new Response(JSON.stringify(obj), {
