@@ -27,7 +27,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117` |
 
 ## Formato de `players-db.js`
 
@@ -10409,6 +10409,51 @@ prueba la Fase 115.
 
 `tests/fase116.js`, **30 checks**: el Worker real con cuatro navegadores
 separados.
+
+## Fase 117: el Draft, el Mundial y los desafíos con la cara del juego
+
+El presidente: *"¿podés mejorar la interfaz de esto último? Que se vea más
+parecido al juego"*. Los cuatro modos de las Fases 113-116 tenían un diseño
+propio (cartas estilo FUT, una cancha rayada aparte, paneles planos) y se
+sentían otro juego. Ahora usan **las piezas de la partida** (Fase 107), sin
+tocar ninguna regla, ningún id que lean los tests ni la semilla:
+
+| pieza | de dónde sale |
+|---|---|
+| barra de mando (`drBarra`) | la `.fhead`: escudo o ícono en el círculo dorado, título en Archivo, chapitas con media / química / formación, ✕ cerrar. Pegada arriba (`sticky`) |
+| paneles (`.dr-panel`) | la `.card` con su franja de cabecera (tic del acento a la izquierda, ícono a la derecha) |
+| la cancha (`drCanchaHTML`) | la de Táctica: lleva la clase `.pitch` y las 8 líneas de cal (`DR_CAL`) |
+| las fichas (`drDiscoHTML`) | las mini-cards redondas de Táctica y el Plantel: la **media al centro** (color por nivel, `drRatCol`), el **aro y el número son la química** (0-10, como el aro de energía), el puesto en la chapita dorada (roja si está fuera de su puesto) y la C del capitán. El nombre va abajo |
+| las opciones y elegir quién juega (`drFilaJug`, `drModal`) | las filas `.plc` del Plantel adentro del `.modal` del juego |
+| el partido (`drMarcadorHTML`) | la tarjeta de Central: escudos, nombres, marcador grande, goles de cada lado, y la mentalidad con 🛡️ ⚖️ ⚔️ |
+| los escudos (`drEscudo`) | el `clubCrest` del juego. Un rival "Barcelona histórico" lleva los colores del Barcelona; una selección, los suyos (`MD_COL`) y su código |
+
+- **`clubCrest(name,size,o)`** acepta un tercer argumento opcional
+  `{col:[c1,c2], ini}`. Con dos argumentos sale igual que siempre (el test lo
+  compara). ⚠️ Las iniciales se limpian a mano (`<>&"`) y NO con `_esc`: esa
+  función se declara treinta mil líneas más abajo y `clubCrest` puede correr
+  antes.
+- ⚠️ **El tamaño de la ficha sale de la formación** (`drDisco`): lo que da el
+  ancho, y que no se pisen las de una misma línea. En un celular de 360 queda en
+  51 px con cuatro atrás y en **43 con cinco** (5-3-2, 5-4-1); en la compu, 62.
+  El test lo verifica en las diez formaciones y en los dos anchos.
+- La altura (`drYv`) va de 9% a 85% para que el arquero entre con su nombre.
+- Pasos del Draft (`drPasosHTML`): Formación · Capitán · El once · La copa.
+- El Mundial muestra el **escudo de tu selección en la barra**, los grupos con
+  escudos, el banco como fichas, los años con su sede (`MD_SEDE`, por CSS:
+  `data-sede` en un `::after`, así el texto del botón sigue siendo el año que
+  busca el test) y, al terminar, **el campeón primero**.
+- Las llaves (Mundial y salas) van en `.md-llaves`: una columna en el celular
+  (en dos se cortaban los nombres).
+- ⚠️ **Ninguna ficha, fila ni panel lleva `backdrop-filter`**: el fondo del
+  modo es liso y el vidrio no aporta nada (el test lo verifica).
+- ⚠️ **Los botones dorados (`.dr-btn`) son los que tocan los tests**: el
+  primero de cada pantalla tiene que ser la acción principal (empezar, al
+  torneo, jugar), y en el inicio del Mundial los únicos son los siete años. Si
+  agregás un botón dorado, que no sea el primero.
+
+`tests/fase117.js`, **37 checks**; los de las Fases 113-116 siguen en verde
+(39 + 32 + 21 + 30).
 
 ## Deploy
 

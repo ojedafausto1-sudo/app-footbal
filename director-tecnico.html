@@ -5950,8 +5950,9 @@ function clubInitials(name){
   return n.slice(0,3).toUpperCase();
 }
 // Escudo en SVG. size en px. Se usa inline en cualquier lista.
-function clubCrest(name,size){
-  const s=size||26, [c1,c2]=clubColors(name), ini=clubInitials(name);
+function clubCrest(name,size,o){
+  // o (opcional): {col:[c1,c2], ini} para escudos que no son de un club (Fase 117: selecciones)
+  const s=size||26, [c1,c2]=(o&&o.col)||clubColors(name), ini=String((o&&o.ini)||clubInitials(name)).replace(/[<>&"]/g,'');
   // La suma de char-codes colisiona (mismo id → el segundo club se dibuja con
   // los colores del primero). Hash posicional + contador para que sea único.
   const nm=String(name||'');
@@ -41089,97 +41090,257 @@ try{ modoInstalar(); }catch(e){ console.error('modoInstalar',e); }
 
 <!-- ═══ FASE 113: MODO DRAFT ═══ -->
 <style>
-#drOv,#mdOv{position:fixed;inset:0;z-index:10005;background:var(--dark);color:var(--tx);overflow-y:auto;display:none;-webkit-overflow-scrolling:touch}
-#drOv .dr-wrap,#mdOv .dr-wrap{max-width:980px;margin:0 auto;padding:14px 16px 48px}
-.dr-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-.dr-tit{font-family:var(--f-data);font-weight:800;font-size:22px;font-stretch:88%;line-height:1.1}
-.dr-sub{font-size:12px;color:var(--t2);margin-top:2px}
-.dr-x{flex:none;background:rgba(255,255,255,.06);border:1px solid var(--bdr);color:var(--tx);border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer}
-.dr-panel{background:var(--panel);border:1px solid var(--bdr);border-radius:12px;padding:12px 14px;margin-bottom:12px}
-.dr-panel h4{margin:0 0 8px;font-family:var(--f-data);font-size:16px;font-weight:700;font-stretch:90%}
-.dr-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px}
-.dr-kpi{background:var(--panel-2);border:1px solid var(--bdr);border-radius:10px;padding:8px 10px}
-.dr-kpi b{display:block;font-family:var(--f-data);font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.05}
-.dr-kpi span{font-size:11px;color:var(--t2)}
-.dr-btn{background:var(--gold);color:#17110a;border:0;border-radius:10px;padding:11px 16px;font-family:var(--f-data);font-weight:800;font-size:15px;cursor:pointer}
-.dr-btn:disabled{opacity:.45;cursor:default}
-.dr-btn2{background:rgba(255,255,255,.06);color:var(--tx);border:1px solid var(--bdr);border-radius:10px;padding:9px 13px;font-size:13px;cursor:pointer}
-.dr-btn:focus-visible,.dr-btn2:focus-visible,.dr-x:focus-visible,.drc:focus-visible,.dr-form:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.dr-fila{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
-.dr-nota{font-size:12px;color:var(--t2);line-height:1.5}
-/* cartas */
-.drc{--w:96px;position:relative;width:var(--w);aspect-ratio:.74;border-radius:calc(var(--w)*.11);padding:calc(var(--w)*.07) calc(var(--w)*.06) calc(var(--w)*.05);
-  display:flex;flex-direction:column;align-items:center;cursor:pointer;user-select:none;-webkit-user-select:none;
-  font-family:var(--f-data);box-shadow:0 5px 14px rgba(0,0,0,.45);transition:transform .12s;box-sizing:border-box}
-.drc:active{transform:scale(.96)}
-.drc-h{display:flex;width:100%;justify-content:space-between;align-items:flex-start}
-.drc .r{font-size:calc(var(--w)*.31);font-weight:800;line-height:.9;font-variant-numeric:tabular-nums;font-stretch:85%}
-.drc .ps{font-size:calc(var(--w)*.13);font-weight:800;margin-top:calc(var(--w)*.03)}
-.drc .nm{margin-top:auto;font-size:calc(var(--w)*.135);font-weight:800;text-align:center;line-height:1.05;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-stretch:84%}
-.drc .me{display:flex;gap:calc(var(--w)*.05);align-items:center;justify-content:center;margin-top:calc(var(--w)*.04);font-size:calc(var(--w)*.11);font-weight:700;opacity:.85}
-.drc .an{padding:0 calc(var(--w)*.04);border-radius:4px;background:rgba(0,0,0,.2)}
-.drc .cl{font-size:calc(var(--w)*.095);opacity:.75;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:1px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600}
-.drc.t-oro{background:linear-gradient(160deg,#f0d993,#c9a24c 58%,#a7812f);color:#271b05}
-.drc.t-elite{background:linear-gradient(160deg,#2f6a5f,#17403a 60%,#0e2b27);color:#eaf7f2;border:1px solid #79d8bd}
-.drc.t-icono{background:linear-gradient(160deg,#fbf5e8,#e6d8b8 58%,#cfba8b);color:#1b1407;border:2px solid #b88c2b}
-.drc.sel{outline:3px solid #fff;outline-offset:2px}
-.drc.malpuesto .ps{color:#ef5a5a;text-shadow:0 0 2px rgba(0,0,0,.6)}
-.drc.vacio{background:rgba(255,255,255,.07);border:1.5px dashed rgba(255,255,255,.4);color:#e8eef6;box-shadow:none;justify-content:center;gap:2px}
-.drc.vacio b{font-size:calc(var(--w)*.34);line-height:1}
-.drc.vacio span{font-size:calc(var(--w)*.14);font-weight:700}
-.drq{position:absolute;bottom:calc(var(--w)*-.09);left:50%;transform:translateX(-50%);min-width:calc(var(--w)*.24);height:calc(var(--w)*.2);border-radius:99px;
-  font-style:normal;font-size:calc(var(--w)*.13);font-weight:800;display:flex;align-items:center;justify-content:center;color:#0a1120;padding:0 4px;box-sizing:border-box}
-.drq.q0{background:#ef5a5a}.drq.q1{background:#f2b84b}.drq.q2{background:#2fbf7f}
-.drcap{position:absolute;top:calc(var(--w)*-.08);right:calc(var(--w)*-.08);width:calc(var(--w)*.24);height:calc(var(--w)*.24);border-radius:50%;background:#0a1120;color:var(--gold);
-  border:1.5px solid var(--gold);font-size:calc(var(--w)*.14);font-weight:800;display:flex;align-items:center;justify-content:center;font-style:normal}
-/* cancha */
-.dr-cancha{position:relative;width:100%;max-width:540px;aspect-ratio:.68;margin:0 auto;border-radius:14px;overflow:hidden;
-  background:repeating-linear-gradient(180deg,#1d6a3b 0 10%,#195f35 10% 20%);border:2px solid rgba(255,255,255,.22)}
-.dr-cancha::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:2px solid rgba(255,255,255,.22)}
-.dr-cancha::after{content:'';position:absolute;left:50%;top:50%;width:26%;aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid rgba(255,255,255,.22);border-radius:50%}
-.dr-cancha svg{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
-.dr-slot{position:absolute;transform:translate(-50%,-50%);z-index:2}
-.dr-arco{position:absolute;left:30%;right:30%;height:7%;border:2px solid rgba(255,255,255,.22);z-index:0}
-.dr-arco.ab{bottom:-2px;border-bottom:0}.dr-arco.ar{top:-2px;border-top:0}
-.dr-forms{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
-.dr-form{background:var(--panel-2);border:1px solid var(--bdr);border-radius:12px;padding:10px;cursor:pointer;color:var(--tx);text-align:left}
-.dr-form b{font-family:var(--f-data);font-size:18px;font-weight:800}
-.dr-mini{position:relative;width:100%;aspect-ratio:1.15;margin-top:6px;border-radius:8px;background:#1b6437}
-.dr-mini i{position:absolute;width:9%;aspect-ratio:1;border-radius:50%;background:#f0d993;transform:translate(-50%,-50%)}
-.dr-ofer{position:fixed;inset:0;z-index:10006;background:rgba(5,9,18,.86);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:16px}
-.dr-ofer-in{background:var(--panel);border:1px solid var(--bdr);border-radius:14px;padding:14px;max-width:680px;width:100%}
-.dr-of-op{display:flex;flex-direction:column;align-items:center;gap:6px;width:min(118px,30%)}
-.dr-of-op small{font-size:11px;color:var(--t2);text-align:center;line-height:1.3}
-.dr-cuadro{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.dr-ronda{background:var(--panel-2);border:1px solid var(--bdr);border-radius:10px;padding:8px;font-size:12px}
-.dr-ronda b{display:block;font-family:var(--f-data);font-size:13px}
-.dr-ronda.ok{border-color:#2fbf7f}.dr-ronda.mal{border-color:#ef5a5a}.dr-ronda.ya{border-color:var(--gold)}
-.dr-marc{display:flex;align-items:center;justify-content:center;gap:14px;font-family:var(--f-data);font-weight:800}
-.dr-marc .eq{flex:1;font-size:15px;font-stretch:88%}
-.dr-marc .eq:last-child{text-align:right}
-.dr-marc .gl{font-size:40px;font-variant-numeric:tabular-nums}
-.dr-gol{font-size:13px;line-height:1.7}
-.dr-lista{font-size:12px;line-height:1.6;columns:2;column-gap:14px}
-.dr-ini-cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.dr-btn2.md-on{border-color:var(--gold);color:var(--gold);background:rgba(var(--gold-rgb),.10)}
-.md-paises{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
-.md-pais b{display:block;font-family:var(--f-data);font-size:17px;font-weight:800;margin-bottom:3px}
-.md-grupos{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
-.md-tab{width:100%;border-collapse:collapse;margin-top:4px;font-size:12px;font-variant-numeric:tabular-nums;table-layout:fixed}
-.md-tab th:not(:first-child),.md-tab td:not(:first-child){width:26px}
-.md-tab th{font-weight:600;color:var(--t3);text-align:right;font-size:10.5px}.md-tab th:first-child{text-align:left}
-.md-tab td{padding:2px 0;text-align:right}.md-tab td:first-child{text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.md-tab tr.md-pasa td:first-child{color:#2fbf7f}
-.md-yo{color:var(--gold)!important;font-weight:700}
-.md-cr{padding:4px 0;border-top:1px solid var(--bdr);line-height:1.35}.md-cr:first-of-type{border-top:0}
-.md-res{font-family:var(--f-data);font-weight:800;white-space:nowrap;color:var(--tx)}
-.md-pick{gap:10px;align-items:center}.md-pick>span:first-child{min-width:0}.md-pick>span:last-child{flex:none;max-width:42%;text-align:right;font-size:11.5px}
-.dr-inp{width:100%;box-sizing:border-box;background:var(--panel-3);border:1px solid var(--bdr);border-radius:10px;color:var(--tx);padding:10px 12px;font-size:14px;font-family:inherit;resize:vertical}
+/* ═══════════════════════════════════════════════════════════════════
+   FASES 113-117: Draft, Mundial y desafíos — con la cara del juego
+   Las mismas piezas que adentro de la partida (Fase 107): la barra de
+   mando con el escudo y los datos en chapitas, paneles con franja de
+   cabecera, la cancha de Táctica con las fichas redondas (la media al
+   centro, el aro dice la química), filas como las del Plantel y el
+   partido como la tarjeta de Central. Ninguna ficha ni fila lleva
+   backdrop-filter (el vidrio va en los contenedores).
+   ═══════════════════════════════════════════════════════════════════ */
+#drOv,#mdOv{position:fixed;inset:0;z-index:10005;color:var(--tx);overflow-y:auto;display:none;-webkit-overflow-scrolling:touch;
+  background:var(--dark);background-image:radial-gradient(ellipse 120% 60% at 50% -18%,rgba(120,150,210,.10),transparent 60%),
+  radial-gradient(ellipse 80% 50% at 100% 0%,rgba(var(--gold-rgb),.05),transparent 55%)}
+#drOv .dr-wrap,#mdOv .dr-wrap{max-width:980px;margin:0 auto;padding:14px 16px 56px}
+/* ─── la barra de mando ─── */
+.dr-bar{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,#0d1628,#0b1322);border-bottom:1px solid var(--bdr);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.dr-bar-in{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.dr-badge{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;line-height:1;
+  background:linear-gradient(135deg,var(--gold),var(--gold-d));box-shadow:0 0 0 2px rgba(255,255,255,.06),0 4px 14px rgba(0,0,0,.4)}
+.dr-badge.esc{background:none;box-shadow:none}
+.dr-tt{flex:1;min-width:0}
+.dr-tit{font-family:var(--f-data);font-stretch:84%;font-weight:800;font-size:22px;line-height:1.05;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-sub{font-size:12px;color:var(--t2);margin-top:2px;line-height:1.3}
+.dr-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.dr-chip{font-family:var(--f-data);font-stretch:90%;font-variant-numeric:tabular-nums;font-weight:800;font-size:13px;line-height:20px;color:#fff;
+  background:var(--panel-2);border:1px solid var(--bdr);border-radius:6px;padding:0 7px;white-space:nowrap}
+.dr-chip i{font-style:normal;font-weight:600;font-size:11px;color:var(--t3);margin-left:4px}
+.dr-chip.oro{background:var(--mid);border-color:rgba(var(--gold-rgb),.5)}
+.dr-x{flex:none;align-self:flex-start;background:var(--panel-2);border:1px solid var(--bdr);color:var(--t2);border-radius:8px;padding:8px 12px;
+  font-family:var(--f-data);font-stretch:90%;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
+.dr-x:hover{color:#fff;border-color:rgba(var(--gold-rgb),.5)}
+/* ─── miga de pan y pasos ─── */
+.dr-crumb{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-family:var(--f-data);font-stretch:90%;font-weight:700;font-size:13px;color:var(--t2);min-width:0}
+.dr-back{flex:none;width:38px;height:34px;border-radius:8px;background:var(--panel-2);border:1px solid var(--bdr);color:var(--tx);font-size:13px;cursor:pointer}
+.dr-back:hover{border-color:var(--gold)}
+.dr-crumb .s{cursor:pointer;white-space:nowrap}.dr-crumb .s:hover{color:#fff}.dr-crumb .x{color:var(--t3)}
+.dr-crumb .p{color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dr-pasos{display:flex;gap:2px;background:var(--panel-3);border:1px solid var(--bdr);border-radius:10px;padding:3px;margin:0 0 12px}
+.dr-paso{flex:1;min-width:0;text-align:center;font-family:var(--f-data);font-stretch:88%;font-weight:700;font-size:13px;color:var(--t3);padding:7px 4px;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-paso b{font-weight:800;margin-right:4px}
+.dr-paso.ok{color:var(--green)}
+.dr-paso.on{background:var(--mid);color:#fff;box-shadow:inset 0 -2px 0 var(--gold)}
+/* ─── paneles: franja de cabecera + cuerpo ─── */
+.dr-panel{position:relative;background:linear-gradient(180deg,var(--card-2),var(--card));border:1px solid var(--bdr);border-radius:var(--r);padding:12px;margin-bottom:12px;
+  box-shadow:0 10px 30px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.04)}
+.dr-panel>h4:first-child{display:block;margin:-12px -12px 10px;padding:10px 42px 9px 12px;background:rgba(255,255,255,.025);
+  border-bottom:1px solid var(--bdr);border-radius:var(--r) var(--r) 0 0;box-shadow:inset 3px 0 0 var(--gold);
+  font-family:var(--f-data);font-stretch:84%;font-size:16px;font-weight:800;line-height:1.2;text-align:left}
+.dr-panel>h4 .dr-ic{position:absolute;right:12px;top:9px;font-size:18px;line-height:1.2;opacity:.85;font-style:normal}
+.dr-panel>h4 small{font-family:'Plus Jakarta Sans',sans-serif;font-stretch:100%;font-weight:600;font-size:12px;color:var(--t3);margin-left:6px}
+.dr-panel.hero{text-align:center;border-color:rgba(140,165,205,.22);
+  background:radial-gradient(ellipse 90% 70% at 50% 0%,rgba(var(--gold-rgb),.11),transparent 60%),linear-gradient(180deg,#17233a,#0f182a)}
+.dr-panel.campeon{border-color:rgba(var(--gold-rgb),.65);box-shadow:0 0 0 1px rgba(var(--gold-rgb),.25),0 12px 34px rgba(var(--gold-rgb),.18)}
+.dr-panel.err{color:var(--red)}
+.dr-comp{font-family:var(--f-data);font-stretch:90%;font-weight:700;font-size:12.5px;color:var(--gold)}
+.dr-meta{font-size:12px;color:var(--t3);margin-top:4px;line-height:1.4}
+.dr-h1{font-family:var(--f-data);font-stretch:84%;font-weight:800;font-size:27px;line-height:1.05;margin:6px 0 4px}
+.dr-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px}
+.dr-kpi{background:var(--panel-3);border:1px solid var(--bdr);border-radius:10px;padding:9px 6px;text-align:center;min-width:0}
+.dr-kpi b{display:block;font-family:var(--f-data);font-stretch:90%;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.05;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-kpi span{display:block;font-size:11px;color:var(--t3);margin-top:3px}
+.dr-kpi.txt b{font-size:15px;line-height:22px;white-space:normal}
+/* ─── botones: los del juego ─── */
+.dr-btn{background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 55%),var(--gold);color:var(--dark);border:0;border-radius:10px;padding:11px 18px;
+  font-family:var(--f-data);font-stretch:84%;font-weight:800;font-size:17px;line-height:1.1;cursor:pointer;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 8px 22px rgba(var(--gold-rgb),.25)}
+.dr-btn:hover{filter:brightness(1.07)}
+.dr-btn:disabled{opacity:.45;cursor:default;filter:none}
+.dr-btn.ancho{display:block;width:100%;max-width:340px;margin:12px auto 0}
+.dr-btn2{background:rgba(255,255,255,.02);color:var(--tx);border:1px solid rgba(140,165,205,.28);border-radius:8px;padding:8px 12px;
+  font-family:var(--f-data);font-stretch:90%;font-weight:700;font-size:13px;cursor:pointer}
+.dr-btn2:hover{border-color:var(--gold);color:#fff;background:rgba(var(--gold-rgb),.08)}
+.dr-btn2.md-on{background:var(--gold);border-color:var(--gold);color:var(--dark)}
+.dr-btn2.peligro{color:var(--t2)}.dr-btn2.peligro:hover{border-color:var(--red);color:#fff;background:rgba(239,90,90,.10)}
+.dr-btn:focus-visible,.dr-btn2:focus-visible,.dr-x:focus-visible,.dr-back:focus-visible,.drc:focus-visible,.dr-form:focus-visible,.md-pais:focus-visible,.dr-fj:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.dr-fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dr-nota{font-size:12.5px;color:var(--t2);line-height:1.5}
+.dr-nota b{color:var(--tx)}
+.dr-ini-cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+.dr-pie{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+/* la mentalidad, como los botones del partido de Central */
+.dr-ment{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:12px}
+.dr-ment .dr-btn2{min-width:92px}
+/* ─── el partido: escudos, nombres y marcador ─── */
+.dr-marc{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 4px}
+.dr-eqx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.dr-eqx svg{filter:drop-shadow(0 4px 12px rgba(0,0,0,.55))}
+.dr-eqx b{font-family:var(--f-data);font-stretch:84%;font-weight:800;font-size:16px;line-height:1.1;text-align:center;overflow-wrap:anywhere}
+.dr-eqx small{font-size:11.5px;color:var(--t3);font-variant-numeric:tabular-nums;text-align:center}
+.dr-gl{flex:none;font-family:var(--f-data);font-stretch:90%;font-weight:800;font-size:42px;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.02em}
+.dr-gl.vs{font-size:22px;color:var(--t3)}
+.dr-goles{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:10px;padding-top:8px;border-top:1px solid var(--bdr);font-size:12.5px;text-align:left}
+.dr-goles>div:nth-child(2){text-align:right}
+.dr-goles p{margin:0 0 3px;color:var(--t2)}.dr-goles p b{color:var(--tx);font-family:var(--f-data);font-variant-numeric:tabular-nums;margin-right:3px}
+.dr-goles>div:nth-child(2) p b{margin:0 0 0 3px}
+/* ─── el camino de la copa ─── */
+.dr-cuadro{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.dr-ronda{background:rgba(255,255,255,.028);border:1px solid var(--bdr);border-radius:10px;padding:8px 9px;font-size:12px;min-width:0}
+.dr-ronda>b{display:block;font-family:var(--f-data);font-stretch:88%;font-size:13px;font-weight:800;margin-bottom:5px}
+.dr-ronda.ok{border-color:rgba(47,191,127,.55);box-shadow:inset 3px 0 0 var(--green)}
+.dr-ronda.mal{border-color:rgba(239,90,90,.55);box-shadow:inset 3px 0 0 var(--red)}
+.dr-ronda.ya{border-color:rgba(var(--gold-rgb),.65);box-shadow:inset 3px 0 0 var(--gold);background:rgba(var(--gold-rgb),.06)}
+.dr-ronda.ya>b{color:var(--gold)}
+.dr-rv{display:flex;align-items:center;gap:6px;min-width:0}
+.dr-rv span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--t2)}
+.dr-rres{margin-top:5px;font-family:var(--f-data);font-stretch:90%;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;color:var(--t3)}
+.dr-ronda.ok .dr-rres{color:var(--green)}.dr-ronda.mal .dr-rres{color:var(--red)}.dr-ronda.ya .dr-rres{color:var(--gold)}
+/* ─── la cancha: la de Táctica (.pitch), con fichas redondas ─── */
+.dr-cancha{position:relative;width:100%;max-width:480px;aspect-ratio:.68;margin:0 auto}
+.dr-cancha>svg{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.dr-slot{position:absolute;z-index:5;transform:translate(-50%,calc(var(--d) * -.5));display:flex;flex-direction:column;align-items:center}
+.dr-disco{position:relative;width:var(--d);height:var(--d);flex:none;box-sizing:border-box;border-radius:50%;cursor:pointer;
+  background:linear-gradient(160deg,rgba(20,28,44,.95),rgba(10,16,28,.97));border:2px solid var(--rc,rgba(255,255,255,.25));
+  display:flex;align-items:center;justify-content:center;box-shadow:0 3px 12px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.07);
+  transition:transform .15s ease,box-shadow .15s ease;user-select:none;-webkit-user-select:none}
+.dr-disco:active{transform:scale(.95)}
+.dr-disco>b{font-family:var(--f-data);font-stretch:88%;font-weight:800;font-size:calc(var(--d) * .36);line-height:1;color:var(--rc,#fff);font-variant-numeric:tabular-nums}
+.dq{position:absolute;inset:-5px;border-radius:50%;pointer-events:none;background:conic-gradient(var(--qc) calc(var(--q) * 10%),rgba(255,255,255,.10) 0);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px))}
+.dr-disco .dp{position:absolute;top:-6px;left:-8px;min-width:18px;height:17px;padding:0 4px;border-radius:5px;box-sizing:border-box;
+  background:linear-gradient(150deg,var(--gold),var(--gold-d));color:var(--dark);font-family:var(--f-data);font-stretch:88%;font-size:10px;font-weight:800;
+  line-height:17px;text-align:center;font-style:normal;box-shadow:0 2px 6px rgba(0,0,0,.5);z-index:2;white-space:nowrap}
+.dr-disco.malpuesto .dp{background:var(--red);color:#fff}
+.dr-disco .dqn{position:absolute;bottom:-5px;right:-8px;min-width:19px;height:17px;padding:0 3px;border-radius:5px;box-sizing:border-box;
+  background:rgba(11,14,20,.95);border:1px solid var(--qc);color:var(--qc);font-family:var(--f-data);font-size:11px;font-weight:800;
+  line-height:15px;text-align:center;font-style:normal;box-shadow:0 2px 6px rgba(0,0,0,.55);z-index:2}
+.dr-disco .dcap{position:absolute;top:-6px;right:-7px;width:18px;height:18px;border-radius:50%;box-sizing:border-box;background:var(--dark);
+  border:1.5px solid var(--gold);color:var(--gold);font-family:var(--f-data);font-size:10px;font-weight:800;line-height:15px;text-align:center;font-style:normal;z-index:2}
+.dr-disco.sel{border-color:#fff;transform:scale(1.12);box-shadow:0 0 18px rgba(var(--gold-rgb),.5),0 4px 14px rgba(0,0,0,.6)}
+.dr-disco.vacio{flex-direction:column;gap:1px;border:2px dashed rgba(var(--gold-rgb),.65);background:rgba(3,23,46,.55);box-shadow:none}
+.dr-disco.vacio>b{color:var(--gold);font-size:calc(var(--d) * .4)}
+.dr-disco.vacio span{font-family:var(--f-data);font-stretch:88%;font-size:calc(var(--d) * .2);font-weight:800;color:var(--gold);line-height:1}
+.dr-disco.vacio:hover{border-color:#fff;background:rgba(var(--gold-rgb),.12)}
+.dr-nom{margin-top:6px;max-width:calc(var(--d) + 26px);font-family:var(--f-data);font-stretch:84%;font-weight:700;font-size:11.5px;line-height:1.05;color:#fff;
+  text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.dr-nom small{display:block;font-size:9.5px;font-weight:600;color:rgba(255,255,255,.66);margin-top:1px;overflow:hidden;text-overflow:ellipsis}
+.dr-leyenda{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;margin-top:8px;font-size:11.5px;color:var(--t3)}
+.dr-leyenda i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+/* el banco del Mundial */
+.dr-banco{display:flex;flex-wrap:wrap;gap:12px 8px;justify-content:center;margin-top:10px;padding:12px 8px 8px;border-radius:10px;background:rgba(6,24,48,.42);border:1px dashed rgba(255,255,255,.12)}
+.dr-bp{display:flex;flex-direction:column;align-items:center;--d:40px;width:66px}
+.dr-bp .dr-disco{cursor:default}
+/* ─── la formación: la cancha de Táctica en chiquito ─── */
+.dr-forms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.dr-form{display:flex;flex-direction:column;gap:6px;text-align:left;cursor:pointer;padding:10px;border-radius:10px;background:rgba(255,255,255,.025);border:1px solid var(--bdr);color:var(--tx);font:inherit}
+.dr-form:hover{border-color:rgba(var(--gold-rgb),.55);background:rgba(var(--gold-rgb),.05)}
+.dr-form>b{font-family:var(--f-data);font-stretch:84%;font-size:21px;font-weight:800;line-height:1}
+.dr-form>small{font-size:11.5px;color:var(--t2);line-height:1.3}
+.dr-mini{width:100%;aspect-ratio:.82;border-radius:8px}
+.dr-mini i{position:absolute;z-index:3;width:13%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);box-sizing:border-box;
+  background:linear-gradient(160deg,#1a2436,#0a101c);border:2px solid var(--gold);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+/* ─── filas de jugadores y equipos: las del Plantel ─── */
+.dr-ops{display:flex;flex-direction:column;gap:6px}
+.dr-of-op{min-width:0}
+.dr-fj{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 11px;border-radius:12px;cursor:pointer;
+  background:linear-gradient(160deg,var(--card-2),var(--card));border:1px solid rgba(255,255,255,.08);box-shadow:0 3px 12px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.05);
+  transition:border-color .15s,box-shadow .15s;color:var(--tx);text-align:left;font:inherit;width:100%;box-sizing:border-box;margin:0 0 6px}
+.dr-ops .dr-fj{margin:0}
+.dr-fj:hover{border-color:rgba(var(--gold-rgb),.45);box-shadow:0 8px 22px rgba(0,0,0,.45),0 0 16px rgba(var(--gold-rgb),.08)}
+.dr-fj.off{opacity:.45;cursor:default}.dr-fj.off:hover{border-color:rgba(255,255,255,.08);box-shadow:none}
+.dr-fj.on,.dr-fj.md-on{border-color:var(--gold);background:linear-gradient(160deg,rgba(var(--gold-rgb),.13),var(--card));box-shadow:inset 0 0 0 1px rgba(var(--gold-rgb),.35)}
+.dr-av{position:relative;width:44px;height:44px;margin:0 auto;border-radius:50%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(160deg,rgba(12,40,80,.88),rgba(6,24,48,.96));border:2px solid var(--rc,rgba(255,255,255,.2));box-shadow:0 2px 9px rgba(0,0,0,.5)}
+.dr-av .dq{inset:-4px}
+.dr-av b{font-family:var(--f-data);font-stretch:88%;font-size:17px;font-weight:800;color:var(--rc,var(--tx));font-variant-numeric:tabular-nums;line-height:1}
+.dr-av.esc{background:none;border:0;box-shadow:none;font-size:24px}
+.dr-fj-n{font-weight:700;font-size:13.5px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr-fj-s{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:11.5px;color:var(--t2);white-space:nowrap;overflow:hidden}
+.dr-fj-s .ptag{flex:none;margin-top:0}
+.dr-fj-s span{overflow:hidden;text-overflow:ellipsis}
+.dr-fj-r{text-align:right;font-family:var(--f-data);font-stretch:90%;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap}
+.dr-fj-r b{display:block;font-size:17px;font-weight:800}
+.dr-fj-r span{font-size:11px;color:var(--t3);font-weight:600}
+/* ─── la ventana de las opciones: el modal del juego ─── */
+.dr-ofer{position:fixed;inset:0;z-index:10006;background:rgba(5,9,18,.82);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:16px}
+.dr-ofer-in{width:100%;max-width:560px;background:linear-gradient(180deg,#18243b,#111b2d);border:1px solid var(--bdr);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.6);overflow:hidden}
+.dr-ofer-h{display:flex;align-items:flex-start;gap:10px;padding:12px 14px 11px;background:rgba(255,255,255,.025);border-bottom:1px solid var(--bdr);box-shadow:inset 3px 0 0 var(--gold)}
+.dr-ofer-h .dr-tit{font-size:20px}
+.dr-ofer-b{padding:12px 14px 14px}
+.dr-ofer-b>.dr-nota{margin-bottom:10px}
+/* ─── el Mundial ─── */
+.md-anios{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.dr-btn.md-anio{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 8px 10px;font-size:25px}
+.dr-btn.md-anio::after{content:attr(data-sede);font-family:'Plus Jakarta Sans',sans-serif;font-stretch:100%;font-size:11px;font-weight:700;opacity:.75}
+.md-paises{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.md-pais{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;cursor:pointer;padding:9px 11px;border-radius:12px;
+  background:linear-gradient(160deg,var(--card-2),var(--card));border:1px solid rgba(255,255,255,.08);color:var(--tx);font:inherit;box-shadow:0 3px 12px rgba(0,0,0,.34)}
+.md-pais:hover{border-color:rgba(var(--gold-rgb),.45)}
+.md-pais b{display:block;font-family:var(--f-data);font-stretch:84%;font-size:17px;font-weight:800;line-height:1.1}
+.md-pais small{display:block;font-size:11.5px;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.md-pais .r{font-family:var(--f-data);font-stretch:90%;font-weight:800;font-size:20px;color:var(--rc);text-align:right;line-height:1;font-variant-numeric:tabular-nums}
+.md-pais .r span{display:block;font-size:10.5px;color:var(--t3);font-weight:600;margin-top:2px}
+.md-grupos{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.md-llaves{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}
+.md-tab{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;table-layout:fixed}
+.md-tab th:not(:first-child),.md-tab td:not(:first-child){width:28px}
+.md-tab th{font-family:var(--f-data);font-stretch:90%;font-weight:600;color:var(--t3);text-align:right;font-size:11px;padding-bottom:3px}
+.md-tab th:first-child{text-align:left}
+.md-tab td{padding:3px 0;text-align:right;border-top:1px solid rgba(140,165,205,.08)}
+.md-tab td:first-child{text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.md-tab td:first-child svg{display:inline-block!important;vertical-align:-3px;margin-right:5px}
+.md-tab tr.md-pasa td:first-child{box-shadow:inset 2px 0 0 var(--green);padding-left:5px}
+.md-yo,.md-yo td,.md-yo .n{color:var(--gold)!important;font-weight:700}
+.md-cr{display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px solid rgba(140,165,205,.08);line-height:1.3;min-width:0}
+.dr-ronda>b+.md-cr{border-top:0}
+.md-cr .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.md-cr .n.r{text-align:right}
+.md-res{flex:none;font-family:var(--f-data);font-stretch:90%;font-weight:800;white-space:nowrap;color:var(--tx);font-variant-numeric:tabular-nums;
+  background:var(--panel-3);border:1px solid var(--bdr);border-radius:6px;padding:0 6px;font-size:12.5px}
+.dr-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 16px}
+/* ─── vitrina, cómo se juega, entradas ─── */
+.dr-trofeos{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin-top:10px}
+.dr-trofeo{display:flex;align-items:center;gap:9px;background:rgba(var(--gold-rgb),.06);border:1px solid rgba(var(--gold-rgb),.4);border-radius:10px;padding:7px 10px;font-size:12px;line-height:1.35;min-width:0}
+.dr-trofeo>i{font-style:normal;font-size:22px}
+.dr-trofeo b{font-family:var(--f-data);font-stretch:88%}
+.dr-como{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0 4px;text-align:left}
+.dr-como>div{background:var(--panel-3);border:1px solid var(--bdr);border-radius:10px;padding:8px 9px;font-size:11.5px;color:var(--t2);line-height:1.35}
+.dr-como>div>b:first-child{display:block;font-family:var(--f-data);font-stretch:88%;font-size:14px;color:#fff;margin-bottom:2px}
+.dr-como b i{font-style:normal;color:var(--gold);margin-right:4px}
+.dr-inp{width:100%;box-sizing:border-box;background:var(--panel-3);border:1px solid var(--bdr);border-radius:8px;color:var(--tx);padding:10px 12px;font-size:14px;font-family:inherit;resize:vertical}
 .dr-inp:focus{outline:2px solid var(--gold);outline-offset:1px}
-.dr-cod{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;margin-top:4px}
-.dr-eq{display:block;width:100%;text-align:left;margin-bottom:6px;font-size:13px}
-.dr-trofeo{display:inline-flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--gold);border-radius:10px;padding:7px 10px;font-size:12px;margin:0 6px 6px 0}
-@media (max-width:600px){ #drOv .dr-wrap,#mdOv .dr-wrap{padding:10px 10px 40px} .md-grupos{grid-template-columns:1fr 1fr;gap:6px} .md-grupos .dr-ronda{padding:6px 7px!important;min-width:0} .md-tab{font-size:11px} .dr-kpi{padding:6px 8px} .dr-kpi b{font-size:19px} .dr-kpi span{font-size:10.5px} .dr-cuadro{grid-template-columns:repeat(2,1fr)} .dr-lista{columns:1} .dr-marc .gl{font-size:34px} }
+.dr-cod{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.dr-lab{display:block;font-family:var(--f-data);font-stretch:90%;font-weight:700;font-size:12.5px;color:var(--t2);margin:0 0 5px}
+.dr-det{margin-top:12px;text-align:left}
+.dr-det>summary{cursor:pointer;font-family:var(--f-data);font-stretch:90%;font-weight:700;font-size:13px;color:var(--t2);list-style:none;padding:8px 10px;border:1px solid var(--bdr);border-radius:8px;background:rgba(255,255,255,.02)}
+.dr-det>summary::-webkit-details-marker{display:none}
+.dr-det>summary:hover{color:#fff;border-color:rgba(var(--gold-rgb),.5)}
+.dr-det[open]>summary{margin-bottom:10px;color:#fff}
+.dr-codigo{display:inline-block;font-family:ui-monospace,Menlo,monospace;letter-spacing:.08em;font-weight:800;color:#fff;background:var(--panel-3);border:1px solid var(--bdr);border-radius:6px;padding:1px 7px}
+@media (max-width:600px){
+  #drOv .dr-wrap,#mdOv .dr-wrap{padding:10px 10px 44px}
+  .dr-bar-in{padding:8px 10px;gap:9px}
+  .dr-badge{width:38px;height:38px;font-size:18px}
+  .dr-tit{font-size:18px}
+  .dr-sub{font-size:11.5px}
+  .dr-x .dr-x-t{display:none}
+  .dr-chip{font-size:12px;line-height:19px;padding:0 6px}
+  .dr-paso{font-size:12px;padding:7px 2px}.dr-paso b{display:none}
+  .dr-cuadro{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dr-como{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dr-forms{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .md-grupos{grid-template-columns:1fr 1fr;gap:6px}
+  .md-grupos .dr-ronda{padding:6px 7px}
+  .md-tab{font-size:11.5px}
+  .md-tab th:not(:first-child),.md-tab td:not(:first-child){width:22px}
+  .md-tab td:first-child svg{display:none!important}
+  .dr-gl{font-size:34px}
+  .dr-eqx b{font-size:14px}
+  .dr-kpi{padding:7px 4px}.dr-kpi b{font-size:19px}.dr-kpi span{font-size:10.5px}
+  .dr-ofer{padding:8px}
+  .dr-fj{padding:8px 9px;gap:8px;grid-template-columns:46px minmax(0,1fr) auto}
+  .dr-ment .dr-btn2{min-width:0;flex:1}
+}
 </style>
 <script>
 // ═══════════════════════════════════════════════════════════════════════
@@ -41484,12 +41645,93 @@ function drTerminar(campeon){
 function drAbandonar(){ if(!DR) return; if(DR.paso==='torneo'&&!confirm('¿Abandonar el draft? Cuenta como jugado.')) return;
   if(DR.paso==='torneo') drTerminar(false); DR=null; _drSel=null; drGuardar(); drRender(); }
 // ═══ PANTALLA ═══
+// ═══════════════════════════════════════════════════════════════════════
+// FASE 117 · LA CARA DEL JUEGO (CLAUDE.md)
+// ═══════════════════════════════════════════════════════════════════════
+// Las piezas de la partida, para los modos aparte: barra de mando, paneles con
+// franja de cabecera, la cancha de Táctica con fichas redondas (la media al
+// centro, el aro y el número son la química), filas como las del Plantel y el
+// partido como la tarjeta de Central, con escudos.
+const DR_PUESTO={ARQ:'Arquero',LD:'Lateral derecho',LI:'Lateral izquierdo',DFC:'Defensor central',MCD:'Volante central',MC:'Mediocampista',MCO:'Enganche',
+  MD:'Volante derecho',MI:'Volante izquierdo',ED:'Extremo derecho',EI:'Extremo izquierdo',DC:'Centrodelantero'};
+const DR_MENT_IC={de:'🛡️',eq:'⚖️',of:'⚔️'};
+// Los colores de cada selección para su escudo. Códigos de la BASE (ESC, GAL, ALE…).
+const MD_COL={ARG:['#75aadb','#3d7fc1'],BRA:['#f7d117','#009c3b'],URU:['#5eb6e4','#0b2f6b'],COL:['#fcd116','#003893'],CHI:['#d52b1e','#0039a6'],
+  PAR:['#d52b1e','#0038a8'],ECU:['#ffdd00','#034ea2'],PER:['#d91023','#8a0a16'],VEN:['#8a1538','#5a0d24'],BOL:['#007934','#d52b1e'],
+  ESP:['#c60b1e','#7a0010'],FRA:['#1f3d8f','#0b1d4d'],ITA:['#0066b3','#00427a'],ALE:['#3b3b3b','#111111'],ING:['#e8e8e8','#cf142b'],POR:['#c8102e','#006a3a'],
+  HOL:['#ff7f00','#c25e00'],BEL:['#e30613','#7d0710'],CRO:['#e30613','#1a3d8f'],SUI:['#d52b1e','#8c1a12'],SUE:['#fecc00','#006aa7'],DIN:['#c8102e','#7d0a1c'],
+  SER:['#c6363c','#0c4076'],POL:['#dc143c','#7a0b21'],TUR:['#e30a17','#8a060e'],RUS:['#d52b1e','#0039a6'],GRE:['#0d5eaf','#073a6e'],AUT:['#ed2939','#8a1420'],
+  UCR:['#ffd500','#005bbb'],NOR:['#ba0c2f','#00205b'],ESC:['#0065bd','#00305e'],GAL:['#c8102e','#00b140'],IRL:['#169b62','#0b5e3a'],CZE:['#d7141a','#11457e'],
+  SVK:['#0b4ea2','#ee1c25'],HUN:['#ce2939','#477050'],RUM:['#fcd116','#002b7f'],BIH:['#002395','#fecb00'],ISL:['#02529c','#dc1e35'],
+  MEX:['#006847','#ce1126'],USA:['#1f2a5c','#b22234'],CAN:['#d80621','#8a0415'],CRC:['#ce1126','#002b7f'],PAN:['#da121a','#072357'],JAM:['#fed100','#009b3a'],HON:['#0073cf','#1a3a6b'],
+  MAR:['#c1272d','#006233'],SEN:['#00853f','#e31b23'],NIG:['#008751','#0b5c38'],GHA:['#e8e8e8','#ce1126'],CIV:['#ff8200','#009e60'],CAM:['#007a5e','#ce1126'],
+  ALG:['#006233','#d21034'],TUN:['#e70013','#8a000b'],EGI:['#ce1126','#1a1a1a'],MAL:['#14b53a','#ce1126'],RSA:['#007749','#ffb612'],
+  JAP:['#0b2a6f','#1d4fbd'],COR:['#d4002b','#1f2a5c'],AUS:['#ffcd00','#00843d'],ARB:['#006c35','#0b4226'],IRN:['#239f40','#da0000'],QAT:['#8a1538','#5a0d24']};
+const MD_SEDE={2002:'Corea y Japón',2006:'Alemania',2010:'Sudáfrica',2014:'Brasil',2018:'Rusia',2022:'Qatar',2026:'Norteamérica'};
+const DR_CAL='<div class="pk-area top"></div><div class="pk-area bot"></div><div class="pk-six top"></div><div class="pk-six bot"></div><div class="pk-spot top"></div><div class="pk-spot bot"></div><div class="pk-goal top"></div><div class="pk-goal bot"></div>';
+const DR_LEYENDA='<div class="dr-leyenda"><span><i style="background:#2fbf7f"></i>país + liga o club</span><span><i style="background:#f2b84b"></i>una cosa en común</span><span><i style="background:#ef5a5a"></i>nada en común</span><span>el aro y el número: química de 0 a 10</span></div>';
+function drRatCol(r){ return r>=89?'var(--gold)':r>=85?'var(--pur)':r>=80?'var(--green)':r>=74?'#7fc8ff':'var(--t2)'; }
+function drQCol(q){ return q>=7?'#2fbf7f':q>=4?'#f2b84b':'#ef5a5a'; }
+function drTierTxt(r){ return r>=88?'Ícono':r>=85?'Élite':'Oro'; }
+function drNaTema(R){ return R&&typeof R.tema==='string'&&R.tema.slice(0,2)==='na'?R.tema.slice(2):null; }
+// El escudo: el del juego (clubCrest). Una selección lleva sus colores y su código.
+function drEscudo(nombre,size,na){
+  try{
+    const n=String(nombre||'').replace(/^El equipo de /,'').replace(/ (histórico|de todas las épocas)$/,'').replace(/^Lo mejor de /,'')||'Equipo';
+    if(na) return clubCrest(n,size,{col:MD_COL[na],ini:na});
+    return clubCrest(n,size);
+  }catch(e){ return ''; }
+}
+// La barra de mando (como la de la partida): escudo o ícono, título, chapitas y cerrar
+function drBarra(o){
+  const ch=(o.chips||[]).filter(Boolean).map(([v,r,oro])=>`<span class="dr-chip${oro?' oro':''}">${v}${r?`<i>${r}</i>`:''}</span>`).join('');
+  return `<div class="dr-bar"><div class="dr-bar-in"><div class="dr-badge${o.esc?' esc':''}" aria-hidden="true">${o.esc||o.ic}</div><div class="dr-tt"><div class="dr-tit">${o.t}</div>${o.s?`<div class="dr-sub">${o.s}</div>`:''}${ch?`<div class="dr-chips">${ch}</div>`:''}</div><button class="dr-x" onclick="${o.x}" aria-label="Cerrar">✕<span class="dr-x-t"> Cerrar</span></button></div></div>`;
+}
+function drCrumb(back,items){
+  return `<div class="dr-crumb"><button class="dr-back" onclick="${back}" aria-label="Volver">◀</button>`+items.map((it,i)=>i<items.length-1?`<span class="s" onclick="${it[1]}">${it[0]}</span><span class="x">›</span>`:`<span class="p">${it[0]}</span>`).join('')+`</div>`;
+}
+function drPasosHTML(n){
+  const P=['Formación','Capitán','El once','La copa'];
+  return `<div class="dr-pasos">`+P.map((t,i)=>`<div class="dr-paso${i===n?' on':i<n?' ok':''}"><b>${i<n?'✓':i+1}</b>${t}</div>`).join('')+`</div>`;
+}
+function drChipsEq(st){ const n=st.xi.filter(x=>x!=null).length; return [[drMedia(st)||'—','media',true],[drQuimica(st).total,'química'],[st.form,''],n<11?[n+'/11','']:null]; }
+function drFormTxt(f){ const c={D:0,M:0,F:0}; FORMS[f].forEach(s=>{ const l=mdLinea(s.pos); if(c[l]!=null) c[l]++; }); return `${c.D} defensores · ${c.M} volantes · ${c.F} de arriba`; }
+function drMentHTML(cur,tpl){ return ['de','eq','of'].map(m=>`<button class="dr-btn2${(cur||'eq')===m?' md-on':''}" onclick="${tpl.replace('%',m)}">${DR_MENT_IC[m]} ${DR_MENT[m].n}</button>`).join(''); }
+// Una ficha de la cancha: la media al centro (color por nivel), el puesto en la
+// chapita, la química en el aro y en el número, la C del capitán.
+function drDiscoHTML(c,o){
+  o=o||{}; const ev=o.on?` onclick="${o.on}" tabindex="0" role="button"`:'';
+  if(!c) return `<div class="drc dr-disco vacio${o.sel?' sel':''}"${ev} title="${_esc(DR_PUESTO[o.lbl]||o.lbl||'')}: elegí quién juega"><b>+</b><span>${_esc(o.lbl||'')}</span></div>`;
+  const q=o.q, qc=q==null?'rgba(255,255,255,.28)':drQCol(q);
+  return `<div class="drc dr-disco${o.sel?' sel':''}${o.mal?' malpuesto':''}" style="--rc:${drRatCol(c.r)};--qc:${qc};--q:${q==null?0:q}"${ev} title="${_esc(c.n)} · ${_esc(c.p)} · ${_esc(c.c)} ${c.y}${q!=null?' · química '+q+' de 10':''}${o.mal?' · fuera de su puesto':''}"><i class="dq"></i>${o.lbl?`<i class="dp">${_esc(o.lbl)}</i>`:''}${o.cap?'<i class="dcap">C</i>':''}${q!=null?`<i class="dqn">${q}</i>`:''}<b>${c.r}</b></div>`;
+}
+function drNomHTML(c,sub){ return c?`<div class="dr-nom">${_esc(drApellido(c.n))}<small>${_esc(sub!=null?sub:((c.na||'')+" '"+String(c.y||'').slice(2)))}</small></div>`:''; }
+// Una fila de jugador, como las del Plantel
+function drFilaJug(c,o){
+  o=o||{}; const q=o.q, qc=q==null?'rgba(255,255,255,.12)':drQCol(q);
+  const ev=o.on?` onclick="${o.on}" tabindex="0" role="button"`:'';
+  const sub=o.sub!=null?`<span>${_esc(o.sub)}</span>`:`<span>${_esc(c.na||'')} · ${c.y} · ${_esc(c.c)}</span>`;
+  return `<div class="drc dr-fj${o.off?' off':''}${o.sel?' on':''}"${ev} style="--rc:${drRatCol(c.r)};--qc:${qc};--q:${q==null?0:q}" title="${_esc(c.n)} · ${_esc(c.c)} ${c.y}">
+    <div class="dr-av"><i class="dq"></i><b>${c.r}</b></div>
+    <div style="min-width:0"><div class="dr-fj-n">${_esc(c.n)}</div><div class="dr-fj-s">${ptag(c.p)}${c.p2?`<span style="color:var(--t3);flex:none">↔${_esc(c.p2)}</span>`:''}${sub}</div></div>
+    <div class="dr-fj-r">${o.der||''}</div></div>`;
+}
+// El partido, como la tarjeta de Central: escudos, nombres, marcador y goles por lado
+function drMarcadorHTML(o){
+  const meta=[]; if(o.ht) meta.push(`1T ${o.ht[0]}-${o.ht[1]}`); if(o.pro) meta.push('con alargue'); if(o.pen) meta.push(`penales ${o.pen[0]}-${o.pen[1]}`);
+  const L=o.goles.filter(g=>!g.lado), R=o.goles.filter(g=>g.lado);
+  const col=o.est==='ok'?'var(--green)':o.est==='mal'?'var(--red)':'var(--gold)';
+  return `<div class="dr-panel" style="text-align:center">${o.comp?`<div class="dr-comp" style="color:${col}">${o.comp}</div>`:''}
+    <div class="dr-marc"><div class="dr-eqx">${drEscudo(o.a,44,o.naA)}<b>${_esc(o.a)}</b></div><div class="dr-gl">${o.ga} - ${o.gb}</div><div class="dr-eqx">${drEscudo(o.b,44,o.naB)}<b>${_esc(o.b)}</b></div></div>
+    ${meta.length?`<div class="dr-meta">${meta.join(' · ')}</div>`:''}
+    ${o.goles.length?`<div class="dr-goles"><div>${L.map(g=>`<p>⚽ <b>${g.min}'</b>${_esc(drApellido(g.n))}</p>`).join('')}</div><div>${R.map(g=>`<p>${_esc(drApellido(g.n))}<b>${g.min}'</b> ⚽</p>`).join('')}</div></div>`:'<div class="dr-meta">Sin goles.</div>'}</div>`;
+}
 function draftAbrir(){
   let ov=document.getElementById('drOv');
   if(!ov){ ov=document.createElement('div'); ov.id='drOv'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-label','Draft'); document.body.appendChild(ov); }
-  ov.style.display='block'; ov.innerHTML='<div class="dr-wrap"><div class="dr-nota">⏳ Cargando las cartas…</div></div>';
+  ov.style.display='block'; ov.innerHTML=drBarra({ic:'🃏',t:'Draft de leyendas',s:'Cargando las cartas…',x:'draftCerrar()'})+'<div class="dr-wrap"><div class="dr-nota">⏳ Cargando las cartas…</div></div>';
   drCargar(ok=>{
-    if(!ok){ ov.innerHTML='<div class="dr-wrap"><div class="dr-top"><div class="dr-tit">🃏 Draft</div><button class="dr-x" onclick="draftCerrar()">✕ Cerrar</button></div><div class="dr-panel" style="color:#ef5a5a">No encontré <b>draft-cartas.js</b> en la carpeta del juego.</div></div>'; return; }
+    if(!ok){ ov.innerHTML=drBarra({ic:'🃏',t:'Draft de leyendas',x:'draftCerrar()'})+'<div class="dr-wrap"><div class="dr-panel err">No encontré <b>draft-cartas.js</b> en la carpeta del juego.</div></div>'; return; }
     if(!DR) DR=drLeer();
     // ⚠️ los índices son de UNA versión de draft-cartas.js: con otra apuntan a otras cartas
     if(DR&&(DR.v!==1||(DR.cv||1)!==(window.DRAFT_CARTAS.v||1)||!FORMS[DR.form||'4-3-3'])) DR=null;
@@ -41498,99 +41740,94 @@ function draftAbrir(){
 }
 function draftCerrar(){ drCerrarOfer(); _drVista=''; try{ clearTimeout(_drSala.timer); }catch(e){} const ov=document.getElementById('drOv'); if(ov) ov.style.display='none'; }
 function drApellido(n){ try{ return dlsNombre(n).a||n; }catch(e){ return n; } }
-function drTier(r){ return r>=88?'t-icono':r>=85?'t-elite':'t-oro'; }
-function drCartaHTML(c,o){
-  o=o||{}; const w=o.w||96;
-  const ev=o.on?` onclick="${o.on}" tabindex="0" role="button"`:'';
-  const q=o.q!=null?`<i class="drq q${o.q>=7?2:o.q>=4?1:0}" title="Química">${o.q}</i>`:'';
-  return `<div class="drc ${drTier(c.r)}${o.sel?' sel':''}${o.mal?' malpuesto':''}" style="--w:${w}px"${ev} title="${_esc(c.n)} · ${_esc(c.c)} ${c.y}">
-    ${o.cap?'<i class="drcap" title="Capitán">C</i>':''}
-    <div class="drc-h"><b class="r">${c.r}</b><span class="ps">${_esc(o.sp||c.p)}</span></div>
-    <div class="nm">${_esc(drApellido(c.n))}</div>
-    <div class="me"><span>${_esc(c.na)}</span><span class="an">${c.y}</span></div>
-    <div class="cl">${_esc(c.c)}</div>${q}</div>`;
+function drYv(y){ return 9+(y-11)*(76/79); }   // 11→9% y 90→85%: el arquero entra entero con su nombre
+function drXv(x){ return Math.max(10,Math.min(90,x)); }
+// El tamaño de la ficha: lo que da el ancho, y que no se pisen en una línea de cinco
+function drDisco(form){
+  const V=(typeof vpW==='function'?vpW():innerWidth), W=Math.min(480,V-(V<=600?46:60));
+  const S=FORMS[form]||FORMS['4-3-3']; let gap=100;
+  for(let i=0;i<S.length;i++) for(let j=i+1;j<S.length;j++) if(Math.abs(S[i].y-S[j].y)<=8) gap=Math.min(gap,Math.abs(drXv(S[i].x)-drXv(S[j].x)));
+  return Math.round(Math.max(40,Math.min(62,W/6.1,gap/100*W-14)));
 }
-function drAncho(){ const W=Math.min(540,(typeof vpW==='function'?vpW():innerWidth)-28); return Math.max(50,Math.min(82,Math.round(W/5.4))); }
-function drYv(y){ return 10+(y-11)*(79/79); }   // 11→10% y 90→89%: la carta del arquero entra entera
-function drXv(x){ return Math.max(9,Math.min(91,x)); }
 function drCanchaHTML(st,o){
-  o=o||{}; const S=FORMS[st.form], X=drXI(st), Q=drQuimica(st), w=o.w||drAncho();
+  o=o||{}; const S=FORMS[st.form], X=drXI(st), Q=drQuimica(st), d=o.d||drDisco(st.form);
   const fn=o.fn||(o.tocar?'drTocar':null), sel=o.fn?o.sel:(o.tocar?_drSel:null);
-  const col={'-1':'rgba(255,255,255,.22)',0:'#ef5a5a',1:'#f2b84b',2:'#2fbf7f',3:'#8dffc4'};
-  const lin=Q.lazos.map(([i,j,v])=>`<line x1="${drXv(S[i].x)}" y1="${drYv(S[i].y)}" x2="${drXv(S[j].x)}" y2="${drYv(S[j].y)}" stroke="${col[v]}" stroke-width="${v>=2?2.6:2}" vector-effect="non-scaling-stroke"${v<0?' stroke-dasharray="4 4"':''}/>`).join('');
-  const slots=S.map((s,i)=>{
-    const c=X[i], on=fn?`${fn}(${i})`:'';
-    const h=!c?`<div class="drc vacio" style="--w:${w}px"${on?` onclick="${on}" tabindex="0" role="button"`:''}><b>+</b><span>${s.lbl}</span></div>`
-      :drCartaHTML(c,{w,sp:s.lbl,q:Q.jug[i],cap:i===st.cap,sel:sel===i,mal:!drNatural(c,s.pos),on});
-    return `<div class="dr-slot" style="left:${drXv(s.x)}%;top:${drYv(s.y)}%">${h}</div>`;
-  }).join('');
-  return `<div class="dr-cancha"><div class="dr-arco ab"></div><div class="dr-arco ar"></div><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lin}</svg>${slots}</div>`;
-}
-function drKpis(st){
-  const Q=drQuimica(st), n=st.xi.filter(x=>x!=null).length;
-  return `<div class="dr-kpis"><div class="dr-kpi"><b>${drMedia(st)||'—'}</b><span>Media</span></div><div class="dr-kpi"><b>${Q.total}</b><span>Química</span></div><div class="dr-kpi"><b>${st.form}</b><span>Formación</span></div><div class="dr-kpi"><b>${n}/11</b><span>Jugadores</span></div></div>`;
+  const col={'-1':'rgba(255,255,255,.32)',0:'#ef5a5a',1:'#f2b84b',2:'#2fbf7f',3:'#8dffc4'};
+  const lin=Q.lazos.map(([i,j,v])=>`<line x1="${drXv(S[i].x)}" y1="${drYv(S[i].y)}" x2="${drXv(S[j].x)}" y2="${drYv(S[j].y)}" stroke="${col[v]}" stroke-width="${v>=2?2.6:2}" stroke-opacity=".9" vector-effect="non-scaling-stroke"${v<0?' stroke-dasharray="4 4"':''}/>`).join('');
+  const slots=S.map((s,i)=>{ const c=X[i], mal=!!c&&!drNatural(c,s.pos);
+    return `<div class="dr-slot" style="left:${drXv(s.x)}%;top:${drYv(s.y)}%">${drDiscoHTML(c,{lbl:s.lbl,q:c?Q.jug[i]:null,cap:i===st.cap,sel:sel===i,mal,on:fn?`${fn}(${i})`:''})}${drNomHTML(c,o.sub&&c?o.sub(c):null)}</div>`; }).join('');
+  return `<div class="dr-cancha pitch" style="--d:${d}px">${DR_CAL}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lin}</svg>${slots}</div>`;
 }
 function drRender(){
   const ov=document.getElementById('drOv'); if(!ov) return;
-  if(_drVista==='vs'&&window.DRAFT_CARTAS){ ov.innerHTML=`<div class="dr-wrap">${drVsHTML()}</div>`; return; }
-  if(_drVista==='sala'&&window.DRAFT_CARTAS){ ov.innerHTML=`<div class="dr-wrap">${drSalaHTML()}</div>`; return; }
-  const top=(t,s)=>`<div class="dr-top"><div><div class="dr-tit">${t}</div>${s?`<div class="dr-sub">${s}</div>`:''}</div><button class="dr-x" onclick="draftCerrar()">✕ Cerrar</button></div>`;
-  let h='';
+  if(_drVista==='vs'&&window.DRAFT_CARTAS){ ov.innerHTML=drVsHTML(); return; }
+  if(_drVista==='sala'&&window.DRAFT_CARTAS){ ov.innerHTML=drSalaHTML(); return; }
+  const bar=(t,s,chips,ic)=>drBarra({ic:ic||'🃏',t,s,chips,x:'draftCerrar()'});
+  let b='',h='';
   if(!DR){
-    const v=drVit();
-    h=top('🃏 Draft de leyendas','Cartas de 2000 a 2026, con la media que tenía cada jugador ese año.')+
-    `<div class="dr-panel"><h4>Cómo se juega</h4><div class="dr-nota">Elegís la formación y el capitán, y después, puesto por puesto, uno de cinco jugadores. Los que comparten país, liga o club suman <b>química</b> con sus vecinos de la cancha: un once de estrellas sueltas rinde menos que uno que se conoce. Con el equipo armado jugás cuatro partidos seguidos (octavos, cuartos, semi y final). Si ganás los cuatro, la copa va a tu vitrina.</div>
-    <div class="dr-ini-cta" style="margin-top:12px"><button class="dr-btn" onclick="drNuevo();drRender()">▶ Empezar un draft</button><button class="dr-btn2" onclick="drVsAbrir()">⚔️ Jugar contra un amigo</button></div></div>
-    <div class="dr-panel"><h4>Tu vitrina</h4><div class="dr-kpis"><div class="dr-kpi"><b>${v.jug}</b><span>Drafts jugados</span></div><div class="dr-kpi"><b>${v.camp}</b><span>Copas ganadas</span></div><div class="dr-kpi"><b>${v.vic}</b><span>Partidos ganados</span></div><div class="dr-kpi"><b>${v.mejor||0}/4</b><span>Mejor campaña</span></div></div>
-    ${v.titulos.length?'<div style="margin-top:10px">'+v.titulos.slice(0,12).map(t=>`<span class="dr-trofeo">🏆 <span>${_esc(t.f)} · media ${t.media} · química ${t.quim}<br><b>${_esc(drApellido(t.cap))} ${t.capY||''}</b> · ${_esc(t.form)}</span></span>`).join('')+'</div>':'<div class="dr-nota" style="margin-top:8px">Todavía no ganaste ninguna copa del Draft.</div>'}</div>`;
+    const v=drVit(); let n=0; try{ n=drCartas().length; }catch(e){}
+    b=bar('Draft de leyendas','Otro modo: no toca tu carrera');
+    h=`<div class="dr-panel hero"><div class="dr-comp">🃏 Modo Draft</div><div class="dr-h1">Armá el once de tu vida</div><div class="dr-nota">${n?n.toLocaleString('es-AR')+' cartas':'Cartas'} de 2000 a 2026, con la media que tenía cada jugador ese año.</div>
+      <div class="dr-como"><div><b><i>1</i>Formación</b>Elegís una de cinco.</div><div><b><i>2</i>Capitán</b>Uno de cinco cracks de 87 o más.</div><div><b><i>3</i>El once</b>Puesto por puesto, uno de cinco. Los que comparten país, liga o club suman <b>química</b>.</div><div><b><i>4</i>La copa</b>Octavos, cuartos, semi y final. Si ganás los cuatro, va a tu vitrina.</div></div>
+      <button class="dr-btn ancho" onclick="drNuevo();drRender()">▶ Empezar un draft</button>
+      <div class="dr-ini-cta" style="margin-top:10px"><button class="dr-btn2" onclick="drVsAbrir()">⚔️ Jugar contra un amigo</button></div></div>
+    <div class="dr-panel"><h4>Tu vitrina<i class="dr-ic">🏆</i></h4><div class="dr-kpis"><div class="dr-kpi"><b>${v.jug}</b><span>Drafts jugados</span></div><div class="dr-kpi"><b>${v.camp}</b><span>Copas ganadas</span></div><div class="dr-kpi"><b>${v.vic}</b><span>Partidos ganados</span></div><div class="dr-kpi"><b>${v.mejor||0}/4</b><span>Mejor campaña</span></div></div>
+    ${v.titulos.length?'<div class="dr-trofeos">'+v.titulos.slice(0,12).map(t=>`<div class="dr-trofeo"><i>🏆</i><span><b>${_esc(drApellido(t.cap))} ${t.capY||''}</b> · ${_esc(t.form)}<br>media ${t.media} · química ${t.quim} · ${_esc(t.f)}</span></div>`).join('')+'</div>':'<div class="dr-nota" style="margin-top:10px">Todavía no ganaste ninguna copa del Draft.</div>'}</div>`;
   } else if(DR.paso==='form'){
-    h=top('🃏 Elegí la formación','Paso 1 de 3')+`<div class="dr-forms">`+drFormas(DR).map(f=>`<button class="dr-form" onclick="drElegirForma('${f}')"><b>${f}</b><div class="dr-mini">${FORMS[f].map(s=>`<i style="left:${s.x}%;top:${s.y}%"></i>`).join('')}</div></button>`).join('')+`</div>`+drPie();
+    b=bar('Elegí la formación','Paso 1 de 4 · el dibujo define los puestos y quiénes son vecinos');
+    h=drPasosHTML(0)+`<div class="dr-panel"><h4>Cinco dibujos para elegir<i class="dr-ic">📋</i></h4><div class="dr-forms">`+drFormas(DR).map(f=>`<button class="dr-form" onclick="drElegirForma('${f}')"><b>${f}</b><small>${drFormTxt(f)}</small><div class="pitch dr-mini">${DR_CAL}${FORMS[f].map(s=>`<i style="left:${drXv(s.x)}%;top:${drYv(s.y)}%"></i>`).join('')}</div></button>`).join('')+`</div></div>`+drPie();
   } else if(DR.paso==='cap'){
-    const w=Math.min(118,drAncho()+26);
-    h=top('🃏 Elegí el capitán','Paso 2 de 3 · '+DR.form+' · el capitán suma un punto de química')+`<div class="dr-fila" style="justify-content:center">`+drCapitanes(DR).map(id=>{ const c=drCartas()[id]; return `<div class="dr-of-op">${drCartaHTML(c,{w,on:`drElegirCapitan(${id})`})}<small>${_esc(c.n)}<br>${_esc(c.c)} ${c.y}</small></div>`; }).join('')+`</div>`+drPie();
+    b=bar('Elegí el capitán','Paso 2 de 4 · el capitán suma un punto de química',[[DR.form,'',true]]);
+    h=drPasosHTML(1)+`<div class="dr-panel"><h4>Cinco cracks para la cinta<i class="dr-ic">©</i></h4><div class="dr-nota" style="margin-bottom:10px">Va a su puesto natural en el ${DR.form}.</div><div class="dr-ops">`+drCapitanes(DR).map(id=>{ const c=drCartas()[id]; return `<div class="dr-of-op">${drFilaJug(c,{on:`drElegirCapitan(${id})`,der:`<b style="color:${drRatCol(c.r)}">${drTierTxt(c.r)}</b><span>capitán</span>`})}</div>`; }).join('')+`</div></div>`+drPie();
   } else if(DR.paso==='arma'){
     const falta=DR.xi.filter(x=>x==null).length;
-    h=top('🃏 Armá el once','Paso 3 de 3 · tocá un puesto vacío para ver las cinco opciones. Tocá dos jugadores para cambiarlos de lugar.')+drKpis(DR)+
-     `<div style="margin:12px 0">${drCanchaHTML(DR,{tocar:true})}</div>
-     <div class="dr-ini-cta">${falta?`<span class="dr-nota">Faltan ${falta} puesto${falta>1?'s':''}.</span>`:`<button class="dr-btn" onclick="drAlTorneo()">▶ Al torneo</button>`}${_drSel!=null?'<span class="dr-nota">Elegido: tocá otro puesto para cambiarlos.</span>':''}</div>`+drPie();
+    b=bar('Armá el once','Paso 3 de 4 · tocá un puesto vacío para ver las cinco opciones',drChipsEq(DR));
+    h=drPasosHTML(2)+`<div class="dr-panel"><h4>El once<small>· tocá dos jugadores para cambiarlos de lugar</small><i class="dr-ic">⚽</i></h4>${drCanchaHTML(DR,{tocar:true})}${DR_LEYENDA}
+     <div class="dr-ini-cta" style="margin-top:12px">${falta?`<span class="dr-nota">Faltan <b>${falta}</b> puesto${falta>1?'s':''}.</span>`:`<button class="dr-btn" onclick="drAlTorneo()">▶ Al torneo</button>`}${_drSel!=null?'<span class="dr-nota">Elegido: tocá otro puesto para cambiarlos.</span>':''}</div></div>`+drPie();
   } else if(DR.paso==='torneo'||DR.paso==='fin'){
-    h=top(DR.paso==='fin'?(DR.campeon?'🏆 ¡Campeón del Draft!':'🃏 Se terminó el draft'):'🃏 El torneo',drNombreEq(DR)+' · media '+drMedia(DR)+' · química '+drQuimica(DR).total)+drTorneoHTML();
+    const fin=DR.paso==='fin';
+    b=bar(fin?(DR.campeon?'¡Campeón del Draft!':'Se terminó el draft'):'La copa del Draft',_esc(drNombreEq(DR)),drChipsEq(DR).slice(0,3),fin&&DR.campeon?'🏆':'🃏');
+    h=drTorneoHTML();
   }
-  ov.innerHTML=`<div class="dr-wrap">${h}</div>`;
+  ov.innerHTML=b+`<div class="dr-wrap">${h}</div>`;
 }
-function drPie(){ return `<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="dr-btn2" onclick="drAbandonar()">🗑️ Descartar este draft</button></div>`; }
+function drPie(){ return `<div class="dr-pie"><button class="dr-btn2 peligro" onclick="drAbandonar()">🗑️ Descartar este draft</button></div>`; }
 function drTorneoHTML(){
-  const cs=drCartas();
-  const cuadro=`<div class="dr-cuadro">`+DR_RONDAS.map((r,i)=>{ const x=DR.res[i], cl=x?(x.gana===0?'ok':'mal'):(i===DR.ronda&&DR.paso==='torneo'?'ya':'');
-    const t=x?`${x.ga}-${x.gb}${x.pen?` (${x.pen[0]}-${x.pen[1]} pen.)`:x.pro?' (alargue)':''}`:(i===DR.ronda&&DR.paso==='torneo'?'próximo':'—');
-    return `<div class="dr-ronda ${cl}"><b>${r.n}</b>${DR.riv&&DR.riv[i]?_esc(DR.riv[i].nombre):''}<br>${t}</div>`; }).join('')+`</div>`;
+  const cs=drCartas(), yo=drNombreEq(DR);
+  const cuadro=`<div class="dr-cuadro">`+DR_RONDAS.map((r,i)=>{ const x=DR.res[i], act=i===DR.ronda&&DR.paso==='torneo', cl=x?(x.gana===0?'ok':'mal'):(act?'ya':''), R=DR.riv&&DR.riv[i];
+    const t=x?`${x.ga}-${x.gb}${x.pen?` <small>(${x.pen[0]}-${x.pen[1]} pen.)</small>`:x.pro?' <small>(alargue)</small>':''}`:(act?'próximo':'—');
+    return `<div class="dr-ronda ${cl}"><b>${r.n}</b>${R?`<div class="dr-rv">${drEscudo(R.nombre,18,drNaTema(R))}<span>${_esc(R.nombre)}</span></div>`:''}<div class="dr-rres">${t}</div></div>`; }).join('')+`</div>`;
   let ult='';
-  if(DR.ult){ const u=DR.ult;
-    ult=`<div class="dr-panel"><h4>${DR_RONDAS[u.ronda].n}</h4><div class="dr-marc"><span class="eq">${_esc(drNombreEq(DR))}</span><span class="gl">${u.ga} - ${u.gb}</span><span class="eq">${_esc(u.riv)}</span></div>
-     <div class="dr-nota" style="text-align:center">Primer tiempo ${u.ht[0]}-${u.ht[1]}${u.pro?' · con alargue':''}${u.pen?` · penales ${u.pen.a}-${u.pen.b}`:''}</div>
-     <div class="dr-gol" style="margin-top:6px">${u.goles.length?u.goles.map(g=>`<div style="text-align:${g.lado?'right':'left'}">⚽ ${g.min}' ${_esc(drApellido(g.n))}</div>`).join(''):'<div class="dr-nota" style="text-align:center">Sin goles.</div>'}</div></div>`; }
+  if(DR.ult){ const u=DR.ult, R=DR.riv[u.ronda];
+    ult=drMarcadorHTML({comp:DR_RONDAS[u.ronda].n+' · '+(u.gana===0?'¡ganaste!':'perdiste'),a:yo,b:u.riv,naB:drNaTema(R),ga:u.ga,gb:u.gb,ht:u.ht,pro:u.pro,pen:u.pen?[u.pen.a,u.pen.b]:null,goles:u.goles,est:u.gana===0?'ok':'mal'}); }
   let sig='';
   if(DR.paso==='torneo'){ const R=DR.riv[DR.ronda], Q=drQuimica(R), cap=cs[R.xi[R.cap]];
-    sig=`<div class="dr-panel"><h4>${DR_RONDAS[DR.ronda].n}: ${_esc(R.nombre)}</h4><div class="dr-kpis"><div class="dr-kpi"><b>${drMedia(R)}</b><span>Media</span></div><div class="dr-kpi"><b>${Q.total}</b><span>Química</span></div><div class="dr-kpi"><b>${R.form}</b><span>Formación</span></div></div>
-     <div class="dr-lista" style="margin-top:8px">${R.xi.map((id,i)=>{ const c=cs[id]; return `<div>${FORMS[R.form][i].lbl} · <b>${c.r}</b> ${_esc(c.n)} <span style="color:var(--t3)">${c.y}</span>${i===R.cap?' ©':''}</div>`; }).join('')}</div>
-     <div class="dr-nota" style="margin-top:10px">Planteo:</div><div class="dr-fila" style="margin-top:4px">${Object.keys(DR_MENT).map(m=>`<button class="dr-btn2${(DR.ment||'eq')===m?' md-on':''}" onclick="DR.ment='${m}';drGuardar();drRender()">${DR_MENT[m].n}</button>`).join('')}</div>
-     <div class="dr-ini-cta" style="margin-top:12px"><button class="dr-btn" onclick="drJugar()">▶ Jugar ${DR_RONDAS[DR.ronda].n.toLowerCase()}</button><span class="dr-nota">Capitán rival: ${_esc(cap.n)} ${cap.y}</span></div></div>`; }
+    sig=`<div class="dr-panel hero"><div class="dr-comp">${DR_RONDAS[DR.ronda].n} · próximo partido</div>
+      <div class="dr-marc"><div class="dr-eqx">${drEscudo(yo,52)}<b>${_esc(yo)}</b><small>media ${drMedia(DR)} · química ${drQuimica(DR).total}</small></div><div class="dr-gl vs">VS</div><div class="dr-eqx">${drEscudo(R.nombre,52,drNaTema(R))}<b>${_esc(R.nombre)}</b><small>media ${drMedia(R)} · química ${Q.total}</small></div></div>
+      <div class="dr-meta">${R.form} · capitán rival: ${_esc(cap.n)} ${cap.y}</div>
+      <div class="dr-ment">${drMentHTML(DR.ment,"DR.ment='%';drGuardar();drRender()")}</div>
+      <button class="dr-btn ancho" onclick="drJugar()">▶ Jugar ${DR_RONDAS[DR.ronda].n.toLowerCase()}</button>
+      <details class="dr-det"><summary>👀 Ver el once de ${_esc(R.nombre)}</summary>${drCanchaHTML(R,{})}</details></div>`; }
   else { const gan=DR.res.filter(r=>r.gana===0).length;
-    sig=`<div class="dr-panel"><h4>${DR.campeon?'Ganaste los cuatro partidos':'Ganaste '+gan+' de 4'}</h4><div class="dr-nota">${DR.campeon?'La copa ya está en tu vitrina.':'Para la próxima: mirá la química de cada puesto antes de elegir.'}</div>
-     <div class="dr-ini-cta" style="margin-top:10px"><button class="dr-btn" onclick="DR=null;drGuardar();drNuevo();drRender()">▶ Otro draft</button>${DR.ev?`<button class="dr-btn2" onclick="_drVs.sel=${DR.seed};drVsAbrir()">⚔️ Desafiar a un amigo con este equipo</button>`:''}<button class="dr-btn2" onclick="DR=null;drGuardar();drRender()">Ver la vitrina</button></div></div>`; }
-  const cancha=`<div class="dr-panel"><h4>Tu equipo</h4><div class="dr-nota" style="margin-bottom:8px">${DR.paso==='torneo'?'Entre partido y partido podés cambiar de lugar a dos jugadores tocándolos.':''}</div>${drCanchaHTML(DR,{tocar:DR.paso==='torneo'})}</div>`;
-  return cuadro+'<div style="height:12px"></div>'+ult+sig+cancha;
+    sig=`<div class="dr-panel hero${DR.campeon?' campeon':''}"><div class="dr-comp">${DR.campeon?'🏆 Copa del Draft':'Fin del torneo'}</div><div class="dr-h1">${DR.campeon?'¡Ganaste los cuatro partidos!':'Ganaste '+gan+' de 4'}</div><div class="dr-nota">${DR.campeon?'La copa ya está en tu vitrina.':'Para la próxima: mirá la química de cada puesto antes de elegir.'}</div>
+      <button class="dr-btn ancho" onclick="DR=null;drGuardar();drNuevo();drRender()">▶ Otro draft</button>
+      <div class="dr-ini-cta" style="margin-top:10px">${DR.ev?`<button class="dr-btn2" onclick="_drVs.sel=${DR.seed};drVsAbrir()">⚔️ Desafiar a un amigo con este equipo</button>`:''}<button class="dr-btn2" onclick="DR=null;drGuardar();drRender()">🏆 Ver la vitrina</button></div></div>`; }
+  const cancha=`<div class="dr-panel"><h4>Tu equipo<small>· ${DR.form}</small><i class="dr-ic">⚽</i></h4>${DR.paso==='torneo'?'<div class="dr-nota" style="margin-bottom:10px">Entre partido y partido podés cambiar de lugar a dos jugadores tocándolos.</div>':''}${drCanchaHTML(DR,{tocar:DR.paso==='torneo'})}${DR_LEYENDA}</div>`;
+  return cuadro+ult+sig+cancha;
+}
+// La ventana de opciones: el modal del juego, con filas como las del Plantel
+function drModal(titulo,sub,cuerpo){
+  let d=document.getElementById('drOfer'); if(!d){ d=document.createElement('div'); d.id='drOfer'; d.className='dr-ofer'; d.onclick=e=>{ if(e.target===d) drCerrarOfer(); }; document.body.appendChild(d); }
+  d.innerHTML=`<div class="dr-ofer-in" role="dialog" aria-label="${_esc(titulo)}"><div class="dr-ofer-h"><div class="dr-tt"><div class="dr-tit">${titulo}</div><div class="dr-sub">${sub}</div></div><button class="dr-x" onclick="drCerrarOfer()" aria-label="Cerrar">✕</button></div><div class="dr-ofer-b">${cuerpo}</div></div>`;
+  d.style.display='flex'; d.scrollTop=0;
 }
 function drAbrirOfer(slot){
   const S=FORMS[DR.form], cs=drCartas(), ids=drOfertas(DR,slot); drGuardar();
-  const w=Math.min(110,drAncho()+22), q0=drQuimica(DR).total;
-  const usados=drUsados(DR,slot);
-  const ops=ids.map(id=>{ const t=Object.assign({},DR,{xi:DR.xi.slice()}); t.xi[slot]=id; const Q=drQuimica(t), c=cs[id];
-    if(usados.includes(c.k)) return `<div class="dr-of-op" style="opacity:.4">${drCartaHTML(c,{w,sp:S[slot].lbl})}<small>${_esc(c.n)}<br>Ya está en tu equipo</small></div>`;
-    return `<div class="dr-of-op">${drCartaHTML(c,{w,sp:S[slot].lbl,q:Q.jug[slot],on:`drElegirCarta(${slot},${id})`})}<small>${_esc(c.n)}<br>${_esc(c.c)} ${c.y}<br>Química del equipo ${Q.total} (${Q.total-q0>=0?'+':''}${Q.total-q0})</small></div>`; }).join('');
-  let d=document.getElementById('drOfer'); if(!d){ d=document.createElement('div'); d.id='drOfer'; d.className='dr-ofer'; d.onclick=e=>{ if(e.target===d) drCerrarOfer(); }; document.body.appendChild(d); }
-  d.innerHTML=`<div class="dr-ofer-in"><div class="dr-top"><div><div class="dr-tit">${S[slot].lbl}</div><div class="dr-sub">Elegí uno. El número de abajo es la química que tendría en este puesto.</div></div><button class="dr-x" onclick="drCerrarOfer()">✕</button></div><div class="dr-fila" style="justify-content:center">${ops}</div></div>`;
-  d.style.display='flex';
+  const q0=drQuimica(DR).total, usados=drUsados(DR,slot), lbl=S[slot].lbl;
+  const ops=ids.map(id=>{ const t=Object.assign({},DR,{xi:DR.xi.slice()}); t.xi[slot]=id; const Q=drQuimica(t), c=cs[id], dq=Q.total-q0, q=Q.jug[slot];
+    if(usados.includes(c.k)) return `<div class="dr-of-op">${drFilaJug(c,{off:true,der:'<span>ya está en<br>tu equipo</span>'})}</div>`;
+    return `<div class="dr-of-op">${drFilaJug(c,{q,on:`drElegirCarta(${slot},${id})`,der:`<b style="color:${drQCol(q)}">${q}<small style="font-size:12px;color:var(--t3)">/10</small></b><span>equipo ${Q.total} (${dq>=0?'+':''}${dq})</span>`})}</div>`; }).join('');
+  drModal(`${lbl} · ${DR_PUESTO[lbl]||''}`,'Elegí uno. El aro y el número son la química que tendría en este puesto.',`<div class="dr-ops">${ops}</div>`);
 }
 function drCerrarOfer(){ const d=document.getElementById('drOfer'); if(d) d.style.display='none'; }
 // ═══════════════════════════════════════════════════════════════════════
@@ -41696,22 +41933,23 @@ function drVsJugar(){
 }
 function drVsHTML(){
   const L=drEqs(), apodo=drApodo(), cod=drVsCodigoSel();
-  let h=`<div class="dr-top"><div><div class="dr-tit">⚔️ Jugar contra un amigo</div><div class="dr-sub">Cada uno manda el código de un equipo armado en el Draft. La serie es al mejor de tres y los dos ven los mismos resultados.</div></div><button class="dr-x" onclick="drVsCerrar()">← Volver</button></div>`;
-  h+=`<div class="dr-panel"><h4>1 · Tu nombre</h4><input id="drVsApodo" class="dr-inp" maxlength="16" placeholder="Cómo te ve tu amigo" value="${_esc(apodo)}" onchange="drSetApodo(this.value);drRender()"></div>`;
-  h+=`<div class="dr-panel"><h4>2 · Tu equipo</h4>`+(L.length?L.map(e=>`<button class="dr-btn2 dr-eq${e.seed===_drVs.sel?' md-on':''}" onclick="_drVs.sel=${e.seed};_drVs.res=null;drRender()"><b>${e.media}</b> · química ${e.quim} · ${_esc(e.form)} · capitán ${_esc(drApellido(e.cap_n))} <span style="color:var(--t3)">${_esc(e.f)}</span></button>`).join('')
-    +(cod?`<div class="dr-nota" style="margin-top:8px">Tu código:</div><input class="dr-inp dr-cod" readonly value="${_esc(cod)}" onclick="this.select()"><div class="dr-fila" style="margin-top:8px"><button class="dr-btn" onclick="drVsCompartir()">📤 Mandar el código</button><button class="dr-btn2" onclick="drVsCopiar('${cod}')">📋 Copiar</button></div><div id="drVsMsg" class="dr-nota" style="margin-top:6px"></div>`:'')
-    :`<div class="dr-nota">Todavía no tenés equipos: cuando completás un once en el Draft, queda guardado acá.</div><div style="margin-top:8px"><button class="dr-btn" onclick="drVsCerrar();if(!DR){drNuevo();}drRender()">▶ Armar uno</button></div>`)+`</div>`;
-  h+=`<div class="dr-panel"><h4>3 · El código de tu amigo</h4><textarea id="drVsRival" class="dr-inp" rows="2" placeholder="DT1-…">${_esc(_drVs.rival||'')}</textarea>
-    <div class="dr-ini-cta" style="margin-top:8px"><button class="dr-btn" onclick="drVsJugar()"${L.length?'':' disabled'}>▶ Jugar la serie</button></div>${_drVs.err?`<div class="dr-nota" style="color:#ef5a5a;margin-top:8px">${_esc(_drVs.err)}</div>`:''}</div>`;
+  let h=drCrumb('drVsCerrar()',[['Draft','drVsCerrar()'],['Contra un amigo']]);
+  h+=`<div class="dr-panel"><h4>1 · Tu nombre<i class="dr-ic">✍️</i></h4><input id="drVsApodo" class="dr-inp" maxlength="16" placeholder="Cómo te ve tu amigo" value="${_esc(apodo)}" onchange="drSetApodo(this.value);drRender()"></div>`;
+  h+=`<div class="dr-panel"><h4>2 · Tu equipo<i class="dr-ic">🃏</i></h4>`+(L.length?L.map(e=>{ const on=e.seed===_drVs.sel, q=Math.round(e.quim/10);
+      return `<button class="dr-fj dr-eq${on?' on':''}" onclick="_drVs.sel=${e.seed};_drVs.res=null;drRender()" style="--rc:${drRatCol(e.media)};--qc:${drQCol(q)};--q:${q}"><div class="dr-av"><i class="dq"></i><b>${e.media}</b></div><div style="min-width:0"><div class="dr-fj-n">${_esc(e.form)} · capitán ${_esc(drApellido(e.cap_n))}</div><div class="dr-fj-s"><span>química ${e.quim} · armado el ${_esc(e.f)}</span></div></div><div class="dr-fj-r">${on?'<b style="color:var(--gold)">✓</b><span>elegido</span>':''}</div></button>`; }).join('')
+    +(cod?`<label class="dr-lab" style="margin-top:12px">Tu código</label><input class="dr-inp dr-cod" readonly value="${_esc(cod)}" onclick="this.select()"><div class="dr-fila" style="margin-top:10px"><button class="dr-btn" onclick="drVsCompartir()">📤 Mandar el código</button><button class="dr-btn2" onclick="drVsCopiar('${cod}')">📋 Copiar</button></div><div id="drVsMsg" class="dr-nota" style="margin-top:6px"></div>`:'')
+    :`<div class="dr-nota">Todavía no tenés equipos: cuando completás un once en el Draft, queda guardado acá.</div><div style="margin-top:10px"><button class="dr-btn" onclick="drVsCerrar();if(!DR){drNuevo();}drRender()">▶ Armar uno</button></div>`)+`</div>`;
+  h+=`<div class="dr-panel"><h4>3 · El código de tu amigo<i class="dr-ic">📨</i></h4><textarea id="drVsRival" class="dr-inp dr-cod" rows="2" placeholder="DT1-…">${_esc(_drVs.rival||'')}</textarea>
+    <button class="dr-btn ancho" onclick="drVsJugar()"${L.length?'':' disabled'}>▶ Jugar la serie</button>${_drVs.err?`<div class="dr-nota" style="color:var(--red);margin-top:10px;text-align:center">${_esc(_drVs.err)}</div>`:''}</div>`;
   const r=_drVs.res;
   if(r){
-    h+=`<div class="dr-panel"><h4>${r.gano?'🏆 Ganaste la serie':'Perdiste la serie'} ${r.yo}-${r.el}</h4><div class="dr-nota" style="margin-bottom:8px">${_esc(r.miNombre)} (media ${drMedia(r.A.st)}, química ${drQuimica(r.A.st).total}) contra ${_esc(r.suNombre)} (media ${drMedia(r.B.st)}, química ${drQuimica(r.B.st).total})</div>`+
-      r.par.map((x,i)=>`<div class="dr-ronda" style="margin-bottom:8px"><b>Partido ${i+1}</b><div class="dr-marc" style="margin:4px 0"><span class="eq">${_esc(r.miNombre)}</span><span class="gl" style="font-size:30px">${x.ga} - ${x.gb}</span><span class="eq">${_esc(r.suNombre)}</span></div>
-        <div class="dr-nota" style="text-align:center">${x.pro?'con alargue':''}${x.pen?` · penales ${x.pen.a}-${x.pen.b}`:''}</div>
-        <div class="dr-gol">${x.goles.map(g=>`<div style="text-align:${g.lado?'right':'left'}">⚽ ${g.min}' ${_esc(drApellido(g.n))}</div>`).join('')}</div></div>`).join('')+`</div>`;
-    h+=`<div class="dr-panel"><h4>El equipo de tu amigo</h4>${drCanchaHTML(r.B.st,{})}</div>`;
+    h+=`<div class="dr-panel hero${r.gano?' campeon':''}"><div class="dr-comp">Serie al mejor de tres</div><div class="dr-h1">${r.gano?'🏆 Ganaste la serie':'Perdiste la serie'} ${r.yo}-${r.el}</div>
+      <div class="dr-marc"><div class="dr-eqx">${drEscudo(r.miNombre,48)}<b>${_esc(r.miNombre)}</b><small>media ${drMedia(r.A.st)} · química ${drQuimica(r.A.st).total}</small></div><div class="dr-gl">${r.yo} - ${r.el}</div><div class="dr-eqx">${drEscudo(r.suNombre,48)}<b>${_esc(r.suNombre)}</b><small>media ${drMedia(r.B.st)} · química ${drQuimica(r.B.st).total}</small></div></div></div>`;
+    h+=r.par.map((x,i)=>drMarcadorHTML({comp:'Partido '+(i+1)+' · '+(x.gana===0?'ganaste':'perdiste'),a:r.miNombre,b:r.suNombre,ga:x.ga,gb:x.gb,ht:x.ht,pro:x.pro,pen:x.pen?[x.pen.a,x.pen.b]:null,goles:x.goles,est:x.gana===0?'ok':'mal'})).join('');
+    h+=`<div class="dr-panel"><h4>El equipo de tu amigo<small>· ${_esc(r.B.st.form)}</small><i class="dr-ic">👀</i></h4>${drCanchaHTML(r.B.st,{})}</div>`;
   }
-  return h+drSalaPanelHTML();
+  h+=drSalaPanelHTML();
+  return drBarra({ic:'⚔️',t:'Jugar contra un amigo',s:'Cada uno manda el código de un equipo del Draft. La serie es al mejor de tres y los dos ven los mismos resultados.',x:'draftCerrar()'})+`<div class="dr-wrap">${h}</div>`;
 }
 // abrir el juego con un link #dt=<código> lleva directo al desafío
 function drVsDelLink(){ try{ const m=location.hash.match(/^#dt=(.+)$/); if(m) setTimeout(()=>drVsAbrir(decodeURIComponent(m[1])),400); }catch(e){} }
@@ -41843,33 +42081,41 @@ function drSalaCompartir(){
 }
 function drSalaPanelHTML(){
   const w=drWorker(), S=drSalas();
-  return `<div class="dr-panel"><h4>🌐 Torneo online con amigos</h4>
-   <div class="dr-nota" style="margin-bottom:8px">Una sala junta 4, 8 o 16 equipos del Draft y se juega un cuadro de eliminación. Se guarda en tu Worker de Cloudflare (el mismo del extractor), y cada celular calcula los mismos resultados. Es lo único del juego que usa internet.</div>
-   <div class="dr-nota">Tu Worker:</div><input id="drWk" class="dr-inp" placeholder="https://….workers.dev" value="${_esc(w)}" onchange="drSetWorker(this.value)">
-   <div class="dr-fila" style="margin-top:10px;align-items:center"><input id="drSalaNom" class="dr-inp" style="flex:1 1 160px;width:auto" maxlength="30" placeholder="Nombre del torneo">
+  return `<div class="dr-panel"><h4>🌐 Torneo online con amigos<i class="dr-ic">🏟️</i></h4>
+   <div class="dr-nota" style="margin-bottom:12px">Una sala junta 4, 8 o 16 equipos del Draft y se juega un cuadro de eliminación. Se guarda en tu Worker de Cloudflare (el mismo del extractor), y cada celular calcula los mismos resultados. Es lo único del juego que usa internet.</div>
+   <label class="dr-lab" for="drWk">Tu Worker</label><input id="drWk" class="dr-inp" placeholder="https://….workers.dev" value="${_esc(w)}" onchange="drSetWorker(this.value)">
+   <label class="dr-lab" style="margin-top:12px" for="drSalaNom">Armar un torneo nuevo</label>
+   <div class="dr-fila"><input id="drSalaNom" class="dr-inp" style="flex:1 1 160px;width:auto" maxlength="30" placeholder="Nombre del torneo">
      <select id="drSalaCupo" class="dr-inp" style="flex:none;width:auto">${[4,8,16].map(n=>`<option value="${n}"${n===8?' selected':''}>${n} equipos</option>`).join('')}</select>
      <button class="dr-btn" onclick="drSalaCrear()"${_drSala.cargando?' disabled':''}>＋ Crear sala</button></div>
-   <div class="dr-fila" style="margin-top:8px;align-items:center"><input id="drSalaEnt" class="dr-inp" style="flex:1 1 160px;width:auto" placeholder="Código de sala o link" value="${_esc(_drSala.entrar||'')}">
+   <label class="dr-lab" style="margin-top:12px" for="drSalaEnt">Sumarte al de un amigo</label>
+   <div class="dr-fila"><input id="drSalaEnt" class="dr-inp" style="flex:1 1 160px;width:auto" placeholder="Código de sala o link" value="${_esc(_drSala.entrar||'')}">
      <button class="dr-btn2" onclick="drSalaEntrar()"${_drSala.cargando?' disabled':''}>Entrar con mi equipo</button></div>
    ${_drSala.cargando?'<div class="dr-nota" style="margin-top:8px">⏳ Hablando con el Worker…</div>':''}
-   ${_drSala.err&&_drVista==='vs'?`<div class="dr-nota" style="color:#ef5a5a;margin-top:8px">${_esc(_drSala.err)}</div>`:''}
-   ${S.length?'<div class="dr-nota" style="margin-top:10px">Mis salas:</div>'+S.map(x=>`<button class="dr-btn2 dr-eq" onclick="drSalaAbrir('${x.id}')"><b>${_esc(x.id)}</b> · ${_esc(x.nombre||'')} ${x.gano?'🏆':x.fin?'· terminada':''} <span style="color:var(--t3)">${_esc(x.f||'')}</span></button>`).join(''):''}
+   ${_drSala.err&&_drVista==='vs'?`<div class="dr-nota" style="color:var(--red);margin-top:8px">${_esc(_drSala.err)}</div>`:''}
+   ${S.length?'<label class="dr-lab" style="margin-top:14px">Mis salas</label>'+S.map(x=>`<button class="dr-fj dr-eq" onclick="drSalaAbrir('${x.id}')"><div class="dr-av esc">${x.gano?'🏆':'🏟️'}</div><div style="min-width:0"><div class="dr-fj-n">${_esc(x.nombre||'Sala')}</div><div class="dr-fj-s"><span class="dr-codigo">${_esc(x.id)}</span><span>${_esc(x.f||'')}</span></div></div><div class="dr-fj-r"><span>${x.gano?'ganada':x.fin?'terminada':'en juego'}</span></div></button>`).join(''):''}
   </div>`;
 }
 function drSalaHTML(){
   const s=_drSala.data, yo=drSalas().find(x=>x.id===_drSala.id)||{};
-  let h=`<div class="dr-top"><div><div class="dr-tit">🌐 Sala ${_esc(_drSala.id)}${s?' · '+_esc(s.nombre):''}</div><div class="dr-sub">${s?(s.cupo+' equipos · eliminación directa, con penales si empatan'):'Cargando…'}</div></div><button class="dr-x" onclick="clearTimeout(_drSala.timer);_drVista='vs';drRender()">← Volver</button></div>`;
-  if(_drSala.err) h+=`<div class="dr-panel" style="color:#ef5a5a">${_esc(_drSala.err)}</div>`;
-  if(!s) return h+'<div class="dr-nota">⏳ Buscando la sala…</div>';
+  const volver="clearTimeout(_drSala.timer);_drVista='vs';drRender()";
+  let h=drCrumb(volver,[['Contra un amigo',volver],['Sala '+_esc(_drSala.id)]]);
+  const bar=drBarra({ic:'🌐',t:'Sala '+_esc(_drSala.id)+(s?' · '+_esc(s.nombre):''),s:s?'Eliminación directa, con penales si empatan':'Cargando…',chips:s?[[(s.equipos||[]).length+'/'+s.cupo,'equipos',true]]:[],x:'draftCerrar()'});
+  if(_drSala.err) h+=`<div class="dr-panel err">${_esc(_drSala.err)}</div>`;
+  if(!s) return bar+`<div class="dr-wrap">${h}<div class="dr-nota">⏳ Buscando la sala…</div></div>`;
   const C=drSalaCuadro(s), mio=c=>c&&c.cod===yo.cod;
-  h+=`<div class="dr-panel"><h4>Equipos (${(s.equipos||[]).length} de ${s.cupo})</h4>`+C.eqs.map((e,i)=>`<div class="md-cr${mio(e)?' md-yo':''}">${i+1}. ${e.err?`<span style="color:#ef5a5a">✗ código inválido (${_esc(e.err)})</span>`:`${_esc(e.nombre)} <span style="color:var(--t3)">· media ${drMedia(e.r.st)} · química ${drQuimica(e.r.st).total}</span>`}</div>`).join('')+
-    (!C.completa?`<div class="dr-nota" style="margin-top:8px">Faltan ${C.falta} equipo${C.falta===1?'':'s'}. La sala se actualiza sola cada 20 segundos.</div>
-     <div class="dr-fila" style="margin-top:8px"><button class="dr-btn" onclick="drSalaCompartir()">📤 Invitar</button><button class="dr-btn2" onclick="drSalaRefrescar()">🔄 Actualizar</button>${yo.clave&&(s.equipos||[]).length>=2&&!s.cerrada?'<button class="dr-btn2" onclick="drSalaCerrar()">🔒 Cerrar la inscripción y jugar</button>':''}</div>
-     <div class="dr-nota" style="margin-top:6px">Código de la sala: <b style="font-family:ui-monospace,Menlo,monospace;letter-spacing:.08em">${_esc(_drSala.id)}</b></div>`:'')+`</div>`;
+  const res=p=>`${p.ga}-${p.gb}${p.pen?` (${p.pen[0]}-${p.pen[1]} pen.)`:p.pro?' (alargue)':''}`;
   if(C.completa){
-    h+=`<div class="dr-panel"><h4>🏆 Campeón: ${_esc(C.campeon.nombre)}${mio(C.campeon)?' (¡vos!)':''}</h4><div class="md-grupos">`+C.rondas.map(R=>`<div class="dr-ronda"><b>${drSalaRondaNom(R.length)}</b>${R.map(p=>p.b?`<div class="md-cr${mio(p.a)||mio(p.b)?' md-yo':''}">${_esc(p.a.corto)} <span class="md-res">${p.ga}-${p.gb}${p.pen?` (${p.pen[0]}-${p.pen[1]} pen.)`:p.pro?' (alargue)':''}</span> ${_esc(p.b.corto)}</div>`:`<div class="md-cr${mio(p.a)?' md-yo':''}">${_esc(p.a.corto)} <span class="md-res">pasa libre</span></div>`).join('')}</div>`).join('')+`</div></div>`;
+    h+=`<div class="dr-panel hero${mio(C.campeon)?' campeon':''}"><div class="dr-comp">🏆 Campeón: ${_esc(C.campeon.nombre)}${mio(C.campeon)?' (¡vos!)':''}</div><div style="margin:10px auto 4px;width:max-content">${drEscudo(C.campeon.nombre,60)}</div><div class="dr-h1">${mio(C.campeon)?'¡Ganaste el torneo!':_esc(C.campeon.nombre)}</div><div class="dr-meta">${_esc(s.nombre)} · ${C.eqs.length} equipos</div></div>`;
+    h+=`<div class="dr-panel"><h4>El cuadro<i class="dr-ic">🏆</i></h4><div class="md-llaves">`+C.rondas.map(R=>`<div class="dr-ronda"><b>${drSalaRondaNom(R.length)}</b>${R.map(p=>p.b
+      ?`<div class="md-cr${mio(p.a)||mio(p.b)?' md-yo':''}">${drEscudo(p.a.nombre,16)}<span class="n">${_esc(p.a.corto)}</span><span class="md-res">${res(p)}</span><span class="n r">${_esc(p.b.corto)}</span>${drEscudo(p.b.nombre,16)}</div>`
+      :`<div class="md-cr${mio(p.a)?' md-yo':''}">${drEscudo(p.a.nombre,16)}<span class="n">${_esc(p.a.corto)}</span><span class="md-res">pasa libre</span></div>`).join('')}</div>`).join('')+`</div></div>`;
   }
-  return h;
+  h+=`<div class="dr-panel"><h4>Equipos<small>· ${(s.equipos||[]).length} de ${s.cupo}</small><i class="dr-ic">👥</i></h4>`+C.eqs.map((e,i)=>`<div class="md-cr${mio(e)?' md-yo':''}"><span style="flex:none;width:20px;color:var(--t3);font-family:var(--f-data)">${i+1}</span>${e.err?'':drEscudo(e.nombre,22)}<span class="n">${e.err?`<span style="color:var(--red)">✗ código inválido (${_esc(e.err)})</span>`:_esc(e.nombre)}</span>${e.err?'':`<small style="flex:none;color:var(--t3)">media ${drMedia(e.r.st)} · química ${drQuimica(e.r.st).total}</small>`}</div>`).join('')+
+    (!C.completa?`<div class="dr-nota" style="margin-top:10px">Faltan <b>${C.falta}</b> equipo${C.falta===1?'':'s'}. La sala se actualiza sola cada 20 segundos.</div>
+     <div class="dr-fila" style="margin-top:10px"><button class="dr-btn" onclick="drSalaCompartir()">📤 Invitar</button><button class="dr-btn2" onclick="drSalaRefrescar()">🔄 Actualizar</button>${yo.clave&&(s.equipos||[]).length>=2&&!s.cerrada?'<button class="dr-btn2" onclick="drSalaCerrar()">🔒 Cerrar la inscripción y jugar</button>':''}</div>
+     <div class="dr-nota" style="margin-top:8px">Código de la sala: <span class="dr-codigo">${_esc(_drSala.id)}</span></div>`:'')+`</div>`;
+  return bar+`<div class="dr-wrap">${h}</div>`;
 }
 function drSalaDelLink(){ try{ const h=location.hash; const m=h.match(/^#sala=([A-Za-z0-9]{4,8})/); if(!m) return; const mw=h.match(/[&]w=([^&]+)/); if(mw) drSetWorker(decodeURIComponent(mw[1])); _drSala.entrar=m[1].toUpperCase(); setTimeout(()=>drVsAbrir(),400); }catch(e){} }
 document.addEventListener('DOMContentLoaded',drSalaDelLink);
@@ -42057,12 +42303,9 @@ function mdPoner(slot,j){
 function mdAbrirPick(slot){
   const e=MD.eq[MD.mi], sp=FORMS[e.form][slot].pos, lbl=FORMS[e.form][slot].lbl;
   const L=e.plantel.map((p,j)=>({p,j,f:drFit(p,sp),en:e.xi.indexOf(j)})).sort((a,b)=>(b.p.r-(1-b.f)*55)-(a.p.r-(1-a.f)*55));
-  const filas=L.map(o=>`<button class="dr-btn2 md-pick" style="display:flex;justify-content:space-between;width:100%;text-align:left;margin-bottom:6px${o.en===slot?';border-color:var(--gold)':''}" onclick="mdPoner(${slot},${o.j})">
-    <span><b>${o.p.r}</b> ${_esc(o.p.n)} <span style="color:var(--t3)">${o.p.p}${o.p.p2?'/'+o.p.p2:''} · ${_esc(o.p.c)}</span></span>
-    <span style="color:${o.f>=.98?'#2fbf7f':o.f>=.86?'#f2b84b':'#ef5a5a'}">${o.f>=.98?'natural':o.f>=.86?'se adapta':'fuera de puesto'}${o.en>=0&&o.en!==slot?' · titular':''}</span></button>`).join('');
-  let d=document.getElementById('drOfer'); if(!d){ d=document.createElement('div'); d.id='drOfer'; d.className='dr-ofer'; d.onclick=ev=>{ if(ev.target===d) drCerrarOfer(); }; document.body.appendChild(d); }
-  d.innerHTML=`<div class="dr-ofer-in"><div class="dr-top"><div><div class="dr-tit">${lbl}</div><div class="dr-sub">Elegí quién juega ahí. Si ya es titular en otro puesto, se cambian de lugar.</div></div><button class="dr-x" onclick="drCerrarOfer()">✕</button></div>${filas}</div>`;
-  d.style.display='flex';
+  const filas=L.map(o=>{ const f=o.f, col=f>=.98?'#2fbf7f':f>=.86?'#f2b84b':'#ef5a5a', txt=f>=.98?'natural':f>=.86?'se adapta':'fuera de puesto';
+    return `<div class="dr-of-op">${drFilaJug(o.p,{on:`mdPoner(${slot},${o.j})`,sel:o.en===slot,sub:o.p.c,der:`<b style="color:${col};font-size:13px">${txt}</b><span>${o.en===slot?'juega acá':o.en>=0?'titular':'suplente'}</span>`})}</div>`; }).join('');
+  drModal(`${lbl} · ${DR_PUESTO[lbl]||''}`,'Elegí quién juega ahí. Si ya es titular en otro puesto, se cambian de lugar.',`<div class="dr-ops">${filas}</div>`);
 }
 // ═══ PANTALLA ═══
 function mundialAbrir(){
@@ -42076,77 +42319,83 @@ function mundialAbrir(){
 function mundialCerrar(){ drCerrarOfer(); const ov=document.getElementById('mdOv'); if(ov) ov.style.display='none'; }
 function mdAnios(){ const h=new Set(temporadasDB()); return MD_ANIOS.filter(y=>y===2026||h.has(y)); }
 function mdEmpezar(y){
-  const ov=document.getElementById('mdOv'); if(ov) ov.innerHTML=`<div class="dr-wrap"><div class="dr-nota">⏳ Armando las selecciones de ${y}…</div></div>`;
+  const ov=document.getElementById('mdOv'), bar=s=>drBarra({ic:'🌍',t:'Mundial '+y,s,x:'mundialCerrar()'});
+  if(ov) ov.innerHTML=bar('Armando las selecciones…')+`<div class="dr-wrap"><div class="dr-nota">⏳ Armando las selecciones de ${y}…</div></div>`;
   mdArmarAnio(y,eqs=>{
-    if(!eqs){ if(ov) ov.innerHTML=`<div class="dr-wrap"><div class="dr-top"><div class="dr-tit">🌍 Mundial</div><button class="dr-x" onclick="mundialCerrar()">✕ Cerrar</button></div><div class="dr-panel" style="color:#ef5a5a">No pude cargar la temporada ${y} (falta <b>players-hist-${y}.js</b> o no hay 32 selecciones completas).</div></div>`; return; }
+    if(!eqs){ if(ov) ov.innerHTML=bar('')+`<div class="dr-wrap"><div class="dr-panel err">No pude cargar la temporada ${y} (falta <b>players-hist-${y}.js</b> o no hay 32 selecciones completas).</div><div class="dr-pie"><button class="dr-btn2" onclick="MD=null;mdRender()">◀ Elegir otro año</button></div></div>`; return; }
     mdNuevo(y,eqs); mdRender();
   });
 }
 function mdNombre(t){ return MD.eq[t].nombre; }
 function mdResTxt(p){ return `${p.ga}-${p.gb}${p.pen?` (${p.pen[0]}-${p.pen[1]} pen.)`:p.pro?' (alargue)':''}`; }
+function mdEsc(t,s){ return drEscudo(MD.eq[t].nombre,s,MD.eq[t].na); }
+function mdCruceHTML(p,a,b){ return `<div class="md-cr${a===MD.mi||b===MD.mi?' md-yo':''}">${mdEsc(a,16)}<span class="n">${_esc(mdNombre(a))}</span><span class="md-res">${p?mdResTxt(p):'vs'}</span><span class="n r">${_esc(mdNombre(b))}</span>${mdEsc(b,16)}</div>`; }
 function mdTablaHTML(g){
-  return `<div class="dr-ronda" style="padding:8px 10px"><b>Grupo ${'ABCDEFGH'[g]}</b><table class="md-tab"><tr><th></th><th>PJ</th><th>DG</th><th>Pts</th></tr>`+
-   mdTabla(g).map((r,i)=>`<tr class="${r.t===MD.mi?'md-yo':''}${i<2&&MD.etapa>=3?' md-pasa':''}"><td>${_esc(mdNombre(r.t))}</td><td>${r.pj}</td><td>${r.gf-r.gc>0?'+':''}${r.gf-r.gc}</td><td><b>${r.pts}</b></td></tr>`).join('')+`</table></div>`;
+  return `<div class="dr-ronda"><b>Grupo ${'ABCDEFGH'[g]}</b><table class="md-tab"><tr><th></th><th>PJ</th><th>DG</th><th>Pts</th></tr>`+
+   mdTabla(g).map((r,i)=>`<tr class="${r.t===MD.mi?'md-yo':''}${i<2&&MD.etapa>=3?' md-pasa':''}"><td>${mdEsc(r.t,16)}${_esc(mdNombre(r.t))}</td><td>${r.pj}</td><td>${r.gf-r.gc>0?'+':''}${r.gf-r.gc}</td><td><b>${r.pts}</b></td></tr>`).join('')+`</table></div>`;
 }
 function mdRender(){
   const ov=document.getElementById('mdOv'); if(!ov) return;
-  const top=(t,s)=>`<div class="dr-top"><div><div class="dr-tit">${t}</div>${s?`<div class="dr-sub">${s}</div>`:''}</div><button class="dr-x" onclick="mundialCerrar()">✕ Cerrar</button></div>`;
-  let h='';
+  const bar=(t,s,chips,o)=>drBarra(Object.assign({ic:'🌍',t,s,chips,x:'mundialCerrar()'},o||{}));
+  let b='',h='';
   if(!MD){
     const v=mdVit(), A=mdAnios();
-    h=top('🌍 Mundial de selecciones','Las 32 mejores selecciones de cada año, armadas con los jugadores de esa temporada.')+
-     `<div class="dr-panel"><h4>Elegí el año</h4><div class="dr-nota" style="margin-bottom:10px">Cada país convoca a sus 23 mejores de ese año (sólo de las ligas que tiene el juego). Grupos de cuatro, octavos, cuartos, semi y final: siete partidos.</div>
-     <div class="dr-fila">${A.map(y=>`<button class="dr-btn" onclick="mdEmpezar(${y})">${y}</button>`).join('')}</div>
-     ${A.length<MD_ANIOS.length?`<div class="dr-nota" style="margin-top:8px">Los años que faltan necesitan su archivo de temporada en la carpeta.</div>`:''}</div>
-     <div class="dr-panel"><h4>Tu vitrina</h4><div class="dr-kpis"><div class="dr-kpi"><b>${v.jug}</b><span>Mundiales jugados</span></div><div class="dr-kpi"><b>${v.camp}</b><span>Copas ganadas</span></div><div class="dr-kpi"><b>${_esc(MD_FASE_TXT[v.mejor||0])}</b><span>Mejor campaña</span></div></div>
-     ${v.titulos.length?'<div style="margin-top:10px">'+v.titulos.slice(0,12).map(t=>`<span class="dr-trofeo">🏆 <span><b>${_esc(t.nombre)}</b> · Mundial ${t.anio}<br>${_esc(t.f)}</span></span>`).join('')+'</div>':''}</div>`;
+    b=bar('Mundial de selecciones','Otro modo: no toca tu carrera');
+    h=`<div class="dr-panel hero"><div class="dr-comp">🌍 Copa del Mundo</div><div class="dr-h1">Elegí el año</div><div class="dr-nota" style="margin-bottom:14px">Las 32 mejores selecciones de ese año, cada una con sus 23 mejores jugadores (sólo de las ligas que tiene el juego). Grupos de cuatro, octavos, cuartos, semi y final: siete partidos.</div>
+     <div class="md-anios">${A.map(y=>`<button class="dr-btn md-anio" data-sede="${MD_SEDE[y]||''}" onclick="mdEmpezar(${y})">${y}</button>`).join('')}</div>
+     ${A.length<MD_ANIOS.length?`<div class="dr-nota" style="margin-top:10px">Los años que faltan necesitan su archivo de temporada en la carpeta.</div>`:''}</div>
+     <div class="dr-panel"><h4>Tu vitrina<i class="dr-ic">🏆</i></h4><div class="dr-kpis"><div class="dr-kpi"><b>${v.jug}</b><span>Mundiales jugados</span></div><div class="dr-kpi"><b>${v.camp}</b><span>Copas ganadas</span></div><div class="dr-kpi txt"><b>${v.jug?_esc(MD_FASE_TXT[v.mejor||0]):'—'}</b><span>Mejor campaña</span></div></div>
+     ${v.titulos.length?'<div class="dr-trofeos">'+v.titulos.slice(0,12).map(t=>`<div class="dr-trofeo">${drEscudo(t.nombre,28,t.na)}<span><b>${_esc(t.nombre)}</b> · Mundial ${t.anio}<br>${_esc(t.f)}</span></div>`).join('')+'</div>':'<div class="dr-nota" style="margin-top:10px">Todavía no ganaste ningún Mundial.</div>'}</div>`;
   } else if(MD.mi<0){
-    h=top('🌍 Mundial '+MD.anio+': elegí tu selección','Ordenadas de la más fuerte a la más floja.')+
-     `<div class="md-paises">`+MD.eq.map((e,i)=>{ const st=e.plantel[e.xi[e.cap]]; return `<button class="dr-form md-pais" onclick="mdElegir(${i})"><b>${_esc(e.nombre)}</b><div class="dr-nota">Media del once ${drMedia({form:e.form,plantel:e.plantel,xi:e.xi})} · ${e.conf}</div><div class="dr-nota">⭐ ${_esc(st.n)} (${st.r})</div></button>`; }).join('')+`</div>`+mdPie();
+    b=bar('Mundial '+MD.anio+': elegí tu selección','Ordenadas de la más fuerte a la más floja',[[MD.anio,'',true],['32','selecciones']]);
+    h=`<div class="dr-panel"><h4>Las 32 selecciones<i class="dr-ic">🌍</i></h4><div class="md-paises">`+MD.eq.map((e,i)=>{ const st=e.plantel[e.xi[e.cap]], m=drMedia({form:e.form,plantel:e.plantel,xi:e.xi});
+      return `<button class="md-pais" style="--rc:${drRatCol(m)}" onclick="mdElegir(${i})">${drEscudo(e.nombre,34,e.na)}<span style="min-width:0"><b>${_esc(e.nombre)}</b><small>${e.conf} · ⭐ ${_esc(st.n)} (${st.r})</small></span><span class="r">${m}<span>media</span></span></button>`; }).join('')+`</div></div>`+mdPie();
   } else {
-    const e=MD.eq[MD.mi], st=mdMiSt(), vivo=mdSigoVivo();
+    const e=MD.eq[MD.mi], st=mdMiSt(), vivo=mdSigoVivo(), camp=MD.fin&&MD.campeon===MD.mi;
     const etapaTxt=MD.fin?'Terminado':MD.etapa<3?`Fecha ${MD.etapa+1} de 3 de la fase de grupos`:MD_FASES[MD.etapa-3].n;
-    h=top((MD.fin&&MD.campeon===MD.mi?'🏆 ¡Campeones del mundo! ':'🌍 ')+'Mundial '+MD.anio+' · '+_esc(e.nombre),etapaTxt);
-    // próximo partido / resultado
-    if(MD.ult&&MD.ult.length){
-      const mios=MD.ult.map(i=>MD.part[i]).filter(p=>p.a===MD.mi||p.b===MD.mi);
-      const otros=MD.ult.map(i=>MD.part[i]).filter(p=>p.a!==MD.mi&&p.b!==MD.mi);
-      h+=mios.map(p=>{ const yoA=p.a===MD.mi;
-        return `<div class="dr-panel"><div class="dr-marc"><span class="eq">${_esc(mdNombre(p.a))}</span><span class="gl">${p.ga} - ${p.gb}</span><span class="eq">${_esc(mdNombre(p.b))}</span></div>
-        <div class="dr-nota" style="text-align:center">Primer tiempo ${p.ht[0]}-${p.ht[1]}${p.pro?' · con alargue':''}${p.pen?` · penales ${p.pen[0]}-${p.pen[1]}`:''}</div>
-        <div class="dr-gol" style="margin-top:6px">${p.goles.map(g=>`<div style="text-align:${g[0]?'right':'left'}">⚽ ${g[1]}' ${_esc(drApellido(g[2]))}</div>`).join('')||'<div class="dr-nota" style="text-align:center">Sin goles.</div>'}</div></div>`; }).join('');
-      if(otros.length) h+=`<div class="dr-panel"><h4>Los otros resultados</h4><div class="dr-lista">${otros.map(p=>`<div>${_esc(mdNombre(p.a))} <b>${mdResTxt(p)}</b> ${_esc(mdNombre(p.b))}</div>`).join('')}</div></div>`;
+    b=bar((camp?'¡Campeones del mundo! ':'')+_esc(e.nombre)+' · Mundial '+MD.anio,etapaTxt,[[drMedia(st),'media',true],[drQuimica(st).total,'química'],[e.form,'']],{esc:drEscudo(e.nombre,40,e.na)});
+    const faseDe=p=>p.fase==='g'?'Grupo '+'ABCDEFGH'[p.g]:(MD_FASES.find(f=>f.k===p.fase)||{n:''}).n;
+    // el campeón (si terminó), tu resultado, el próximo partido y los otros resultados
+    if(MD.fin){
+      const c=MD.eq[MD.campeon], gol=mdGoleador(), f=mdFaseAlcanzada();
+      h+=`<div class="dr-panel hero${camp?' campeon':''}"><div class="dr-comp">🏆 Campeón: ${_esc(c.nombre)}</div><div style="margin:10px auto 4px;width:max-content">${drEscudo(c.nombre,64,c.na)}</div><div class="dr-h1">${camp?'¡Campeones del mundo!':_esc(c.nombre)}</div>
+       <div class="dr-nota">Tu selección ${f===5?'salió campeona':f===0?'quedó afuera en la fase de grupos':'llegó hasta '+['','octavos','cuartos','la semifinal','la final'][f]}.${gol?` Goleador del Mundial: <b>${_esc(gol.n)}</b> (${_esc(gol.pais)}), ${gol.g} goles.`:''}</div>
+       <button class="dr-btn ancho" onclick="MD=null;mdGuardar();mdRender()">▶ Otro Mundial</button></div>`;
     }
-    if(!MD.fin){
-      let prox='';
-      if(MD.etapa<3){ const g=MD.grupos.findIndex(G=>G.includes(MD.mi)), G=MD.grupos[g], par=MD_FECHAS[MD.etapa].find(([x,y])=>G[x]===MD.mi||G[y]===MD.mi), riv=G[par[0]]===MD.mi?G[par[1]]:G[par[0]];
-        prox=`Fecha ${MD.etapa+1}: contra <b>${_esc(mdNombre(riv))}</b> (media ${drMedia(MD.eq[riv])})`; }
-      else if(vivo){ const par=MD.ko[MD.etapa-3].find(([a,b])=>a===MD.mi||b===MD.mi), riv=par[0]===MD.mi?par[1]:par[0];
-        prox=`${MD_FASES[MD.etapa-3].n}: contra <b>${_esc(mdNombre(riv))}</b> (media ${drMedia(MD.eq[riv])})`; }
-      h+=`<div class="dr-panel">${vivo?`<div class="dr-nota" style="margin-bottom:8px">${prox}</div>
-        <div class="dr-nota" style="margin-bottom:6px">Planteo:</div><div class="dr-fila" style="margin-bottom:10px">${Object.keys(DR_MENT).map(m=>`<button class="dr-btn2${e.ment===m?' md-on':''}" onclick="mdMent('${m}')">${DR_MENT[m].n}</button>`).join('')}</div>
-        <button class="dr-btn" onclick="mdJugar()">▶ Jugar ${MD.etapa<3?'la fecha '+(MD.etapa+1):MD_FASES[MD.etapa-3].n.toLowerCase()}</button>`
-        :`<div class="dr-nota" style="margin-bottom:8px">Tu selección quedó afuera${MD.etapa>3?' en '+MD_FASES[MD.etapa-4].n.toLowerCase():' en la fase de grupos'}.</div><button class="dr-btn" onclick="mdJugar()">▶ Simular ${MD_FASES[MD.etapa-3].n.toLowerCase()}</button> <button class="dr-btn2" onclick="mdHastaElFinal()">⏩ Hasta el final</button>`}</div>`;
-    } else {
-      const c=MD.eq[MD.campeon], gol=mdGoleador();
-      h+=`<div class="dr-panel"><h4>🏆 Campeón: ${_esc(c.nombre)}</h4><div class="dr-nota">Tu selección ${mdFaseAlcanzada()===5?'salió campeona':'quedó en '+_esc(MD_FASE_TXT[mdFaseAlcanzada()].toLowerCase())}.${gol?` Goleador del Mundial: <b>${_esc(gol.n)}</b> (${_esc(gol.pais)}), ${gol.g} goles.`:''}</div>
-       <div class="dr-ini-cta" style="margin-top:10px"><button class="dr-btn" onclick="MD=null;mdGuardar();mdRender()">▶ Otro Mundial</button></div></div>`;
-    }
+    const U=(MD.ult||[]).map(i=>MD.part[i]), mios=U.filter(p=>p.a===MD.mi||p.b===MD.mi), otros=U.filter(p=>p.a!==MD.mi&&p.b!==MD.mi);
+    h+=mios.map(p=>{ const yoA=p.a===MD.mi, est=p.gana===-1?'':((p.gana===0)===yoA?'ok':'mal');
+      return drMarcadorHTML({comp:faseDe(p)+' · '+(est==='ok'?'¡ganaste!':est==='mal'?'perdiste':'empate'),a:mdNombre(p.a),naA:MD.eq[p.a].na,b:mdNombre(p.b),naB:MD.eq[p.b].na,ga:p.ga,gb:p.gb,ht:p.ht,pro:p.pro,pen:p.pen,goles:p.goles.map(g=>({lado:g[0],min:g[1],n:g[2]})),est}); }).join('');
+    if(!MD.fin) h+=mdProxHTML(e,st,vivo);
+    if(otros.length) h+=`<div class="dr-panel"><h4>${MD.fin?'La final':'Los otros resultados'}<i class="dr-ic">📰</i></h4><div class="dr-lista">${otros.map(p=>mdCruceHTML(p,p.a,p.b)).join('')}</div></div>`;
     // el cuadro de eliminación
-    if(MD.ko.length) h+=`<div class="dr-panel"><h4>Eliminación</h4><div class="dr-cuadro">`+MD.ko.map((r,i)=>`<div class="dr-ronda"><b>${MD_FASES[i].n}</b>${r.map(([a,b])=>{ const p=MD.part.find(q=>q.fase===MD_FASES[i].k&&q.a===a&&q.b===b); return `<div class="md-cr${a===MD.mi||b===MD.mi?' md-yo':''}">${_esc(mdNombre(a))} <span class="md-res">${p?mdResTxt(p):'vs'}</span> ${_esc(mdNombre(b))}</div>`; }).join('')}</div>`).join('')+`</div></div>`;
-    h+=`<div class="dr-panel"><h4>Grupos</h4><div class="md-grupos">${MD.grupos.map((g,i)=>mdTablaHTML(i)).join('')}</div></div>`;
+    if(MD.ko.length) h+=`<div class="dr-panel"><h4>Eliminación<i class="dr-ic">🏆</i></h4><div class="md-llaves">`+MD.ko.map((r,i)=>`<div class="dr-ronda"><b>${MD_FASES[i].n}</b>${r.map(([a,b])=>mdCruceHTML(MD.part.find(q=>q.fase===MD_FASES[i].k&&q.a===a&&q.b===b),a,b)).join('')}</div>`).join('')+`</div></div>`;
+    h+=`<div class="dr-panel"><h4>Grupos<i class="dr-ic">📊</i></h4><div class="md-grupos">${MD.grupos.map((g,i)=>mdTablaHTML(i)).join('')}</div></div>`;
     if(!MD.fin&&vivo){
-      h+=`<div class="dr-panel"><h4>Tu selección</h4>${drKpis(st)}
-       <div class="dr-fila" style="margin:10px 0">${MD_FORMS.map(f=>`<button class="dr-btn2${e.form===f?' md-on':''}" onclick="mdForma('${f}')">${f}</button>`).join('')}<button class="dr-btn2" onclick="mdAuto()">🔄 Once automático</button></div>
-       <div class="dr-nota" style="margin-bottom:8px">Tocá un puesto para elegir quién juega ahí.</div>${drCanchaHTML(st,{fn:'mdTocar',sel:_mdSel})}
-       <div class="dr-nota" style="margin-top:10px">Suplentes: ${e.plantel.map((p,j)=>e.xi.includes(j)?'':`${_esc(drApellido(p.n))} (${p.p} ${p.r})`).filter(Boolean).join(' · ')}</div></div>`;
+      const banco=e.plantel.map((p,j)=>e.xi.includes(j)?'':`<div class="dr-bp">${drDiscoHTML(p,{lbl:p.p})}${drNomHTML(p,p.c)}</div>`).join('');
+      h+=`<div class="dr-panel"><h4>Tu selección<small>· tocá un puesto para elegir quién juega</small><i class="dr-ic">⚽</i></h4>
+       <div class="dr-fila" style="margin-bottom:12px">${MD_FORMS.map(f=>`<button class="dr-btn2${e.form===f?' md-on':''}" onclick="mdForma('${f}')">${f}</button>`).join('')}<button class="dr-btn2" onclick="mdAuto()">🔄 Once automático</button></div>
+       ${drCanchaHTML(st,{fn:'mdTocar',sel:_mdSel,sub:c=>c.c})}${DR_LEYENDA}
+       <div class="dr-lab" style="margin-top:14px">🪑 Suplentes</div><div class="dr-banco">${banco}</div></div>`;
     }
     h+=mdPie();
   }
-  ov.innerHTML=`<div class="dr-wrap">${h}</div>`;
+  ov.innerHTML=b+`<div class="dr-wrap">${h}</div>`;
+}
+// el próximo partido, como la tarjeta de Central
+function mdProxHTML(e,st,vivo){
+  if(!vivo) return `<div class="dr-panel hero"><div class="dr-comp">El Mundial sigue</div><div class="dr-h1" style="font-size:22px">Tu selección quedó afuera${MD.etapa>3?' en '+MD_FASES[MD.etapa-4].n.toLowerCase():' en la fase de grupos'}</div>
+    <div class="dr-ini-cta" style="margin-top:12px"><button class="dr-btn" onclick="mdJugar()">▶ Simular ${MD_FASES[MD.etapa-3].n.toLowerCase()}</button><button class="dr-btn2" onclick="mdHastaElFinal()">⏩ Hasta el final</button></div></div>`;
+  let riv, comp;
+  if(MD.etapa<3){ const g=MD.grupos.findIndex(G=>G.includes(MD.mi)), G=MD.grupos[g], par=MD_FECHAS[MD.etapa].find(([x,y])=>G[x]===MD.mi||G[y]===MD.mi);
+    riv=G[par[0]]===MD.mi?G[par[1]]:G[par[0]]; comp=`Grupo ${'ABCDEFGH'[g]} · fecha ${MD.etapa+1} de 3`; }
+  else { const par=MD.ko[MD.etapa-3].find(([a,b])=>a===MD.mi||b===MD.mi); riv=par[0]===MD.mi?par[1]:par[0]; comp=MD_FASES[MD.etapa-3].n; }
+  return `<div class="dr-panel hero"><div class="dr-comp">${comp} · próximo partido</div>
+    <div class="dr-marc"><div class="dr-eqx">${mdEsc(MD.mi,52)}<b>${_esc(e.nombre)}</b><small>media ${drMedia(st)}</small></div><div class="dr-gl vs">VS</div><div class="dr-eqx">${mdEsc(riv,52)}<b>${_esc(mdNombre(riv))}</b><small>media ${drMedia(MD.eq[riv])}</small></div></div>
+    <div class="dr-ment">${drMentHTML(e.ment,"mdMent('%')")}</div>
+    <button class="dr-btn ancho" onclick="mdJugar()">▶ Jugar ${MD.etapa<3?'la fecha '+(MD.etapa+1):MD_FASES[MD.etapa-3].n.toLowerCase()}</button></div>`;
 }
 function mdGoleador(){ let b=null; for(const k in MD.gol){ if(!b||MD.gol[k]>b.g){ const [na,n]=k.split('|'); b={n,pais:dlsPais(na),g:MD.gol[k]}; } } return b; }
-function mdPie(){ return `<div style="margin-top:14px"><button class="dr-btn2" onclick="if(!MD||confirm('¿Dejar este Mundial?')){MD=null;mdGuardar();mdRender();}">🗑️ Dejar este Mundial</button></div>`; }
+function mdPie(){ return `<div class="dr-pie"><button class="dr-btn2 peligro" onclick="if(!MD||confirm('¿Dejar este Mundial?')){MD=null;mdGuardar();mdRender();}">🗑️ Dejar este Mundial</button></div>`; }
 </script>
 
 </body>
