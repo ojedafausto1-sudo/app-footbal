@@ -35,8 +35,14 @@ const MIN=80, VERS=3, SEP=3, DESDE=2000, HASTA=2026;
   todas.push(...filas); console.log(y,filas.length);
  }
  await b.close();
- // de cada jugador, hasta VERS versiones separadas
- const por={}; for(const f of todas){ const k=f.n+'|'+(f.y-f.e); (por[k]=por[k]||[]).push(f); }
+ // de cada jugador, hasta VERS versiones separadas. El mismo jugador puede
+ // tener el año de nacimiento corrido en uno según la fecha de cada temporada
+ // (Messi 2022 figura con 34 en el Inter Miami y 36 en el PSG): se agrupa por
+ // nombre con dos años de tolerancia (Messi 2022 figura con 36 y con 34): si no, salían dos Messi en el mismo once.
+ const nac={}; for(const f of todas){ (nac[f.n]=nac[f.n]||new Set()).add(f.y-f.e); }
+ const ancla={}; for(const n in nac){ const a=[...nac[n]].sort((x,y)=>x-y); let base=null; ancla[n]={}; for(const v of a){ if(base===null||v-base>2) base=v; ancla[n][v]=base; } }
+ for(const f of todas) f.k=f.n+'|'+ancla[f.n][f.y-f.e];
+ const por={}; for(const f of todas){ (por[f.k]=por[f.k]||[]).push(f); }
  const elegidas=[];
  for(const k in por){
    const v=por[k].sort((a,b)=>b.r-a.r||b.v-a.v||a.y-b.y), ks=[];
@@ -46,8 +52,8 @@ const MIN=80, VERS=3, SEP=3, DESDE=2000, HASTA=2026;
  elegidas.sort((a,b)=>a.y-b.y||b.r-a.r||(a.n<b.n?-1:a.n>b.n?1:0)||a.c.localeCompare(b.c));
  const clubs=[...new Set(elegidas.map(f=>f.c))].sort(), ligas=[...new Set(elegidas.map(f=>f.l))].sort();
  const ci={},li={}; clubs.forEach((c,i)=>ci[c]=i); ligas.forEach((l,i)=>li[l]=i);
- const c=elegidas.map(f=>[f.n,f.p,f.p2,f.r,f.na,f.n2,ci[f.c],li[f.l],f.e,f.y,f.a]);
- const obj={v:1,min:MIN,cols:['nombre','pos','pos2','media','nac','nac2','club','liga','edad','anio','altura'],clubs,ligas,c};
+ const c=elegidas.map(f=>[f.n,f.p,f.p2,f.r,f.na,f.n2,ci[f.c],li[f.l],f.e,f.y,f.a,+f.k.split('|')[1]]);
+ const obj={v:2,min:MIN,cols:['nombre','pos','pos2','media','nac','nac2','club','liga','edad','anio','altura','nacimiento'],clubs,ligas,c};
  const txt='// Cartas del modo Draft (Fase 113). Lo genera tools/draft-cartas.js: no lo edites a mano.\n'+
    '// '+c.length+' cartas de '+DESDE+'-'+HASTA+', media '+MIN+' o más.\nwindow.DRAFT_CARTAS='+JSON.stringify(obj)+';\n';
  fs.writeFileSync(path.join(RAIZ,'draft-cartas.js'),txt);

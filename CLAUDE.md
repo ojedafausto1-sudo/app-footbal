@@ -21,12 +21,12 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `netlify/functions/sportdb.js` | Proxy (soporta transfermarkt, flashscore, tmapi, tmcoach) |
 | `netlify/functions/kit.js` | Dibuja camisetas y escudos en PNG para cargarlos en otro juego (Fase 108). `/kit/<c1>-<c2>-<tipo>.png` |
 | `cloudflare-worker/sportdb-cache.js` | Mismo proxy + caché KV. El usuario lo tiene desplegado |
-| `draft-cartas.js` + `tools/draft-cartas.js` | Las 9.894 cartas del modo Draft (Fase 113), **generadas**: `node tools/draft-cartas.js` las saca con las medias del juego de cada temporada. No se editan a mano (los índices son el código de un equipo) |
+| `draft-cartas.js` + `tools/draft-cartas.js` | Las 8.945 cartas del modo Draft (Fase 113), **generadas**: `node tools/draft-cartas.js` las saca con las medias del juego de cada temporada. No se editan a mano (los índices son el código de un equipo) |
 | `three.min.js` | three.js r160, **local** (el juego no pide nada por red). Se carga recién cuando hace falta 3D (Fase 71) |
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114` |
 
 ## Formato de `players-db.js`
 
@@ -10221,6 +10221,14 @@ los cuatro, la copa va a la vitrina del modo.
   `tools/draft-cartas.js` pasando cada fila por `_filaAJugador`: la media es la
   del juego en ese año. Media 80+, hasta 3 versiones por jugador (nombre + año de
   nacimiento) separadas por 3 años, las de mejor media primero.
+  ⚠️ **El mismo jugador puede venir con la edad corrida hasta DOS años** entre
+  temporadas y hasta en la misma (Messi 2022: 36 en el PSG y 34 en el Inter
+  Miami). La clave agrupa por nombre con 2 años de tolerancia (columna 11 de
+  la carta, `v:2`); con la clave exacta salían 941 jugadores partidos en dos y
+  podías tener dos Messi en el mismo once.
+  ⚠️ **Un draft guardado guarda ÍNDICES de cartas** (`DR.cv` = versión del
+  archivo): si se regenera `draft-cartas.js` con otra `v`, el draft en curso se
+  descarta en vez de apuntar a otras cartas. Subí la `v` cada vez que cambien.
   ⚠️ **Se excluye toda carta con `valRef`** (la tasación prestada de otro año u
   otro club, Fase 74): trae homónimos — "Kaká" del Brasiliense 2008 con los 55M
   del de Milan, "Ronaldo" del Paysandu, "Emerson" de la Portuguesa, todos en 91.
@@ -10265,7 +10273,56 @@ Medido (150-200 drafts por estrategia):
 | al azar | 0-3% | 1,0 | 85,5 | 55 |
 | lo peor de cada oferta | 0% | — | 82,2 | 53 |
 
-`tests/fase113.js`, **38 checks**.
+`tests/fase113.js`, **39 checks**.
+
+## Fase 114: el Mundial de selecciones
+
+**🌍 Mundial de selecciones** en "Otros modos" del inicio: elegís un año (2002,
+2006, 2010, 2014, 2018, 2022 o 2026), una de las 32 selecciones y jugás los
+siete partidos: tres de grupo, octavos, cuartos, semi y final. Los otros 56
+partidos se simulan con el mismo motor.
+
+- **Las selecciones salen de los jugadores de ESE año** (`mdSelecciones`):
+  `mdArmarAnio` carga la temporada, pasa cada fila por `_filaAJugador` (la media
+  del juego ese año) y **deja la base como estaba** (`PLAYERS_DB` y
+  `_DB_SEASON`), así la pantalla de inicio sigue en su temporada.
+  Cada país convoca 23 (`mdConvocar`: 3 arqueros, 8 defensores, 7 volantes, 5
+  de arriba, y completa con los mejores que queden); el once lo arma `mdOnce`
+  llenando primero los puestos con menos candidatos, como `autoFill`.
+- **Cupos por confederación** (`MD_CUPOS`: UEFA 13, Conmebol 6, CAF 5, AFC 4,
+  Concacaf 4; `MD_CONF` mapea los códigos de la BASE). Si una confederación no
+  tiene selecciones completas, el lugar va a la mejor que quede.
+  ⚠️ **Sólo hay jugadores de las ligas que trae el juego**: una selección con
+  la mitad del plantel en ligas que no bajamos (Japón, Corea, varias africanas)
+  queda incompleta o afuera. En 2006 la AFC sólo completa 2 y entran 16 europeas.
+- ⚠️ **El mismo jugador dos veces**: un homónimo con la tasación prestada
+  (`valRef`, Fase 74) o el mismo listado en dos clubes con la edad corrida (Messi
+  2022). Se deduplica por nombre + país con 2 años de tolerancia, ganando el
+  valor propio.
+- **El sorteo** (`mdSorteo`): cuatro bombos por fuerza, ningún grupo con dos de
+  la misma confederación salvo UEFA (hasta 2). Los cruces de octavos son los
+  del Mundial (1A-2B…) y la llave separa a los primeros de grupo.
+- **El motor es el del Draft** (`drEquipo`, `drPartido`), que ahora acepta un
+  plantel que no son cartas (`drXI`: `st.plantel` + índices) y un `K` propio:
+  `MD_K`=12, más suave que el 8 del Draft, porque entre selecciones las
+  diferencias son más grandes. Con 8 España 2006 ganaba el 41% de los Mundiales.
+- **El planteo** (`DR_MENT`, también en el Draft): ofensivo ×1,13 lo tuyo y
+  ×1,17 lo del rival; defensivo ×0,84 y ×0,82 — los números de `MENT_XG` de la
+  carrera (Fase 107).
+- **Tu selección**: formación, el once de los 23 (tocás un puesto y elegís; si
+  el elegido ya era titular, se cambian) y el planteo de cada partido.
+- No toca `G`: `localStorage['dt_mundial']` (~90 KB) y la vitrina en
+  `dt_mundial_vit`, que anota el Mundial UNA vez (cuando te eliminan o cuando
+  termina).
+
+Medido (160 Mundiales de 2006): los 8 más fuertes ganan el 90%, el favorito el
+31% y los 8 más flojos nunca. España 2006 33%, Inglaterra 19%, Argentina 12%.
+
+⚠️ **El test espera un segundo antes de recargar**: el Chromium de prueba perdió
+el `localStorage` recién escrito en 1 de cada 2 recargas inmediatas. No pasa
+con un usuario (nadie recarga en el mismo milisegundo).
+
+`tests/fase114.js`, **32 checks**.
 
 ## Deploy
 

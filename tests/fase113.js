@@ -42,9 +42,12 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const vers = Object.values(por), sep = vers.every(v => v.length <= 3 && v.every((y, i) => v.every((z, j) => i === j || Math.abs(y - z) >= 3)));
     const homon = cs.filter(c => /Brasiliense|Paysandu|Portuguesa Sao Paulo/.test(c.c) && c.r >= 88).map(c => c.n + ' ' + c.c);
     const nat = {}; ['ARQ', 'DFC', 'DFD', 'DFI', 'MCD', 'MC', 'MCO', 'MI', 'MD', 'EI', 'ED', 'DC'].forEach(sp => nat[sp] = drPool(sp).ids.length);
-    return { n: cs.length, malas, sep, homon, pos, nat, anios: new Set(cs.map(c => c.y)).size, messi: cs.filter(c => c.n === 'Lionel Messi').map(c => c.y + ':' + c.r) };
+    const nombres = {}; cs.forEach(c => { (nombres[c.n] = nombres[c.n] || new Set()).add(+c.k.split('|')[1]); });
+    const partidos = Object.values(nombres).filter(S => { const a = [...S].sort((x, y) => x - y); return a.some((v, i) => i && v - a[i - 1] <= 2); }).length;
+    return { n: cs.length, partidos, malas, sep, homon, pos, nat, anios: new Set(cs.map(c => c.y)).size, messi: cs.filter(c => c.n === 'Lionel Messi').map(c => c.y + ':' + c.r) };
   });
-  chk('9.000 cartas o más, todas de 80+ y de 2000-2026', C.n >= 9000 && C.malas === 0, C.n + ' cartas, ' + C.anios + ' temporadas');
+  chk('8.500 cartas o más, todas de 80+ y de 2000-2026', C.n >= 8500 && C.malas === 0, C.n + ' cartas, ' + C.anios + ' temporadas');
+  chk('el mismo jugador no se parte en dos por la edad corrida (un solo Messi)', C.partidos === 0 && C.messi.length >= 2, C.partidos + ' partidos');
   chk('hasta 3 versiones por jugador, separadas por 3 años', C.sep, 'Messi: ' + C.messi.join(' '));
   chk('sin los homónimos con la tasación prestada (Kaká del Brasiliense, Ronaldo del Paysandu)', C.homon.length === 0, C.homon.join(' | ') || 'ninguno');
   chk('cada puesto del dibujo tiene 400+ cartas naturales', Object.values(C.nat).every(n => n >= 400), JSON.stringify(C.nat));
