@@ -1369,6 +1369,39 @@ th{font-family:var(--f-data);font-weight:600;font-stretch:90%;color:var(--t3);te
 .dls-st i{color:var(--t2);font-weight:600}
 .dls-e b.sube{color:var(--green)}.dls-e b.baja{color:var(--red)}
 .dls-ok{margin-top:6px}
+/* ─── Fase 119: dirigir desde el banco (filas: sin backdrop-filter) ─── */
+.vv-marc{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center;margin:2px 0 10px}
+.vv-marc b{font-size:13px;line-height:1.2}
+.vv-res{font-family:var(--f-data);font-size:32px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+.vv-ev{font-size:12px;color:var(--t2);padding:2px 0;line-height:1.4}
+.vv-ev b{color:var(--tx)}
+.vv-xg{display:flex;height:8px;border-radius:5px;overflow:hidden;margin:8px 0 3px;background:var(--panel-3)}
+.vv-xg b{display:block;height:100%}
+.vv-j{display:flex;align-items:center;gap:7px;padding:5px 7px;margin-top:4px;border-radius:9px;border:1px solid var(--bdr);background:rgba(255,255,255,.025);min-height:40px}
+.vv-j.sel{border-color:var(--gold)}
+.vv-j.fuera{opacity:.5}
+.vv-pos{flex:0 0 34px;font-family:var(--f-data);font-size:11px;font-weight:700;color:var(--gold);text-align:center}
+.vv-pos.mal{color:var(--red)}
+.vv-n{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vv-n small{color:var(--t3);font-size:11px}
+.vv-e{flex:0 0 50px}
+.vv-e i{display:block;height:6px;border-radius:4px;background:var(--panel-3);overflow:hidden}
+.vv-e i b{display:block;height:100%}
+.vv-e span{display:block;font-family:var(--f-data);font-size:10.5px;color:var(--t2);text-align:right;margin-top:1px}
+.vv-j .btn{flex:0 0 auto;padding:6px 10px;font-size:12px;min-height:32px}
+.vv-banco{margin:2px 0 6px 16px}
+.vv-ops{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.vv-ops.t3{grid-template-columns:repeat(3,1fr)}
+.vv-ops.t4{grid-template-columns:repeat(2,1fr)}
+.vv-op{font:inherit;padding:7px 4px;border-radius:9px;border:1px solid var(--bdr);background:rgba(255,255,255,.03);color:var(--tx);cursor:pointer;font-size:11px;line-height:1.2;min-height:46px}
+.vv-op span{display:block;font-size:17px;margin-bottom:2px}
+.vv-op.on{border-color:var(--gold);background:rgba(var(--gold-rgb),.14);color:var(--gold);font-weight:700}
+.vv-d{font-size:11.5px;color:var(--t2);margin-top:6px;line-height:1.4}
+.vv-av{font-size:12px;color:var(--t2);line-height:1.5;margin-top:6px}
+.vv-op:focus-visible,.vv-j .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.vv-pie{position:sticky;bottom:-18px;margin:4px -6px -18px;padding:12px 6px 16px;background:linear-gradient(180deg,rgba(17,27,45,0),#111b2d 26%);z-index:2}
+@media(max-width:600px){.vv-pie{bottom:-14px;margin-bottom:-14px;padding-bottom:12px}}
+@media(max-width:600px){.vv-ops{grid-template-columns:repeat(3,1fr)}.vv-op{font-size:10.5px}.vv-res{font-size:28px}}
 </style>
 <script>
 /* ═══════════════════════════════════════════════════════════════════
@@ -1606,6 +1639,7 @@ function setVista(v){ try{ localStorage.setItem('dt_vista',v); }catch(e){} celVi
         <div class="hm-alts" id="hmAlts">
           <button class="btn bo bs" onclick="(()=>{const nm=G&&G.calendar.find(x=>!x.played);nm&&showPreMatch(nm);})()">🔍 PREVIA</button>
           <button class="btn bo bs" onclick="askTeamTalk(()=>simMatch(true))">⚡ SIMULAR</button>
+          <button class="btn bo bs" id="btnVivo" style="display:none;border-color:var(--gold);color:var(--gold)" onclick="askTeamTalk(vivoArrancar)">🧢 Dirigir desde el banco</button>
           <button class="btn bo bs" onclick="openContinuousSim()" style="border-color:var(--gold);color:var(--gold)">⏩ SIM CONTINUA</button>
           <button class="btn bo bs" onclick="askTeamTalk(playMatch)">🎯 Jugadas clave</button>
           <button class="btn bo bs" onclick="startFullMatch(true)" style="border-color:var(--green);color:var(--green)">📺 Mirar el 11v11</button>
@@ -5888,6 +5922,8 @@ function loadGame(){
     document.getElementById('game').classList.add('on');
     updateUI();
     flash('✅ Partida cargada — Semana ' + G.week, 'win');
+    // Fase 119: si cerraste en pleno partido desde el banco, sigue donde quedó
+    if(G.vivo) setTimeout(()=>{ try{ if(G&&G.vivo&&!vivoEnPantalla()) vivoMostrar(); }catch(e){} },700);
     return true;
   } catch(e){ return false; }
 }
@@ -8639,6 +8675,7 @@ function updateUI(){
   try{ if(typeof ensureDtPool==='function')ensureDtPool(); }catch(e){}
   rBotonesPartido();
   try{ rContinuar(); }catch(e){}
+  try{ rVivoBtn(); }catch(e){}
   rNews();
   rFBtns();
   if(typeof rFriendlies==='function')rFriendlies();
@@ -15545,11 +15582,33 @@ function scoutOne(id){
 // CONDICIÓN FÍSICA: jugar cansa, descansar recupera (rotación real)
 // =============================================
 function fitOf(p){return p.fit===undefined?100:Math.round(p.fit);}
-function applyFatigue(xiPlayers){
+// ═══ LA CHANCE DE LESIÓN DEL PARTIDO (Fase 119: sacada a una función) ═══
+// La usaban sólo `applyMatchResult` (el dado de después del partido); ahora
+// también el partido dirigido desde el banco, que la reparte minuto a minuto
+// entre los que están en cancha. Una sola cuenta para los dos.
+function injProbPartido(nCansados){
+  const intCfg=TRAIN_INTENSITY[G.trainIntensity||'normal']||{};
+  if(!G.staffLevels) G.staffLevels={physio:1,asst:1,psych:0,analyst:0,doctor:0,sportdir:0,youthcoach:0};
+  const physioLv = G.staffLevels.physio||1;
+  let injChance = (G.medicalCenter ? 0.07 : 0.12)*(intCfg.inj||1);
+  if(physioLv>=3) injChance*=0.6; else if(physioLv>=2) injChance*=0.75;
+  // Instalaciones de élite reducen lesiones (alto rendimiento, GPS/datos, césped híbrido)
+  if(hasFacility('highperf')) injChance*=0.82;
+  if(hasFacility('lab')||hasFacility('hybrid')) injChance*=0.88;
+  if((nCansados||0)>=3) injChance*=1.5;
+  injChance*=campoFactor();     // el dilema del campo de juego, mientras dure
+  return injChance;
+}
+// Fase 119: con `en` (la energía con la que terminó cada uno en el partido
+// dirigido desde el banco), los que jugaron quedan con ESA energía —el que
+// entró en el 70' casi entero, el que salió en el entretiempo a mitad de
+// camino— en vez del −17..25 parejo de los 90 minutos.
+function applyFatigue(xiPlayers,en){
   const benchIds=new Set((G.bench||[]).map(b=>b.id));
   G.squad.forEach(p=>{
     if(p.fit===undefined)p.fit=100;
-    if(xiPlayers.includes(p))p.fit=Math.max(15,p.fit-(17+~~(Math.random()*9)));       // 90 minutos
+    if(en&&en[p.id]!==undefined)p.fit=Math.max(15,Math.min(100,Math.round(en[p.id])));
+    else if(xiPlayers.includes(p))p.fit=Math.max(15,p.fit-(17+~~(Math.random()*9)));       // 90 minutos
     else if(benchIds.has(p.id))p.fit=Math.min(100,Math.max(15,p.fit-4)+8);            // entró un rato
     else p.fit=Math.min(100,p.fit+14);                                                // descansó
     if(p.injured)p.fit=Math.min(p.fit,55);
@@ -19569,7 +19628,12 @@ function applyMatchResult(m, gf, ga, providedScorers){
   })();
 
   // === SCORERS & STATS ===
-  const xiPlayers = Object.values(G.slots).filter(Boolean).map(id=>G.squad.find(p=>p.id===id)).filter(Boolean);
+  // Fase 119: desde el banco jugaron también los que entraron. `xiPlayers`
+  // son TODOS los que pisaron la cancha (partido, tarjetas, notas, forma);
+  // la química sigue mirando el once que salió.
+  const _P=G._partic; G._partic=null;
+  const _xiIni = Object.values(G.slots).filter(Boolean).map(id=>G.squad.find(p=>p.id===id)).filter(Boolean);
+  const xiPlayers = (_P&&_P.ids)?_P.ids.map(id=>G.squad.find(p=>p.id===id)).filter(Boolean):_xiIni;
   const attackers = xiPlayers.filter(p=>pgr(p.pos)==='DEL');
   const midfielders = xiPlayers.filter(p=>pgr(p.pos)==='MED');
   let scorersList = [];
@@ -19660,7 +19724,7 @@ function applyMatchResult(m, gf, ga, providedScorers){
     if(res==='L'&&G.squad.some(q=>q._forced>0))d-=1.2;
     G.dtRel=Math.max(0,Math.min(100,G.dtRel+d));
   })();
-  applyFatigue(xiPlayers);
+  applyFatigue(xiPlayers,_P&&_P.en);
   // ⚠️ TUS GOLES NO TENÍAN ASISTENCIA. La liga simulada sí acreditaba una
   // (`G.league.assists`) para los clubes de la IA, pero cuando el gol era tuyo
   // no la anotaba nadie: la columna de asistencias del plantel se movía sólo
@@ -19747,7 +19811,7 @@ function applyMatchResult(m, gf, ga, providedScorers){
   // bug. Sale del hash del nombre + la semana + la competencia.
   // Estado de forma del XI según su aporte
   updateForm(xiPlayers,scorersList,res);
-  updateChemistry(xiPlayers);
+  updateChemistry(_P?_xiIni:xiPlayers);
   // Mis goleadores también cuentan para la tabla de goleadores de la liga
   if(esLigaLocal(m.comp)&&G.league){
     scorersList.forEach(s3=>{
@@ -20082,17 +20146,9 @@ function applyMatchResult(m, gf, ga, providedScorers){
   G.squad.forEach(p=>{if(p.fit===undefined)p.fit=100;
     p.fit=Math.max(15,Math.min(100,p.fit+_descanso+(intCfg.fit||0)+recBonus));});
   // Injury (reduced by physio level and medical center)
-  if(!G.staffLevels) G.staffLevels={physio:1,asst:1,psych:0,analyst:0,doctor:0,sportdir:0,youthcoach:0};
-  const physioLv = G.staffLevels.physio||1;
-  let injChance = (G.medicalCenter ? 0.07 : 0.12)*(intCfg.inj||1);
-  if(physioLv>=3) injChance*=0.6; else if(physioLv>=2) injChance*=0.75;
-  // Instalaciones de élite reducen lesiones (alto rendimiento, GPS/datos, césped híbrido)
-  if(hasFacility('highperf')) injChance*=0.82;
-  if(hasFacility('lab')||hasFacility('hybrid')) injChance*=0.88;
   // Jugadores fundidos se lesionan más (y son los que más chance tienen de caer)
   const tired=G.squad.filter(p=>fitOf(p)<60&&!p.injured);
-  if(tired.length>=3) injChance*=1.5;
-  injChance*=campoFactor();     // el dilema del campo de juego, mientras dure
+  const injChance=injProbPartido(tired.length);   // Fase 119: la misma cuenta la usa el partido desde el banco
   // Fase 99: si el partido se jugó en el 11v11, las lesiones son las que
   // pasaron en la cancha (leve: 40% de una semana de golpe; media: desgarro o
   // esguince; grave: ligamentos) y no se tira el dado del partido.
@@ -20125,7 +20181,8 @@ function applyMatchResult(m, gf, ga, providedScorers){
   if(_FL){
     _FL.forEach(l=>{ const ip=G.squad.find(q=>q.id===l.id); if(!ip||ip.injured) return;
       const T=_lesTipos.INJ_TYPES; let it=null;
-      if(l.grav==='leve'){ if(Math.random()<0.4) it=T[0]; }
+      if(l.tipo!==undefined&&T[l.tipo]) it=T[l.tipo];          // Fase 119: el tipo ya salió en el partido
+      else if(l.grav==='leve'){ if(Math.random()<0.4) it=T[0]; }
       else if(l.grav==='media') it=T[1+(Math.random()<0.4?1:0)];
       else it=T[3+(Math.random()<0.35?1:0)];
       if(it) _lesAplicar(ip,it); });
@@ -20305,6 +20362,7 @@ function openContinuousSim(){
       <button class="btn ${_csModo==='paso'?'bg':'bo'}" style="flex:1" onclick="csModo('paso')">🎬 Partido a partido<div style="font-size:9px;font-weight:400">te muestra cada resultado y seguís cuando quieras</div></button>
       <button class="btn ${_csModo==='todo'?'bg':'bo'}" style="flex:1" onclick="csModo('todo')">⏩ Todo junto<div style="font-size:9px;font-weight:400">juega la seguidilla y te da el resumen al final</div></button>
     </div>
+    ${vivoHabilitado()?`<button class="btn ${_vivoCs?'bg':'bo'} bs" id="csVivo" style="width:100%;margin-bottom:8px;text-align:left" onclick="vivoCsToggle()">${vivoCsTxt()}</button>`:''}
     <div style="display:flex;gap:5px;margin-bottom:8px">${opt(3)}${opt(5)}${opt(10)}</div>
     <div style="display:flex;gap:5px;align-items:center;margin-bottom:10px">
       <input type="number" id="contN" min="1" max="${pend}" value="${Math.min(15,pend)}"
@@ -20325,8 +20383,19 @@ function csModo(m){ _csModo=m; try{localStorage.setItem('dt_csmodo',m);}catch(e)
 function _csJugarUno(){
   const m=G.calendar.find(x=>!x.played);
   if(!m)return {stop:'fin'};
-  const home=m.home,away=m.away,comp=m.comp,week=m.week;
+  // Fase 119: con el DT propio y la opción prendida, el partido se dirige
+  // desde el banco: frena en el entretiempo y en el 70', y al terminar la
+  // seguidilla sigue sola (csTrasVivo).
+  if(_vivoCs&&!m.friendly&&vivoHabilitado()){
+    vivoArrancar({cs:1});
+    if(vivoPend()) return {stop:'vivo'};
+  }
   simMatch(true);
+  return _csTras(m);
+}
+// Lo que pasa después de jugar un partido de la seguidilla (de una o desde el banco).
+function _csTras(m){
+  const home=m.home,away=m.away,comp=m.comp,week=m.week;
   if(dilemaBloqueante())return {stop:'dilema',m};
   if(prensaPend())return {stop:'prensa',m};
   if(juegoTerminado&&juegoTerminado())return {stop:'fin'};
@@ -20358,9 +20427,16 @@ function csArrancar(n){
 function csPaso(){
   if(!_CS||!G)return;
   clearTimeout(_CS.timer);
-  if(finFrena()||dilemaFrena()||prensaFrena())return;   // se reabre la decisión; la seguidilla espera
+  if(finFrena()||dilemaFrena()||prensaFrena()||vivoFrena())return;   // se reabre la decisión; la seguidilla espera
   if(_CS.left<=0||!G.calendar.some(x=>!x.played)){ csTerminar(); return; }
   const r=_csJugarUno();
+  if(r.stop==='vivo') return;            // Fase 119: el partido sigue en el banco
+  csSeguirCon(r);
+}
+// Fase 119: termina el partido dirigido desde el banco y la seguidilla sigue.
+function csTrasVivo(m){ if(!_CS)return; csSeguirCon(_csTras(m)); }
+function csSeguirCon(r){
+  if(!_CS)return;
   if(r.row){ _CS.rows.push(r.row); _CS.left--; }
   updateUI();
   if(r.stop==='fin'){ csTerminar(); return; }
@@ -20411,7 +20487,7 @@ function csCarta(stop){
 function runContinuousSim(n,prev){
   if(!G)return;
   if(!prev&&_csModo==='paso'){            // Fase 80: partido a partido
-    if(finFrena()||dilemaFrena()||prensaFrena())return;
+    if(finFrena()||dilemaFrena()||prensaFrena()||vivoFrena())return;
     closeMod(); csArrancar(Math.max(1,Math.min(200,~~n||1))); return;
   }
   // Sin este portero el bucle llamaría a simMatch bloqueado y avanzaría las
@@ -20420,6 +20496,7 @@ function runContinuousSim(n,prev){
   if(armadoFrena())return;                     // Fase 90: todavía se está armando el plantel
   if(dilemaFrena())return;
   if(prensaFrena())return;                     // te esperan en la sala de prensa
+  if(vivoFrena())return;                       // Fase 119: hay un partido en curso, dirigido desde el banco
   closeMod();
   n=Math.max(1,Math.min(200,~~n||1));
   const start=(prev&&prev.start)||{w:G.wins,d:G.draws,l:G.losses,gf:G.gf,ga:G.ga,budget:G.budget,week:G.week};
@@ -20619,6 +20696,7 @@ function simMatch(auto){
   if(armadoFrena())return;                     // Fase 90: todavía se está armando el plantel
   if(dilemaFrena())return;                     // hay una decisión sin tomar
   if(prensaFrena())return;                     // te esperan en la sala de prensa
+  if(vivoFrena())return;                       // Fase 119: hay un partido en curso, dirigido desde el banco
   dilFitTick();                                // el viaje en micro se cobra acá
   const m = G.calendar.find(x=>!x.played);
   if(!m){ showSeasonSummary(); return; }
@@ -20699,6 +20777,492 @@ function simMatch(auto){
     if(R.isLastMatch) checkSeasonEnd();
   }
 }
+
+// ═══════════════════════════════════════════════════════════════════════
+// FASE 119: DIRIGIR DESDE EL BANCO
+// ═══════════════════════════════════════════════════════════════════════
+// Con el DT propio (modo DT, Presidente y DT, o "ponerme de DT"), el partido
+// simulado se juega en tres tramos —0-45, 45-70, 70-90— y en el entretiempo y
+// en el 70' el técnico decide: cambios (hasta 5, del banco de convocados),
+// la actitud, la presión y, en el entretiempo, la charla.
+//
+// ⚠️ SIN TOCAR NADA DA LO MISMO QUE SIMULAR. Los tres tramos se reparten los
+// goles esperados de `simMatch` (45 / 55·25/45 / 55·20/45), con la misma
+// lectura del DT después del primer tiempo, la misma defensa fundida en el
+// segundo y la misma roja directa con minuto: la suma de dos Poisson es una
+// Poisson, así que el reparto del marcador es idéntico (la regresión lo
+// verifica tramo por tramo). Lo único nuevo sin decidir nada son la segunda
+// amarilla y que la lesión del partido le pasa a uno que está en la cancha.
+//
+// ⚠️ Lo que decidís se mide CONTRA ESA BASE, no en absoluto: un cambio suma
+// (o resta) la diferencia entre el que entra y el que habría seguido, con la
+// energía de cada uno y el castigo por puesto de `matchStrengths`. Así la
+// calibración de la Fase 82 no se mueve para el que no toca nada.
+//
+// El estado del partido en curso vive en `G.vivo` (datos planos) y se guarda
+// en cada ventana: recargar no vuelve a sortear el tramo que ya se jugó, y
+// las cinco puertas del tiempo lo reabren igual que un dilema.
+const VIVO_TRAMOS=[[0,45],[45,70],[70,90]];
+const VIVO_W=[0.45,0.55*25/45,0.55*20/45];
+const VIVO_SUBS=5;
+const VIVO_DRENA=21;              // energía que se va en 90' (applyFatigue saca 17-25)
+const VIVO_E_UMBRAL=72, VIVO_E_K=0.30;   // abajo de 72 de energía rinde 0,30 por punto menos
+const VIVO_TOCADO=9;              // el que se resintió y sigue en cancha
+const VIVO_COLG_MIN=25;           // colgado del travesaño más de 25' te terminan encontrando
+const VIVO_ACT={
+  colgarse:{n:'Colgarse del travesaño',i:'🧱',my:0.58,op:0.66,op2:0.80,dr:0.90,
+    d:'Todos atrás. Casi no llegás, pero tampoco te llegan… un rato: pasados 25 minutos colgado, te encuentran.'},
+  Defensivo:{n:'Cerrar el partido',i:'🛡️',my:MENT_XG.Defensivo.my,op:MENT_XG.Defensivo.op,dr:0.95,
+    d:'Menos ida y vuelta: menos goles para los dos lados.'},
+  Equilibrado:{n:'Como venimos',i:'⚖️',my:1,op:1,dr:1,d:'El plan con el que salimos.'},
+  Ofensivo:{n:'Ir a buscarlo',i:'⚔️',my:MENT_XG.Ofensivo.my,op:MENT_XG.Ofensivo.op,dr:1.05,
+    d:'Más gente arriba: más goles para los dos lados.'},
+  todo:{n:'Todo al ataque',i:'🔥',my:1.32,op:1.45,dr:1.25,
+    d:'Vamos con todo: llegás mucho más y te dejan mano a mano atrás. Cansa.'},
+};
+const VIVO_ACT_ORDEN=['colgarse','Defensivo','Equilibrado','Ofensivo','todo'];
+const VIVO_PRES={
+  baja:{n:'Administrar',i:'🐢',dr:0.65,d:'Bajar el ritmo y guardar piernas, para este partido y el próximo. Se llega un poco menos.'},
+  normal:{n:'Normal',i:'➖',dr:1,d:'La presión de siempre.'},
+  alta:{n:'Presión alta',i:'⚡',dr:1.5,d:'Apretar arriba. Con el equipo entero rinde; fundido, te pasan por arriba. Gasta mucho.'},
+};
+const VIVO_CHARLA={
+  calma:{n:'Tranquilos, vamos bien',i:'😌',l:'"Estamos haciendo las cosas bien. Sigan así."'},
+  exigir:{n:'Pegar un grito',i:'😤',l:'"¡Así no! Quiero otra actitud en el segundo tiempo."'},
+  creer:{n:'Hay que creer',i:'🙌',l:'"Esto se da vuelta. Confíen en lo que trabajamos."'},
+  nada:{n:'No decir nada',i:'🤐',l:'Los dejás tranquilos en el vestuario.'},
+};
+let _vivoSel=null;                 // el puesto que estás cambiando (es de la pantalla, no de G)
+function _vj(id){ return (G&&G.squad||[]).find(p=>p.id===id)||null; }
+function _vvPois(l){ let L=Math.exp(-l),k=0,p=1; do{k++;p*=Math.random();}while(p>L); return k-1; }
+function vivoPend(){ return (G&&G.vivo)||null; }
+function vivoHabilitado(){ return !!(G&&typeof dtIsMine==='function'&&dtIsMine()); }
+function vivoClave(m){ return [m.week,m.comp,m.home,m.away].join('|'); }
+function vivoPartido(V){ return (G.calendar||[]).find(x=>!x.played&&vivoClave(x)===V.key)||null; }
+function vivoEnPantalla(){
+  const ov=document.getElementById('modOv'), el=document.getElementById('modBody');
+  return !!(ov&&el&&ov.style.display==='flex'&&/vivoSeguir\(/.test(el.innerHTML));
+}
+// Mismo portero que el dilema: no rebota, vuelve a mostrar el partido.
+function vivoFrena(){
+  if(!vivoPend())return false;
+  if(!vivoPartido(G.vivo)){ G.vivo=null; return false; }   // el partido ya no existe (save raro)
+  flash('⏱️ El partido sigue: estás en el banco','draw');
+  vivoMostrar();
+  return true;
+}
+// Lo que gasta cada uno por minuto: los volantes y los carrileros corren más,
+// el físico aguanta, y desde los 32 se cansa antes. El arquero también (el
+// balance físico de la temporada está calibrado con applyFatigue, que no
+// distingue puestos).
+function vivoDrenaje(p){
+  const g=pgr(p.pos);
+  const posF=p.pos==='ARQ'?0.9:g==='MED'?1.12:/^(DFI|DFD|EI|ED|MI|MD)$/.test(p.pos)?1.08:1.0;
+  ensureAttrs(p);
+  const fis=(p.attrs&&p.attrs.FIS)||65;
+  const fisF=Math.max(0.85,Math.min(1.2,1.2-(fis-50)/140));
+  return VIVO_DRENA/90*posF*fisF*((p.age||26)>=32?1.1:1);
+}
+function vivoEfR(p,e,toc){ return (p.rat||70)-VIVO_E_K*Math.max(0,VIVO_E_UMBRAL-e)-(toc?VIVO_TOCADO:0); }
+function vivoDrMult(V){ return ((VIVO_ACT[V.act]||VIVO_ACT.Equilibrado).dr)*((VIVO_PRES[V.pres]||VIVO_PRES.normal).dr); }
+function vivoEnCancha(V){ return Object.keys(V.on).map(k=>V.on[k]).filter(Boolean); }
+function vivoEAvg(V){
+  const c=vivoEnCancha(V).map(_vj).filter(p=>p&&p.pos!=='ARQ');
+  return c.length?c.reduce((a,p)=>a+(V.e[p.id]||0),0)/c.length:80;
+}
+function vivoPresMult(V,eAvg){
+  if(V.pres==='baja') return {my:0.96,op:1.01};
+  if(V.pres==='alta'){ const t=Math.max(0,Math.min(1,(eAvg-65)/20)); return {my:0.98+0.06*t, op:1.06-0.11*t}; }
+  return {my:1,op:1};
+}
+// Cuánto mejor (o peor) está el equipo que en la base, en puntos de media.
+function vivoDelta(V,i){
+  const [a,b]=VIVO_TRAMOS[i], len=b-a, mid=(a+b)/2, mult=vivoDrMult(V);
+  let dRat=0, penB=0, penC=0;
+  Object.keys(V.ini).forEach(k=>{
+    const cid=V.on[k]; if(!cid) return;               // expulsado: lo cuenta la roja
+    const bp=_vj(V.ini[k]), cp=_vj(cid); if(!bp||!cp) return;
+    const sp=V.form[k];
+    penB+=posPenaltyFor(bp,sp); penC+=posPenaltyFor(cp,sp);
+    const eB=V.e0[bp.id]-V.dr[bp.id]*mid;
+    const eC=V.e[cid]-V.dr[cid]*mult*len/2;
+    dRat+=vivoEfR(cp,eC,V.les[cid]&&V.les[cid].toc)-vivoEfR(bp,eB,false);
+  });
+  dRat/=11;
+  const pm=f=>1-Math.min(0.11,f*0.0035);
+  const mia0=(V.S.myRatEq||70)*Math.sqrt(V.S.modF||1);
+  return dRat+mia0*(Math.sqrt(pm(penC)/pm(penB))-1);
+}
+// La defensa fundida del segundo tiempo, con la línea que está en cancha.
+function vivoDefCansada(V){
+  const esL=p=>p&&(pgr(p.pos)==='DEF'||p.pos==='ARQ');
+  const ahora=vivoEnCancha(V).map(_vj).filter(esL).map(p=>p.id).sort();
+  const ini=Object.keys(V.ini).map(k=>_vj(V.ini[k])).filter(esL).map(p=>p.id).sort();
+  if(ahora.join()===ini.join()) return V.S.defCansada||0;
+  const df=ahora.length?ahora.reduce((a,id)=>a+(V.e0[id]===undefined?100:V.e0[id]),0)/ahora.length:100;
+  return Math.min(1,Math.max(0,Math.min(30,70-df))/30*dtFisMult(G.dt));
+}
+function vivoRojaMult(V,a,b){
+  const fr=min=>(min===null||min===undefined)?0:Math.max(0,Math.min(1,(b-min)/(b-a)));
+  let my=1,op=1;
+  (V.rojas||[]).forEach(r=>{ const f=fr(r); my*=1-f*ROJA_ATQ; op*=1+f*ROJA_DEF; });
+  const pre=(V.rojaPre!=null&&!V.rojaPreHecha)?V.rojaPre:null;   // la directa todavía no asignada
+  if(pre!=null){ const f=fr(pre); my*=1-f*ROJA_ATQ; op*=1+f*ROJA_DEF; }
+  if(V.rojaRival!=null){ const f=fr(V.rojaRival); my*=1+f*ROJA_DEF; op*=1-f*ROJA_ATQ; }
+  return {my,op};
+}
+// Los goles esperados del tramo i con todo lo que se decidió hasta ahora.
+function vivoLambdas(V,i){
+  const [a,b]=VIVO_TRAMOS[i], len=b-a;
+  const d=vivoDelta(V,i);
+  const x=xgDeS(Object.assign({},V.S,{ment:'Equilibrado',myRatEq:(V.S.myRatEq||70)+d/Math.sqrt(V.S.modF||1)}));
+  let my=x.my*VIVO_W[i], op=x.op*VIVO_W[i];
+  const A=VIVO_ACT[V.act]||VIVO_ACT.Equilibrado;
+  let aop=A.op;
+  if(A.op2){ const resta=Math.max(0,VIVO_COLG_MIN-(V.colgUso||0)), f1=Math.min(len,resta)/len; aop=A.op*f1+A.op2*(1-f1); }
+  my*=A.my; op*=aop;
+  const P=vivoPresMult(V,vivoEAvg(V)); my*=P.my; op*=P.op;
+  if(i>=1){
+    const fat=vivoDefCansada(V);
+    my*=(1-fat*0.12); op*=(1+fat*0.45);
+    if(V.lec){ my*=V.lec.my; op*=V.lec.op; }
+    if(V.charlaM){ my*=V.charlaM.my; op*=V.charlaM.op; }
+  }
+  const rm=vivoRojaMult(V,a,b); my*=rm.my; op*=rm.op;
+  return {my,op};
+}
+// Arma el partido: el once que salió, el banco de convocados, la energía de
+// cada uno y lo que ya está sorteado de antemano (la roja directa, como simMatch).
+function vivoNuevo(m){
+  dtPicksXI();
+  const S=matchStrengths(m);
+  const form=getForm().map(s=>s&&s.pos);
+  const ini={}, on={};
+  Object.keys(G.slots||{}).forEach(k=>{ const id=G.slots[k]; if(id&&_vj(id)){ ini[k]=id; on[k]=id; } });
+  const xi=Object.keys(ini).map(k=>_vj(ini[k]));
+  const banco=buildBenchPool(xi).map(p=>p.id);
+  const e0={},e={},dr={},pY={},int={};
+  const heat=rojaHeat(m);
+  xi.concat(banco.map(_vj)).forEach(p=>{ if(!p)return;
+    e0[p.id]=fitOf(p); e[p.id]=e0[p.id]; dr[p.id]=vivoDrenaje(p);
+    pY[p.id]=0.085*heat*((pgr(p.pos)==='DEF'||p.pos==='MCD')?1.5:1); });
+  xi.forEach(p=>{ int[p.id]={d:0,h:90}; });
+  const R=simRojas(m);
+  const cans=(G.squad||[]).filter(p=>fitOf(p)<60&&!p.injured).length;
+  const Splano=Object.assign({},S); delete Splano.xi;
+  return {key:vivoClave(m), seg:0, form, ini, on, banco, e0, e, dr, pY, int,
+    subs:[], gol:[], ama:{}, exp:{}, les:{}, rojas:[], rojaPre:R.mia, rojaPreHecha:0, rojaRival:R.rival,
+    act:mentActual(), pres:'normal', charla:null, charlaM:null, charlaOk:0, colgUso:0,
+    acts:[], xg:[], lec:null, inj:injProbPartido(cans), S:Splano, usados:[]};
+}
+function _vvPickPeso(arr,fn){
+  const ws=arr.map(fn), tot=ws.reduce((a,b)=>a+b,0); if(!(tot>0))return arr[0];
+  let r=Math.random()*tot; for(let i=0;i<arr.length;i++){ r-=ws[i]; if(r<=0)return arr[i]; }
+  return arr[arr.length-1];
+}
+function vivoEnCanchaMin(V,t){ return Object.keys(V.int).filter(id=>V.int[id].d<t&&t<=V.int[id].h); }
+function vivoExpulsar(V,id,min,tipo){
+  const k=Object.keys(V.on).find(k=>V.on[k]===id); if(k!==undefined) V.on[k]=null;
+  if(V.int[id]) V.int[id].h=min;
+  V.exp[id]={min,tipo,k:k===undefined?null:k}; V.rojas.push(min);
+}
+function _vvMin(V,a,len){ let m=a+1+~~(Math.random()*len), n=0; while(V.usados.indexOf(m)>=0&&n++<len) m=a+1+((m-a)%len); V.usados.push(m); return m; }
+// Juega un tramo: primero lo que cambia el partido en el tramo (la roja, las
+// amarillas, las lesiones), después los goles, y al final la energía.
+function vivoJugarTramo(V,i){
+  const [a,b]=VIVO_TRAMOS[i], len=b-a;
+  const enC=()=>vivoEnCancha(V);
+  // 1 · la roja directa, en su minuto (se elige entre los que están en cancha)
+  if(V.rojaPre!=null&&!V.rojaPreHecha&&V.rojaPre>a&&V.rojaPre<=b){
+    const c=vivoEnCanchaMin(V,V.rojaPre).filter(id=>!V.exp[id]).map(_vj).filter(Boolean);
+    V.rojaPreHecha=1;
+    if(c.length){ const p=_vvPickPeso(c,q=>(pgr(q.pos)==='DEF'||q.pos==='MCD')?1.6:1); vivoExpulsar(V,p.id,V.rojaPre,'roja'); }
+  } else if(V.rojaPre!=null&&!V.rojaPreHecha&&V.rojaPre<=a){ V.rojaPreHecha=1; }
+  // 2 · amarillas; con una encima juega con cuidado, pero la segunda es roja
+  enC().forEach(id=>{
+    const ya=V.ama[id]!==undefined;
+    const p=(V.pY[id]||0.1)*len/90*(ya?0.7:1)*(V.pres==='alta'?1.2:1)*(V.act==='todo'?1.1:1);
+    if(Math.random()<p){ const min=a+1+~~(Math.random()*len);
+      if(ya) vivoExpulsar(V,id,Math.min(b,Math.max(min,V.ama[id]+1)),'doble'); else V.ama[id]=min; }
+  });
+  // 3 · lesiones: el fundido se rompe más
+  const kInj=(V.inj||0.1)/(11*90);
+  enC().forEach(id=>{
+    if(V.les[id])return;
+    const eMid=V.e[id]-V.dr[id]*vivoDrMult(V)*len/2;
+    const w=1+2*Math.max(0,Math.min(1,(65-eMid)/25));
+    if(Math.random()<kInj*len*w){
+      const W=[38,28,18,10,6]; let r=Math.random()*100, t=0; for(;t<W.length-1;t++){ r-=W[t]; if(r<=0)break; }
+      V.les[id]={min:a+1+~~(Math.random()*len),tipo:t,toc:1};
+    }
+  });
+  // 3b · el que se rompe en el último tramo sale en el acto (no hay otra ventana)
+  if(i===2) Object.keys(V.les).forEach(id=>{
+    const l=V.les[id]; if(!l.toc||!enC().includes(id)||l.min<=a) return;
+    const k=Object.keys(V.on).find(k=>V.on[k]===id), r=vivoMejorPara(V,k);
+    if(r&&V.subs.length<VIVO_SUBS){ vivoAplicarCambio(V,k,r.id,'lesión',l.min); l.toc=0; }
+  });
+  // 4 · los goles (con lo que se decidió y lo que ya pasó)
+  const L=vivoLambdas(V,i);
+  V.xg.push({my:L.my,op:L.op}); V.acts.push({act:V.act,pres:V.pres});
+  const gf=_vvPois(L.my), ga=_vvPois(L.op);
+  for(let g=0;g<gf;g++){
+    const min=_vvMin(V,a,len);
+    const c=vivoEnCanchaMin(V,min).map(_vj).filter(Boolean);
+    const del=c.filter(p=>pgr(p.pos)==='DEL'), med=c.filter(p=>pgr(p.pos)==='MED');
+    const w=p=>{ ensureAttrs(p); return Math.pow(((p.attrs.TIR||60)+(p.attrs.VEL||60)*.5)/90,2.2); };
+    const r2=Math.random();
+    const p=(r2<0.7&&del.length)?_vvPickPeso(del,w):(r2<0.9&&med.length)?_vvPickPeso(med,w):(c.length?c[~~(Math.random()*c.length)]:null);
+    V.gol.push({mio:1,min,id:p?p.id:null});
+  }
+  for(let g=0;g<ga;g++) V.gol.push({mio:0,min:a+1+~~(Math.random()*len)});
+  // 5 · la energía del tramo
+  const mult=vivoDrMult(V);
+  enC().forEach(id=>{ V.e[id]=Math.max(10,V.e[id]-V.dr[id]*mult*len); });
+  if(V.act==='colgarse') V.colgUso=(V.colgUso||0)+len;
+  V.seg=i+1;
+  if(i===0){
+    const g1=V.gol.filter(g=>g.mio&&g.min<=45).length, r1=V.gol.filter(g=>!g.mio&&g.min<=45).length;
+    V.lec=dtLecturaMult(g1,r1,G.dt);
+  }
+}
+function vivoDisponibles(V){
+  return (V.banco||[]).filter(id=>!V.int[id]).map(_vj).filter(p=>p&&!p.injured&&!(p.susp>0));
+}
+function vivoCupoOk(V,k,p){
+  if(!p||typeof pIsForeign!=='function'||!pIsForeign(p)) return true;
+  const n=Object.keys(V.on).filter(kk=>String(kk)!==String(k)&&V.on[kk]).map(kk=>_vj(V.on[kk])).filter(q=>q&&pIsForeign(q)).length;
+  return n<cupoExt();
+}
+function vivoValorEn(V,p,pos){ return (p.rat||70)-1.4*posPenaltyFor(p,pos)-VIVO_E_K*Math.max(0,VIVO_E_UMBRAL-(V.e0[p.id]===undefined?fitOf(p):V.e0[p.id])); }
+function vivoMejorPara(V,k){
+  const pos=V.form[k];
+  const c=vivoDisponibles(V).filter(p=>vivoCupoOk(V,k,p)).sort((x,y)=>vivoValorEn(V,y,pos)-vivoValorEn(V,x,pos));
+  return c[0]||null;
+}
+function vivoAplicarCambio(V,k,id,motivo,minArg){
+  if(V.subs.length>=VIVO_SUBS) return 'Ya hiciste los '+VIVO_SUBS+' cambios';
+  const out=V.on[k]; if(!out) return 'Ese puesto quedó vacío por la expulsión';
+  const p=_vj(id); if(!p||V.int[id]||(V.banco||[]).indexOf(id)<0) return 'No está disponible';
+  if(!vivoCupoOk(V,k,p)) return 'Ya hay '+cupoExt()+' '+labelCupo().toLowerCase()+' en cancha';
+  const min=minArg||VIVO_TRAMOS[Math.min(2,V.seg)][0];
+  if(V.int[out]) V.int[out].h=min;
+  V.int[id]={d:min,h:90}; V.on[k]=id;
+  if(V.e0[id]===undefined){ V.e0[id]=fitOf(p); V.dr[id]=vivoDrenaje(p); }
+  V.e[id]=V.e0[id];
+  V.subs.push({min,out,in:id,k,motivo:motivo||''});
+  return '';
+}
+// La charla del entretiempo: lo que funciona depende de cómo vino el primer
+// tiempo (el marcador y quién llegó más) y del ánimo del plantel.
+function vivoCharlaEfecto(V,key){
+  const g1=V.gol.filter(g=>g.mio&&g.min<=45).length, r1=V.gol.filter(g=>!g.mio&&g.min<=45).length;
+  const sd=g1-r1, dom=(V.xg[0]?V.xg[0].my-V.xg[0].op:0), moral=(G.morale===undefined?70:G.morale);
+  const under=((V.S.oppRat||70)-(V.S.myRatEq||70))>=4;
+  let my=1,op=1,ok=0;
+  if(key==='calma'){ if(sd>0||(sd===0&&dom>=0)){my=1.04;ok=1;} else if(sd<0){my=0.97;ok=-1;} }
+  else if(key==='exigir'){
+    if(sd<0||(sd===0&&dom<0)){ if(moral<45){my=0.95;ok=-1;} else {my=1.07;op=0.98;ok=1;} }
+    else if(sd>0&&dom>=0){my=0.97;ok=-1;}
+  }
+  else if(key==='creer'){ if(sd<=-2||(sd<0&&under)){my=1.06;ok=1;} else if(sd<=0){my=1.01;} }
+  const k=Math.max(0.7,Math.min(1.3,dtAttr('mot',G.dt)/70));
+  return {my:1+(my-1)*k, op:1+(op-1)*k, ok};
+}
+function vivoCharla(key){
+  const V=vivoPend(); if(!V||V.seg!==1||V.charla||!VIVO_CHARLA[key]) return;
+  const ef=vivoCharlaEfecto(V,key);
+  V.charla=key; V.charlaM={my:ef.my,op:ef.op}; V.charlaOk=ef.ok;
+  const d=ef.ok>0?2:ef.ok<0?-2:0;
+  if(d){ vivoEnCancha(V).forEach(id=>{ const p=_vj(id); if(p) p.morale=Math.max(0,Math.min(100,(p.morale===undefined?60:p.morale)+d)); });
+    G.morale=Math.max(5,Math.min(100,(G.morale===undefined?70:G.morale)+d)); }
+  vivoMostrar();
+}
+function vivoAct(k){ const V=vivoPend(); if(!V||!VIVO_ACT[k])return; V.act=k; vivoMostrar(); }
+function vivoPres(k){ const V=vivoPend(); if(!V||!VIVO_PRES[k])return; V.pres=k; vivoMostrar(); }
+function vivoSel(k){ _vivoSel=(_vivoSel===String(k)?null:String(k)); vivoMostrar(); }
+function vivoEntra(k,id){
+  const V=vivoPend(); if(!V)return;
+  const err=vivoAplicarCambio(V,String(k),id,'');
+  if(err){ flash('❌ '+err,'loss'); return; }
+  const p=_vj(id); flash('🔄 Entra '+(p?p.name:''),'draw');
+  _vivoSel=null; vivoMostrar();
+}
+// Arranca el partido desde el banco. Sólo con el DT propio: si dirige otro,
+// los cambios los hace él.
+function vivoArrancar(o){
+  o=o||{};
+  if(!G) return;
+  if(vivoFrena()) return;
+  if(finFrena()||armadoFrena()||dilemaFrena()||prensaFrena()) return;
+  if(!vivoHabilitado()){ flash('🧢 Desde el banco dirige el técnico. Esto es para cuando el DT sos vos','draw'); return; }
+  if(!o.cs&&typeof esDiaDePartido==='function'&&!esDiaDePartido()){ flash('📅 Todavía no es el día del partido','draw'); return; }
+  dilFitTick();
+  const m=G.calendar.find(x=>!x.played);
+  if(!m){ showSeasonSummary(); return; }
+  if(m.friendly){ simMatch(!!o.cs); return; }      // los amistosos van por su camino
+  const V=vivoNuevo(m);
+  if(o.cs) V.cs=1;
+  G.vivo=V; _vivoSel=null;
+  vivoJugarTramo(V,0);
+  try{ saveGame(); }catch(e){}
+  vivoMostrar();
+}
+// "Seguir": juega el tramo que viene. Antes, el que se rompió y sigue en
+// cancha sale (si queda un cambio, lo elige el ayudante). Con `todo`, el
+// ayudante termina el partido sin volver a parar.
+function vivoSeguir(todo){
+  const V=vivoPend(); if(!V) return;
+  if(!vivoPartido(V)){ G.vivo=null; closeMod(); updateUI(); return; }
+  do{
+    Object.keys(V.les).forEach(id=>{
+      const l=V.les[id]; if(!l.toc||!vivoEnCancha(V).includes(id)) return;
+      const k=Object.keys(V.on).find(k=>V.on[k]===id), r=vivoMejorPara(V,k);
+      if(r&&V.subs.length<VIVO_SUBS){ vivoAplicarCambio(V,k,r.id,'lesión'); l.toc=0; }
+    });
+    vivoJugarTramo(V,V.seg);
+  } while(todo&&V.seg<3);
+  _vivoSel=null;
+  if(V.seg>=3){ vivoTerminar(); return; }
+  try{ saveGame(); }catch(e){}
+  vivoMostrar();
+}
+function vivoTerminar(){
+  const V=vivoPend(); if(!V) return;
+  const m=vivoPartido(V);
+  if(!m){ G.vivo=null; closeMod(); updateUI(); return; }
+  const mios=V.gol.filter(g=>g.mio).sort((a,b)=>a.min-b.min).slice(0,6);
+  const suyos=V.gol.filter(g=>!g.mio).sort((a,b)=>a.min-b.min).slice(0,6);
+  const gf=mios.length, ga=suyos.length;
+  const ids=Object.keys(V.int);
+  const en={}; ids.forEach(id=>{ en[id]=V.e[id]; });
+  const rojas=Object.keys(V.exp);
+  const nom=id=>(_vj(id)||{}).name||'';
+  G._S=Object.assign({},V.S);                    // la planilla del resumen sale de acá
+  G._tiempos={gf1:mios.filter(g=>g.min<=45).length, gf2:mios.filter(g=>g.min>45).length,
+    ga1:suyos.filter(g=>g.min<=45).length, ga2:suyos.filter(g=>g.min>45).length,
+    fat:Math.round(vivoDefCansada(V)*100)/100, defFit:Math.round(V.S.defFit===undefined?100:V.S.defFit),
+    rojaMia:V.rojas.length?Math.min.apply(null,V.rojas):null, rojaRival:V.rojaRival,
+    vivo:{subs:V.subs.map(s=>({min:s.min,out:nom(s.out),in:nom(s.in),motivo:s.motivo})),
+      acts:V.acts, charla:V.charla, charlaOk:V.charlaOk}};
+  G._rojaSim=null;
+  G._fmRes={y:Object.keys(V.ama).filter(id=>rojas.indexOf(id)<0), r:rojas};
+  G._fmLes=Object.keys(V.les).map(id=>({id,tipo:V.les[id].tipo}));
+  G._partic={ids, ini:Object.keys(V.ini).map(k=>V.ini[k]), en};
+  const cs=!!V.cs;
+  G.vivo=null; _vivoSel=null;
+  m.via='banco';
+  const R=applyMatchResult(m,gf,ga,mios.map(g=>({id:g.id,name:nom(g.id),min:g.min})));
+  G._lastMatch=m; G._lastScorers=R.scorersList; G._lastStats=R.stats;
+  updateUI();
+  if(cs&&_CS){ closeMod(); csTrasVivo(m); return; }
+  showMatchSummary(m,R.res,gf,ga,R.scorersList,R.stats,R.isLastMatch);
+}
+// Lo que ve el ayudante: describe el partido, no te dice qué hacer.
+function vivoAvisos(V){
+  const out=[], enC=vivoEnCancha(V);
+  Object.keys(V.les).forEach(id=>{ const l=V.les[id]; if(l.toc&&enC.includes(id)) out.push(`🚑 <b>${_vj(id).name}</b> se resintió (${l.min}'). Hay que sacarlo: si no lo cambiás, entra el que elija yo.`); });
+  enC.forEach(id=>{ const p=_vj(id); if(!p)return;
+    if(V.ama[id]!==undefined&&(pgr(p.pos)==='DEF'||p.pos==='MCD')) out.push(`🟨 <b>${p.name}</b> tiene amarilla: una más y nos quedamos con diez.`);
+    if(p.pos!=='ARQ'&&V.e[id]<58) out.push(`🥵 <b>${p.name}</b> está fundido (${Math.round(V.e[id])}%): rinde menos y se puede romper.`); });
+  const xm=V.xg.reduce((a,x)=>a+x.my,0), xo=V.xg.reduce((a,x)=>a+x.op,0);
+  if(xo-xm>0.35) out.push('📉 El rival nos está llegando más que nosotros.');
+  else if(xm-xo>0.35) out.push('📈 Lo estamos dominando: el gol puede llegar.');
+  if(vivoEAvg(V)<68) out.push('😮‍💨 El equipo está cansado: apretar arriba ahora puede salir caro.');
+  return out.slice(0,6);
+}
+function vivoMostrar(){
+  const V=vivoPend(); if(!V) return;
+  const m=vivoPartido(V); if(!m){ G.vivo=null; return; }
+  const tn=G.teamName, local=m.home===tn, rival=local?m.away:m.home;
+  const gf=V.gol.filter(g=>g.mio).length, ga=V.gol.filter(g=>!g.mio).length;
+  const hs=local?gf:ga, as=local?ga:gf;
+  const col=gf>ga?'var(--green)':gf<ga?'var(--red)':'var(--gold)';
+  const ht=V.seg===1;
+  const cambios=VIVO_SUBS-V.subs.length;
+  const ap=n=>String(n||'').split(' ').slice(-1)[0];
+  // lo que pasó, en orden
+  const ev=[];
+  V.gol.forEach(g=>ev.push({min:g.min,t:g.mio?`⚽ <b style="color:var(--green)">${g.id?_vj(g.id).name:_esc(tn)}</b>`:`<span style="color:var(--red)">⚽ Gol de ${_esc(rival)}</span>`}));
+  Object.keys(V.ama).forEach(id=>ev.push({min:V.ama[id],t:`🟨 ${_vj(id).name}`}));
+  Object.keys(V.exp).forEach(id=>ev.push({min:V.exp[id].min,t:`🟥 <b>${_vj(id).name}</b>${V.exp[id].tipo==='doble'?' (doble amarilla)':''}`}));
+  if(V.rojaRival!=null&&V.rojaRival<=VIVO_TRAMOS[V.seg-1][1]) ev.push({min:V.rojaRival,t:`🟥 Expulsado en ${_esc(rival)}`});
+  Object.keys(V.les).forEach(id=>ev.push({min:V.les[id].min,t:`🚑 ${_vj(id).name} se resintió`}));
+  V.subs.forEach(s=>ev.push({min:s.min,t:`🔄 Entra <b>${_vj(s.in).name}</b> por ${_vj(s.out).name}${s.motivo?' ('+s.motivo+')':''}`}));
+  ev.sort((a,b)=>a.min-b.min);
+  const xm=V.xg.reduce((a,x)=>a+x.my,0), xo=V.xg.reduce((a,x)=>a+x.op,0);
+  const pxm=Math.round(xm/Math.max(0.01,xm+xo)*100);
+  // en cancha, en el orden del dibujo
+  const filas=Object.keys(V.ini).sort((a,b)=>a-b).map(k=>{
+    const id=V.on[k], pos=V.form[k]||'';
+    if(!id){ const ex=Object.keys(V.exp).filter(x=>String(V.exp[x].k)===String(k)).pop()||null;
+      return `<div class="vv-j fuera"><span class="vv-pos">${pos}</span><span class="vv-n">🟥 Expulsado${ex&&_vj(ex)?' · '+_vj(ex).name:''}</span></div>`; }
+    const p=_vj(id), e=Math.round(V.e[id]);
+    const fuera=posPenaltyFor(p,pos)>2;
+    const sel=_vivoSel===String(k);
+    const banco=sel?`<div class="vv-banco">${vivoDisponibles(V).sort((x,y)=>vivoValorEn(V,y,pos)-vivoValorEn(V,x,pos)).map(q=>{
+        const pf=posPenaltyFor(q,pos)>2, ok=vivoCupoOk(V,k,q);
+        return `<div class="vv-j"><span class="vv-pos${pf?' mal':''}">${q.pos}</span><span class="vv-n">${q.name} <small>· ${q.rat} · ${fitOf(q)}%${ok?'':' · sin cupo'}</small></span>
+          <button class="btn ${ok?'bg':'bo'} bs" ${ok?'':'disabled'} onclick="vivoEntra('${k}','${q.id}')">Entra</button></div>`; }).join('')||'<div class="vv-d">No queda nadie en el banco.</div>'}<div class="vv-d">El puesto en rojo: ése no es el suyo y rinde menos ahí.</div></div>`:'';
+    return `<div class="vv-j${sel?' sel':''}"><span class="vv-pos${fuera?' mal':''}" title="${fuera?'Juega fuera de su puesto ('+p.pos+')':''}">${pos}</span>
+      <span class="vv-n">${p.name} <small>· ${p.rat}</small>${V.ama[id]!==undefined?' 🟨':''}${V.les[id]&&V.les[id].toc?' 🚑':''}${V.int[id]&&V.int[id].d>0?' 🔄':''}</span>
+      <span class="vv-e"><i><b style="width:${Math.max(4,Math.min(100,e))}%;background:${fitColor(e)}"></b></i><span>${e}%</span></span>
+      ${cambios>0?`<button class="btn bo bs" onclick="vivoSel('${k}')">${sel?'Cerrar':'Cambiar'}</button>`:''}</div>${banco}`;
+  }).join('');
+  const opBtn=(tabla,orden,actual,fn)=>orden.map(k=>`<button class="vv-op${actual===k?' on':''}" onclick="${fn}('${k}')"><span>${tabla[k].i}</span>${tabla[k].n}</button>`).join('');
+  const C=V.charla?VIVO_CHARLA[V.charla]:null;
+  const charlaRes=V.charla?(V.charlaOk>0?'✅ El vestuario respondió: salen con otra cara.':V.charlaOk<0?'❌ No les cayó bien.':'Sin mucho efecto.'):'';
+  const avisos=vivoAvisos(V);
+  showMod(`
+    <div class="mtitle">⏱️ ${ht?'Entretiempo':'Minuto 70'}</div>
+    <div class="vv-marc">
+      <b style="${local?'color:var(--gold)':''}">${_esc(m.home)}</b>
+      <span class="vv-res" style="color:${col}">${hs} – ${as}</span>
+      <b style="${!local?'color:var(--gold)':''}">${_esc(m.away)}</b>
+    </div>
+    <div style="text-align:center;font-size:11px;color:var(--t3);margin:-6px 0 8px">${_esc(m.comp)} · te ${cambios===1?'queda 1 cambio':'quedan '+cambios+' cambios'}</div>
+    <div class="mpanel" style="margin-bottom:8px">
+      <div class="mpanel-t">📋 Lo que pasó</div>
+      ${ev.length?ev.map(x=>`<div class="vv-ev"><span style="font-family:var(--f-data);color:var(--t3)">${x.min}'</span> ${x.t}</div>`).join(''):'<div class="vv-ev">Nada para anotar: partido trabado.</div>'}
+      <div class="vv-xg"><b style="width:${pxm}%;background:var(--green)"></b><b style="width:${100-pxm}%;background:var(--red)"></b></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--t2)"><span>Peligro nuestro ${xm.toFixed(1).replace('.',',')}</span><span>del rival ${xo.toFixed(1).replace('.',',')}</span></div>
+      ${avisos.length?`<div class="vv-av">${avisos.join('<br>')}</div>`:''}
+    </div>
+    <div class="mpanel" style="margin-bottom:8px">
+      <div class="mpanel-t">🧭 Actitud</div>
+      <div class="vv-ops">${opBtn(VIVO_ACT,VIVO_ACT_ORDEN,V.act,'vivoAct')}</div>
+      <div class="vv-d">${(VIVO_ACT[V.act]||VIVO_ACT.Equilibrado).d}${V.act==='colgarse'&&(V.colgUso||0)>0?` Ya van ${V.colgUso}' colgados.`:''}</div>
+      <div class="mpanel-t" style="margin-top:10px">🏃 Presión</div>
+      <div class="vv-ops t3">${opBtn(VIVO_PRES,['baja','normal','alta'],V.pres,'vivoPres')}</div>
+      <div class="vv-d">${VIVO_PRES[V.pres].d}</div>
+    </div>
+    ${ht?`<div class="mpanel" style="margin-bottom:8px">
+      <div class="mpanel-t">🗣️ Charla del entretiempo</div>
+      ${C?`<div class="vv-d" style="margin-top:0"><b>${C.i} ${C.n}</b> — ${C.l}<br>${charlaRes}</div>`
+        :`<div class="vv-ops t4">${Object.keys(VIVO_CHARLA).map(k=>`<button class="vv-op" onclick="vivoCharla('${k}')"><span>${VIVO_CHARLA[k].i}</span>${VIVO_CHARLA[k].n}</button>`).join('')}</div>
+          <div class="vv-d">Lo que sirve depende de cómo vino el primer tiempo y del ánimo del plantel.</div>`}
+    </div>`:''}
+    <div class="mpanel" style="margin-bottom:8px">
+      <div class="mpanel-t">🧢 En cancha <span style="font-weight:400;color:var(--t3)">· tocá Cambiar para ver el banco</span></div>
+      ${filas}
+    </div>
+    <div class="vv-pie">
+      <button class="btn bg" style="width:100%" onclick="vivoSeguir()">▶ ${ht?'Salir al segundo tiempo':'Jugar los últimos 20 minutos'}</button>
+      <button class="btn bo bs" style="width:100%;margin-top:6px" onclick="vivoSeguir(true)">⏩ Que lo termine el ayudante (sin más paradas)</button>
+    </div>
+  `);
+}
+function rVivoBtn(){
+  const b=document.getElementById('btnVivo'); if(b) b.style.display=vivoHabilitado()?'':'none';
+}
+// La simulación continua partido a partido (Fase 80) también puede frenar en
+// el banco. Es del navegador, como el modo de la seguidilla.
+let _vivoCs=(()=>{try{return localStorage.getItem('dt_vivo_cs')==='1';}catch(e){return false;}})();
+function vivoCsToggle(){
+  _vivoCs=!_vivoCs; try{localStorage.setItem('dt_vivo_cs',_vivoCs?'1':'0');}catch(e){}
+  const b=document.getElementById('csVivo'); if(b){ b.className='btn '+(_vivoCs?'bg':'bo')+' bs'; b.innerHTML=vivoCsTxt(); }
+}
+function vivoCsTxt(){ return `🧢 Dirigir cada partido desde el banco: <b>${_vivoCs?'sí':'no'}</b><div style="font-size:9px;font-weight:400">frena en el entretiempo y en el 70' para que hagas los cambios</div>`; }
 
 // Informe de scouting del rival: fortalezas, debilidades y planteo sugerido
 // ═══ ¿EL PLANTEO LE QUEDA A ESTE PLANTEL? ═══
@@ -20870,6 +21434,7 @@ function showPreMatch(m){
       <button class="btn bg" style="flex:1" onclick="closeMod();simMatch(false)">📺 Jugar con relato</button>
       <button class="btn bo" style="flex:1" onclick="closeMod();simMatch(true)">⚡ Resultado directo</button>
     </div>
+    ${vivoHabilitado()?`<button class="btn bg" style="width:100%;margin-top:6px" onclick="closeMod();askTeamTalk(vivoArrancar)">🧢 Dirigir desde el banco <span style="font-weight:400;font-size:11px">— cambios, actitud y charla en el entretiempo y el 70'</span></button>`:''}
     <button class="btn bo" style="width:100%;margin-top:6px" onclick="ojPlanilla()">🎮 Jugarlo en otro juego y cargar el resultado</button>`}
   `);
 }
@@ -21228,6 +21793,13 @@ function cronicaPartido(m,res,gf,ga,scorers,stats){
     `El arco se abrió tarde, a los <b>${sc[0].min}'</b>, y lo destrabó ${ap(sc[0].name)}.`],0));
   else if(gf===0) f.push(`No hubo manera de convertir${(stats&&stats.onTarget>=5)?` — ${stats.onTarget} remates al arco y ninguno adentro`:''}.`);
   // 2 · cómo se repartió
+  // Fase 119: el cambio que salió bien (o la charla) se cuenta primero
+  if(T&&T.vivo){
+    const ent=(T.vivo.subs||[]).find(s=>sc.some(g=>g.name===s.in&&g.min>s.min));
+    if(ent){ const g=sc.find(x=>x.name===ent.in&&x.min>ent.min);
+      f.push(`El cambio salió redondo: <b>${ap(ent.in)}</b> entró a los <b>${ent.min}'</b> y la metió a los <b>${g.min}'</b>.`); }
+    else if(T.vivo.charlaOk>0&&T.gf2>T.gf1) f.push(`La charla del entretiempo surtió efecto: el equipo salió con otra cara.`);
+  }
   if(T){
     if(T.gf2>T.gf1&&T.gf2>0) f.push(`El equipo se soltó después del entretiempo: <b>${T.gf2}</b> de los ${gf} goles llegaron en el complemento.`);
     else if(T.ga2>T.ga1&&T.ga2>=2) f.push(`El segundo tiempo fue otro partido: el rival hizo <b>${T.ga2}</b> en esos 45 minutos.`);
@@ -21345,6 +21917,15 @@ function showMatchSummary(m, res, gf, ga, scorers, stats, isLastMatch){
         : (T.fat>0.05
           ? `<div style="font-size:10px;color:var(--gold);margin-top:5px">😮‍💨 La defensa llegó al ${T.defFit}% — se notó algo en el final.</div>`
           : `<div style="font-size:10px;color:var(--green);margin-top:5px">💪 La defensa aguantó los 90 minutos (${T.defFit}% de energía).</div>`);
+      // Fase 119: lo que decidiste desde el banco
+      const _vv=T.vivo?(()=>{
+        const A=(T.vivo.acts||[]).map((x,i)=>{ const a=VIVO_ACT[x.act]||VIVO_ACT.Equilibrado, pr=VIVO_PRES[x.pres]||VIVO_PRES.normal;
+          return `<span style="white-space:nowrap">${['0-45','45-70','70-90'][i]||''}: ${a.i} ${a.n}${x.pres!=='normal'?' · '+pr.i+' '+pr.n:''}</span>`; }).join(' · ');
+        const sb=(T.vivo.subs||[]).map(s=>`<div style="font-size:10.5px;color:var(--t2)">🔄 ${s.min}' entra <b>${s.in}</b> por ${s.out}${s.motivo?' ('+s.motivo+')':''}</div>`).join('');
+        const ch=T.vivo.charla&&VIVO_CHARLA[T.vivo.charla]?`<div style="font-size:10.5px;color:${T.vivo.charlaOk>0?'var(--green)':T.vivo.charlaOk<0?'var(--red)':'var(--t2)'}">🗣️ Charla: ${VIVO_CHARLA[T.vivo.charla].n}${T.vivo.charlaOk>0?' — respondieron':T.vivo.charlaOk<0?' — no cayó bien':''}</div>`:'';
+        return `<div style="margin-top:7px;padding-top:6px;border-top:1px solid var(--bdr)"><div style="font-size:10px;color:var(--gold);font-weight:700;margin-bottom:3px">🧢 Desde el banco</div>
+          <div style="font-size:10.5px;color:var(--t2);line-height:1.5">${A}</div>${ch}${sb||'<div style="font-size:10.5px;color:var(--t3)">Sin cambios.</div>'}</div>`;
+      })():'';
       return `<div class="ctitle">⏱️ Por tiempo</div>
         <div class="card" style="padding:8px 10px;margin-bottom:10px">
           <div style="display:flex;gap:8px;text-align:center">
@@ -21352,7 +21933,7 @@ function showMatchSummary(m, res, gf, ga, scorers, stats, isLastMatch){
               <div style="font-family:'Chakra Petch',sans-serif;font-size:19px;font-weight:700;color:${T.gf1>T.ga1?'var(--green)':T.gf1<T.ga1?'var(--red)':'var(--gold)'}">${t1}</div></div>
             <div style="flex:1"><div style="font-size:9px;color:var(--t3);text-transform:uppercase;letter-spacing:.1em">2do tiempo</div>
               <div style="font-family:'Chakra Petch',sans-serif;font-size:19px;font-weight:700;color:${T.gf2>T.ga2?'var(--green)':T.gf2<T.ga2?'var(--red)':'var(--gold)'}">${t2}</div></div>
-          </div>${aviso}${_roja}
+          </div>${aviso}${_roja}${_vv}
         </div>`;
     })()}
     <div class="ctitle">📊 Estadísticas del partido</div>
@@ -22577,6 +23158,7 @@ function playMatch(){
   if(armadoFrena())return;                     // Fase 90: todavía se está armando el plantel
   if(dilemaFrena())return;                     // hay una decisión sin tomar
   if(prensaFrena())return;                     // te esperan en la sala de prensa
+  if(vivoFrena())return;                       // Fase 119: hay un partido en curso, dirigido desde el banco
   dilFitTick();                                // el viaje en micro se cobra acá
   // Sólo se juega el día del partido: si llegaste acá por otro camino, avisá.
   if(typeof esDiaDePartido==='function' && !esDiaDePartido()){
@@ -22841,7 +23423,7 @@ function ojCopiarViejo(txt,hecho){
   t.remove(); if(ok) hecho(); else flash('No se pudo copiar: tocá la dirección y copiala a mano','draw');
 }
 function _ojPuede(){
-  if(finFrena()||armadoFrena()||dilemaFrena()||prensaFrena()) return null;
+  if(finFrena()||armadoFrena()||dilemaFrena()||prensaFrena()||vivoFrena()) return null;
   const m=ojPartido(); if(!m){ showSeasonSummary(); return null; }
   if(typeof esDiaDePartido==='function'&&(!esDiaDePartido()||m.week>G.week)){ flash('📅 Todavía no es el día del partido — hacé correr los días','draw'); return null; }
   return m;
@@ -27463,6 +28045,7 @@ function startFullMatch(watch){
   if(armadoFrena())return;                     // Fase 90: todavía se está armando el plantel
   if(dilemaFrena())return;                     // hay una decisión sin tomar
   if(prensaFrena())return;                     // te esperan en la sala de prensa
+  if(vivoFrena())return;                       // Fase 119: hay un partido en curso, dirigido desde el banco
   dilFitTick();                                // el viaje en micro se cobra acá
   // Sólo se juega el día del partido: si llegaste acá por otro camino, avisá.
   if(typeof esDiaDePartido==='function' && !esDiaDePartido()){
@@ -33473,6 +34056,9 @@ function closeMod(e){
   // mientras sea lo que estás mirando.
   const conf=(typeof prensaPend==='function')?prensaPend():null;
   if(conf && typeof prensaEnPantalla==='function' && prensaEnPantalla()) return;
+  // Fase 119: el partido dirigido desde el banco tampoco: la salida es seguir jugándolo
+  const _vv=(typeof vivoPend==='function')?vivoPend():null;
+  if(_vv && typeof vivoEnPantalla==='function' && vivoEnPantalla()) return;
   if(!e||e.target===document.getElementById('modOv'))
     document.getElementById('modOv').style.display='none';
   // Cerraste otra cosa (el resumen del partido, por ejemplo) y quedaba una
@@ -33483,6 +34069,7 @@ function closeMod(e){
   // gana dentro del cierre de temporada y el resumen abre su modal un instante
   // después: sin esto la conferencia quedaba pisada y el juego, frenado.
   else if(conf && !prensaEnPantalla()) prensaModal();
+  else if(_vv && !vivoEnPantalla()) { try{ vivoMostrar(); }catch(e){} }
 }
 function flash(msg, type='win'){
   const el = document.createElement('div');
@@ -35002,6 +35589,7 @@ function continuarQue(){
   try{ if(juegoTerminado&&juegoTerminado()) return {t:'fin del ciclo',a:'fin'}; }catch(e){}
   try{ if(dilemaBloqueante&&dilemaBloqueante()) return {t:'hay una decisión',a:'dilema'}; }catch(e){}
   try{ if(prensaPend&&prensaPend()) return {t:'te espera la prensa',a:'prensa'}; }catch(e){}
+  try{ if(vivoPend&&vivoPend()) return {t:'el partido sigue',a:'vivo'}; }catch(e){}
   try{ if(armadoActivo&&armadoActivo()) return {t:'día '+((G.armado&&G.armado.dia)||0)+' del armado',a:'armado'}; }catch(e){}
   const m=(G.calendar||[]).find(x=>!x.played);
   if(!m) return {t:'cerrar la temporada',a:'temporada'};
@@ -35014,6 +35602,7 @@ function continuar(){
   if(q.a==='fin'){ try{ finFrena(); }catch(e){} return; }
   if(q.a==='dilema'){ dilemaFrena(); return; }
   if(q.a==='prensa'){ prensaFrena(); return; }
+  if(q.a==='vivo'){ vivoMostrar(); return; }
   if(q.a==='armado'){ advanceDay(); return; }
   if(q.a==='temporada'){ try{ showSeasonSummary(); }catch(e){} return; }
   if(q.a==='dia'){ advanceDay(); return; }
@@ -35042,6 +35631,7 @@ function advanceDay(silencioso){
   try{ clasicoPrevia(); }catch(e){}            // Fase 78: si esta semana hay clásico, primero la previa
   if(dilemaFrena())return;                     // hay una decisión sin tomar
   if(prensaFrena())return;                     // te esperan en la sala de prensa
+  if(vivoFrena())return;                       // Fase 119: hay un partido en curso, dirigido desde el banco
   if(curDay()>=7){
     // Si la semana no tiene partido (un save viejo que saltó la pretemporada
     // sin amistosos), el mensaje de antes mentía: no había nada que jugar.

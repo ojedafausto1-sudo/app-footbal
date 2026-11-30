@@ -27,7 +27,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119` |
 
 ## Formato de `players-db.js`
 
@@ -10525,6 +10525,113 @@ segundo plano no llegaba en el segundo de espera. El Mundial no se tocó (y ese
 test ni crea una partida); la espera antes de recargar pasó a **2 segundos** y
 dio 3 de 3 corriendo de a tres. `fase80` y `fase109` dieron rojo sólo con la
 máquina cargada y verde solos.
+
+## Fase 119: dirigir desde el banco
+
+El presidente: *"metele más cosas, tipo suplentes, tácticas, para que uno
+pueda demostrar sus habilidades"*. Hasta acá, con el DT propio, el partido
+simulado no tenía NI UN cambio: el once jugaba los 90 minutos y la táctica se
+elegía antes. Ahora, con el DT tuyo (modo DT, Presidente y DT o "ponerme de
+DT"), **🧢 Dirigir desde el banco** (portada, previa y la seguidilla partido a
+partido) juega el partido en tres tramos —**0-45, 45-70 y 70-90**— y frena en
+el entretiempo y en el 70':
+
+| perilla | qué hace |
+|---|---|
+| 🔄 cambios (5) | del banco de convocados (`buildBenchPool`, el mismo del 11v11), con cupo de extranjeros |
+| 🧭 actitud | colgarse ×0,58/×0,66 · cerrar = `MENT_XG.Defensivo` · como venimos · ir a buscarlo = `MENT_XG.Ofensivo` · todo al ataque ×1,32/×1,45 (tus goles / los del rival) |
+| 🏃 presión | administrar (gasta 0,65) · normal · alta (gasta 1,5; con energía media 85+ da ×1,04/×0,95, con 65 o menos ×0,98/×1,06) |
+| 🗣️ charla (sólo entretiempo) | tranquilizar, pegar un grito, hay que creer o nada: sirve según el marcador, quién llegó más y el ánimo |
+
+### ⚠️ Sin tocar nada da EXACTAMENTE lo de `simMatch`
+
+Los tres tramos se reparten los goles esperados 45 / 55·25/45 / 55·20/45, con
+la misma lectura del DT (`dtLecturaMult`) después del primer tiempo, la misma
+defensa fundida en el segundo y la misma roja directa con minuto (`simRojas`).
+La suma de Poisson independientes es Poisson, así que el reparto del marcador
+es idéntico; el test lo verifica tramo por tramo con tolerancia 1e-9. Lo que
+decidís se mide **contra esa base** (`vivoDelta`): el que entra contra el que
+habría seguido, con la energía de cada uno y el castigo por puesto de
+`matchStrengths` (`posMod`). Así la calibración de la Fase 82 no se mueve para
+el que no toca nada.
+
+Lo único nuevo aunque no decidas nada: **la segunda amarilla** (el amonestado
+tiene ×0,7 de chance de otra, y la segunda es roja) y que **la lesión del
+partido le pasa a uno que está en la cancha** (la misma chance total,
+`injProbPartido`, repartida minuto a minuto y ×3 para el fundido). El que se
+resintió juega tocado (−9) hasta la ventana y ahí sale: si no lo cambiás vos,
+lo cambia el ayudante. En el último tramo sale en el acto.
+
+### Medido (Monte Carlo del motor, sin aplicar resultados)
+
+| club | simMatch | sin tocar nada | dirigiendo bien | dirigiendo mal |
+|---|---|---|---|---|
+| Boca (2.000) | 2,35 | 2,32 | **2,47** | 2,26 |
+| Lanús (3.000) | 1,59 | 1,62 | **1,75** | 1,58 |
+| San Martín SJ (3.000) | 0,67 | 0,64 | **0,72** | 0,63 |
+
+(puntos por partido; "bien" es un bot que cierra ganando, va con todo
+perdiendo, da la charla que corresponde, aprieta con piernas y cambia
+fundidos y amonestados de atrás). **Dirigir bien suma +0,06 a +0,16 por
+partido, 3-4,5 puntos en un torneo de 30 fechas.** Por perilla (Lanús, 4.000
+cada una, contra la base de la misma corrida): **actitud +0,06**, actitud +
+charla +0,08, todo +0,11. **La presión y los cambios solos casi no mueven los
+puntos del partido** (±0,02, ruido): lo que mueven es la energía con la que
+terminan (el que apretó termina ~4 puntos más cansado y llega peor al
+próximo), las lesiones (el fundido se rompe ×3) y las rojas. Un jugador es
+1/11 del equipo; un cambio no gana un partido solo, y no se lo infló.
+
+⚠️ **Las varas de cada corrida cambian mucho** (Lanús dio 1,39 a 1,71 de base
+en corridas distintas, por el sorteo del plantel y de los rivales al arrancar
+la partida): compará siempre contra la base de LA MISMA corrida.
+
+⚠️ **Colgarse se gasta**: a los 25 minutos colgado, el rival pasa de ×0,66 a
+×0,80. Calculado con Poisson: ganando 1-0 en el entretiempo, colgarse 25' y
+cerrar los últimos 20 rinde más (+0,09) que colgarse los 45. Ninguna actitud
+conviene siempre: ganando cerrarse es lo mejor e ir con todo lo peor, y
+perdiendo al revés (el test lo afirma con la cuenta exacta).
+
+### Cómo está armado
+
+- **`G.vivo`** es el partido en curso, en datos planos (`ini`/`on` por puesto,
+  `int` = minutos de cada uno, `e`/`e0`/`dr` energía, `ama`/`exp`/`les`,
+  `gol`, `subs`, la `S` de `matchStrengths` sin `xi`). Se guarda en cada
+  ventana: **recargar no vuelve a sortear el tramo jugado** y la ventana se
+  abre sola (`loadGame`). El `G.slots` NO se toca: después del partido el
+  once es el que armaste.
+- **Las cinco puertas del tiempo, la planilla del otro juego, `continuar()` y
+  `closeMod` lo respetan** (`vivoFrena`, `vivoEnPantalla` derivado del DOM,
+  como el dilema y la prensa).
+- Al terminar (`vivoTerminar`) entra por el embudo de siempre,
+  `applyMatchResult`, con: `providedScorers` (goleadores elegidos entre los que
+  estaban en cancha en ese minuto), `G._fmRes` (las tarjetas que pasaron),
+  `G._fmLes` (la lesión con su tipo: `_FL` ahora acepta `l.tipo`) y el nuevo
+  **`G._partic`** = los que jugaron + su energía final. Con eso
+  `applyMatchResult` suma partido y nota al que entró, `applyFatigue(xi,en)`
+  deja a cada uno con su energía, y la química sigue mirando el once que salió.
+- `m.via='banco'` marca el partido. `G._tiempos.vivo` lleva actitudes por
+  tramo, charla y cambios: el resumen los muestra ("🧢 Desde el banco") y la
+  crónica cuenta el cambio que la metió.
+- **`injProbPartido(n)`** es la chance de lesión del partido, sacada de
+  `applyMatchResult` (la usan los dos caminos).
+- La opción de la seguidilla (`dt_vivo_cs`) y el puesto que estás cambiando
+  (`_vivoSel`) son del navegador / la pantalla, no de `G`.
+- La ventana: marcador, lo que pasó, "peligro" (goles esperados de cada lado
+  hasta acá), los avisos del ayudante (que describen, no te dicen qué hacer),
+  actitud, presión, charla, los 11 con su energía (el puesto en rojo si juega
+  fuera del suyo) y el botón fijo al pie. Filas sin `backdrop-filter`.
+- **"⏩ Que lo termine el ayudante"** juega el resto sin parar: no decide nada
+  (sólo saca al lesionado), así que da la base.
+
+### Lo que NO se hizo
+
+- **El rival no reacciona** (no se tira al ataque perdiendo ni hace cambios):
+  movería la base de la Fase 82 y no se podría comparar.
+- **Sin cambios en la simulación de siempre** (⚡ Simular y la seguidilla de
+  una): ahí el once sigue jugando los 90, como antes.
+- **Las jugadas clave y el 11v11 no cambian**: el 11v11 ya tenía sus 5 cambios.
+
+`tests/fase119.js`, **39 checks**.
 
 ## Deploy
 
