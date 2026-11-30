@@ -10519,6 +10519,13 @@ antes. Y el que perdió el puesto con el que la rompió no es deriva: es la regl
 
 `tests/fase118.js`, **39 checks**.
 
+🔶 En la regresión de esta fase (tres tests a la vez) `fase114` perdió el
+Mundial al recargar 2 veces de 8: el `localStorage` que Chromium guarda en
+segundo plano no llegaba en el segundo de espera. El Mundial no se tocó (y ese
+test ni crea una partida); la espera antes de recargar pasó a **2 segundos** y
+dio 3 de 3 corriendo de a tres. `fase80` y `fase109` dieron rojo sólo con la
+máquina cargada y verde solos.
+
 ## Deploy
 
 Rama `claude/stoic-euler-7hUcb` → commit → push → ff-merge a `main` → push.

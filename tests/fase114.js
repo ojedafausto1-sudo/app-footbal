@@ -126,9 +126,10 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('tu selección queda elegida y se ve su cancha', await pg.evaluate(() => MD.eq[MD.mi].na === 'ARG' && !!document.querySelector('#mdOv .dr-cancha')));
   await pg.click('#mdOv .dr-btn >> text=Jugar la fecha 1');
   const antes = await pg.evaluate(() => JSON.stringify(MD.part));
-  // ⚠️ un segundo antes de recargar: Chromium guarda el localStorage en segundo plano y
-  // una recarga en el mismo instante pierde la última escritura (medido: 1 de cada 2)
-  await pg.waitForTimeout(1000);
+  // ⚠️ dos segundos antes de recargar: Chromium guarda el localStorage en segundo plano y
+  // una recarga en el mismo instante pierde la última escritura (medido: 1 de cada 2).
+  // Con un segundo, en la regresión de la Fase 118 (tres tests a la vez) se perdió 2 de 8.
+  await pg.waitForTimeout(2000);
   const g0 = await pg.evaluate(() => (localStorage.getItem('dt_mundial') || '').length);
   await pg.reload({ waitUntil: 'load' }); await pg.waitForTimeout(300);
   const g1 = await pg.evaluate(() => (localStorage.getItem('dt_mundial') || '').length);
