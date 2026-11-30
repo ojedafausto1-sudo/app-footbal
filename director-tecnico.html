@@ -1725,6 +1725,7 @@ function setVista(v){ try{ localStorage.setItem('dt_vista',v); }catch(e){} celVi
         <div class="ctitle">🟩 El once — tocá un puesto para cambiarlo</div>
         <div id="pitchSlots" class="pitch" style="margin-top:6px;height:430px"></div>
         <div id="roleBox"></div>
+        <div id="suplBox"></div>
       </div>
       <div class="card" style="margin-bottom:9px">
         <div class="ctitle">🎽 Suplentes</div>
@@ -8146,6 +8147,8 @@ function sacarDelPlantel(p,tipo,det){
   if(k!==undefined){
     rel=taparHueco(k);
     if(rel)lg('🔁',`${rel.name} entra al once por ${p.name}`);
+    // Fase 118: si el que se fue tapaba a un titular, ahora lo tapa el nuevo
+    if(rel){ try{ suplencias().forEach(e=>{ if(e.sup===p.id){ e.sup=rel.id; e.notas=[]; } }); }catch(e){} }
   }
   return rel;
 }
@@ -8204,9 +8207,9 @@ function refillKeeping(){
   if(!G) return;
   const sl = getForm();
   // El lesionado y el suspendido no se reubican: no pueden jugar.
-  const prev = Object.values(G.slots||{})
-    .map(id => G.squad.find(p=>p.id===id))
-    .filter(p => p && !p.injured && !(p.susp>0) && !p.colgado);
+  const antes = Object.values(G.slots||{}).map(id => G.squad.find(p=>p.id===id)).filter(Boolean);
+  const prev = antes.filter(p => suplDisponible(p));
+  const fueraAntes = antes.filter(p => !suplDisponible(p));
   if(!prev.length){ autoFill(); return; }
 
   // Cuánto le cuesta a un jugador cubrir un puesto: primero lo natural, después
@@ -8228,7 +8231,7 @@ function refillKeeping(){
 
   const libres = () => {
     const used=new Set(Object.values(G.slots).filter(Boolean));
-    return G.squad.filter(p=>!used.has(p.id)&&!p.injured&&!(p.susp>0));
+    return G.squad.filter(p=>!used.has(p.id)&&suplDisponible(p));
   };
   // Huecos: el esquema nuevo pide gente que no estaba en el once (pasar a 5-3-2
   // necesita un defensor más). Los cubre el mejor disponible del plantel.
@@ -8238,6 +8241,28 @@ function refillKeeping(){
       .sort((a,b)=>costo(a,s.pos)-costo(b,s.pos))[0];
     G.slots[i] = c ? c.id : null;
   });
+  // Fase 118: el que entró por un lesionado o un suspendido es un cambio
+  // provisorio: se lo empareja con el titular de su misma línea.
+  if(fueraAntes.length){
+    const prevIds=new Set(prev.map(p=>p.id)), usados=new Set();
+    const nuevos=Object.values(G.slots).filter(id=>id&&!prevIds.has(id)).map(id=>G.squad.find(p=>p.id===id)).filter(Boolean);
+    // Reacomodar mueve gente de línea (medido: un MCD pasó a central y el
+    // hueco quedó en un extremo), así que si no hay uno de la misma línea se
+    // empareja con el que haya entrado, y al volver se reacomoda de nuevo.
+    const mot=t=>t.injured?'lesionado':(t.susp>0)?'suspendido':(t.selUp>0)?'en la selección':'apartado';
+    const sinPar=[];
+    fueraAntes.forEach(t=>{
+      const n=nuevos.find(q=>!usados.has(q.id)&&pgr(q.pos)===pgr(t.pos));
+      if(!n){ sinPar.push(t); return; }
+      usados.add(n.id); suplAnotar(t,n,mot(t));
+    });
+    sinPar.forEach(t=>{
+      const n=nuevos.find(q=>!usados.has(q.id)&&(q.pos==='ARQ')===(t.pos==='ARQ'));
+      if(!n) return;
+      usados.add(n.id); suplAnotar(t,n,mot(t));
+      const e=suplencias().find(x=>x.tit===t.id); if(e) e.re=1;   // vuelve reacomodando
+    });
+  }
   // A propósito NO se cambia a nadie por un especialista del banco. Si el
   // esquema nuevo achica el ataque, alguno va a terminar jugando fuera de su
   // puesto (la ficha lo marca), pero los once los elegiste vos: si preferís al
@@ -8263,32 +8288,215 @@ function dtPicksXI(){
 function cubrirIndisponibles(){
   if(!G||!G.slots) return [];
   const sl=(typeof getForm==='function')?getForm():[];
+  // Fase 118: primero vuelve el titular que ya puede jugar, después se tapan
+  // las bajas. En ese orden: si no, el que vuelve podía terminar tapando el
+  // hueco de OTRO y su lugar quedaba para el reemplazo.
+  const vueltas=suplRevisar();
   const cambios=[];
   for(let k=0;k<Math.min(11,sl.length);k++){
     const id=G.slots[k];
     const p=id?(G.squad||[]).find(q=>q.id===id):null;
-    const fuera=!p||p.injured||(p.susp>0)||p.colgado;
+    const fuera=!p||!suplDisponible(p);
     if(!fuera) continue;
-    const motivo=!p?'hueco':p.injured?'lesionado':(p.susp>0)?'suspendido':'apartado';
+    const motivo=!p?'hueco':p.injured?'lesionado':(p.susp>0)?'suspendido':(p.selUp>0)?'en la selección':'apartado';
     G.slots[k]=null;
     const r=taparHueco(k);
+    if(r){
+      if(p) suplAnotar(p,r,motivo,k);
+      else suplPendienteCubierto(k,r);     // el hueco de la fecha FIFA: ya sabemos quién juega
+    }
     cambios.push({sale:p?p.name:null,entra:r?r.name:null,motivo,pos:sl[k]&&sl[k].pos});
   }
-  if(cambios.length){
+  // Un hueco pendiente que tapaste vos a mano ya no es un cambio del ayudante
+  G.suplencias=suplencias().filter(e=>e.sup||!(e.k!==null&&e.k!==undefined&&G.slots[e.k]));
+  if(cambios.length||vueltas.length){
     const m=(G.calendar||[]).find(x=>!x.played);
-    const key=(G.season||0)+':'+(m?m.week+':'+m.home+':'+m.away:'-');
-    if(G._cubrioKey!==key){
-      G._cubrioKey=key;
-      const txt=cambios.map(c=>c.sale
-        ?`<b>${c.entra||'nadie'}</b> por ${c.sale} (${c.motivo})`
-        :`<b>${c.entra||'nadie'}</b> al puesto de ${c.pos||'?'} que estaba vacío`).join(', ');
-      try{ addPhoneMsg('dt','Ayudante de campo',`📋 ${G.modo==='dt'?'Profe':'Presidente'}, para el partido armé el once con lo que hay: ${txt}. Si quiere otra cosa, cámbielo en Táctica.`,'📋'); }catch(e){}
-      try{ lg('📋','El ayudante cubrió '+cambios.length+' baja(s) del once'); }catch(e){}
-      try{ flash('📋 El ayudante cubrió '+cambios.length+' baja'+(cambios.length>1?'s':'')+' del once','draw'); }catch(e){}
+    const firma=(G.season||0)+':'+(m?m.week+':'+m.home+':'+m.away:'-')+'|'+cambios.map(c=>c.sale+'>'+c.entra).join(',')+'|'+vueltas.map(v=>v.vuelve).join(',');
+    if(G._cubrioKey!==firma){
+      G._cubrioKey=firma;
+      const trato=G.modo==='dt'?'Profe':'Presidente';
+      const partes=[];
+      if(vueltas.length) partes.push(suplVueltasTxt(vueltas));
+      if(cambios.length){
+        const txt=cambios.map(c=>c.sale
+          ?`<b>${c.entra||'nadie'}</b> por ${c.sale} (${c.motivo})`
+          :`<b>${c.entra||'nadie'}</b> al puesto de ${c.pos||'?'} que estaba vacío`).join(', ');
+        partes.push(`para el partido armé el once con lo que hay: ${txt}. Apenas vuelvan, vuelven al once, salvo que el reemplazo promedie ${String(SUPL_NOTA).replace('.',',')} o más en ${SUPL_MIN} partidos`);
+      }
+      try{ addPhoneMsg('dt','Ayudante de campo',`📋 ${trato}, ${partes.join('. Y ')}. Si quiere otra cosa, cámbielo en Táctica.`,'📋'); }catch(e){}
+      try{ if(cambios.length) lg('📋','El ayudante cubrió '+cambios.length+' baja(s) del once'); }catch(e){}
+      try{ if(vueltas.length) lg('↩️',vueltas.map(v=>v.vuelve+' vuelve al once').join(' · ')); }catch(e){}
+      try{ flash(cambios.length?('📋 El ayudante cubrió '+cambios.length+' baja'+(cambios.length>1?'s':'')+' del once'):('↩️ '+vueltas.map(v=>v.vuelve).join(', ')+' vuelve'+(vueltas.length>1?'n':'')+' al once'),'draw'); }catch(e){}
     }
   }
   return cambios;
 }
+
+// ═══ FASE 118: EL CAMBIO DEL AYUDANTE ES PROVISORIO ═══
+// Con el DT tuyo, el ayudante tapaba al lesionado y al suspendido (Fase 102),
+// pero el reemplazo se quedaba en el once PARA SIEMPRE: simulando de corrido,
+// cada lesión te cambiaba el equipo y nunca volvía el que habías elegido.
+// Ahora cada cambio por necesidad queda anotado (`G.suplencias`, objetos
+// planos) y el titular vuelve a su lugar apenas puede jugar. La excepción es
+// la del vestuario: si el reemplazo la rompe —`SUPL_NOTA` de promedio en sus
+// últimos `SUPL_MIN`-`SUPL_VENT` partidos de titular—, se ganó el puesto.
+// ⚠️ El cambio se sigue por JUGADOR, no por número de puesto: cambiar de
+// formación o el arranque de temporada reacomodan los once en otros puestos.
+// ⚠️ Lo que toques vos manda: si sacás al reemplazo del once, o ponés al
+// titular en cualquier lado, el cambio deja de ser del ayudante y se olvida.
+// ⚠️ Las notas van aparte de `p._nVent` (Fase 76): esa ventana se vacía cada
+// vez que la media se mueve.
+const SUPL_NOTA=7.8, SUPL_MIN=3, SUPL_VENT=4;
+function suplencias(){ return (G&&Array.isArray(G.suplencias))?G.suplencias:[]; }
+function suplDisponible(p){ return !!p&&!p.injured&&!(p.susp>0)&&!p.colgado&&!(p.selUp>0); }
+function _suplJug(id){ return id?(G.squad||[]).find(q=>q.id===id):null; }
+function _suplSlotDe(id){ return Object.keys(G.slots||{}).find(k=>G.slots[k]===id); }
+function suplAnotar(tit,sup,motivo,k){
+  if(!G||!tit||!sup||tit.id===sup.id)return;
+  const L=suplencias().slice();
+  // El que se cayó era a su vez un reemplazo: los titulares que esperaban por
+  // él ahora esperan por el nuevo, y las notas empiezan de cero.
+  L.forEach(e=>{ if(e.sup===tit.id){ e.sup=sup.id; e.notas=[]; } });
+  if(!L.some(e=>e.tit===tit.id))
+    L.push({tit:tit.id,sup:sup.id,k:(k===undefined?null:+k),motivo:motivo||'',desde:(G.season||0)+':'+(G.week||1),notas:[]});
+  else L.forEach(e=>{ if(e.tit===tit.id){ e.sup=sup.id; e.notas=[]; } });
+  G.suplencias=L;
+}
+// La fecha FIFA deja el puesto vacío antes de saber quién lo tapa
+function suplPendiente(tit,k){
+  if(!G||!tit)return;
+  const L=suplencias().filter(e=>e.tit!==tit.id);
+  L.forEach(e=>{ if(e.sup===tit.id){ e.sup=null; e.k=+k; e.notas=[]; } });   // esperaban por él
+  L.push({tit:tit.id,sup:null,k:+k,motivo:'en la selección',desde:(G.season||0)+':'+(G.week||1),notas:[]});
+  G.suplencias=L;
+}
+function suplPendienteCubierto(k,sup){
+  suplencias().forEach(e=>{ if(!e.sup&&e.k===+k){ e.sup=sup.id; e.notas=[]; } });
+}
+// El titular que ya puede jugar vuelve a donde está su reemplazo
+function suplRevisar(){
+  if(!G||!G.slots)return [];
+  if(!(typeof dtIsMine==='function'&&dtIsMine())){ if(suplencias().length)G.suplencias=[]; return []; }
+  const L=suplencias(); if(!L.length)return [];
+  const vueltas=[], queda=[], tirar=new Set(); let reacomodar=false;
+  // Al volver t, los demás que esperaban por el mismo reemplazo: el anotado
+  // ANTES es el dueño del puesto (t lo había tapado a él) y ahora espera por t;
+  // el anotado DESPUÉS era un reemplazo de t, y con t de vuelta se olvida.
+  const reapuntar=(i,igual,t)=>L.forEach((o,j)=>{ if(j===i||tirar.has(o)||!igual(o))return;
+    if(j<i){ o.sup=t.id; o.notas=[]; } else tirar.add(o); });
+  L.forEach((e,i)=>{
+    if(tirar.has(e))return;
+    const t=_suplJug(e.tit);
+    if(!t) return;                                         // se fue del club
+    if(_suplSlotDe(t.id)!==undefined) return;              // ya está jugando
+    if(!e.sup){                                            // hueco de la fecha FIFA
+      if(suplDisponible(t)&&e.k!==null&&e.k!==undefined&&!G.slots[e.k]){
+        G.slots[e.k]=t.id; vueltas.push({vuelve:t.name,sale:null});
+        reapuntar(i,o=>!o.sup&&o.k===e.k,t); return;
+      }
+      queda.push(e); return;
+    }
+    const s=_suplJug(e.sup), k=s?_suplSlotDe(s.id):undefined;
+    if(k===undefined) return;                              // al reemplazo lo sacaste vos
+    if(!suplDisponible(t)){ queda.push(e); return; }       // todavía no puede
+    // El cupo de extranjeros manda: si el que vuelve no entra, sigue esperando
+    if(typeof pIsForeign==='function'&&pIsForeign(t)&&!pIsForeign(s)&&extEnOnce(s.id)>=cupoExt()){ queda.push(e); return; }
+    G.slots[k]=t.id;
+    vueltas.push({vuelve:t.name,sale:s.name});
+    if(e.re) reacomodar=true;
+    reapuntar(i,o=>o.sup===s.id,t);
+  });
+  G.suplencias=queda.filter(e=>!tirar.has(e));
+  // El que entró por el reacomodo de la temporada no era de su línea: con los
+  // once sanos, cada uno vuelve al puesto que menos le cuesta.
+  if(reacomodar&&typeof refillKeeping==='function'){ try{ refillKeeping(); }catch(e){} }
+  if(vueltas.length) G.bench=(G.squad||[]).filter(q=>!Object.values(G.slots).includes(q.id));
+  return vueltas;
+}
+function suplVueltasTxt(v){
+  return v.map(x=>`vuelve <b>${x.vuelve}</b> al once`+(x.sale?` y ${x.sale} va al banco`:'')).join(', ');
+}
+// Entre partidos: el que se recuperó vuelve sin esperar al día del partido,
+// así Táctica muestra el equipo que va a jugar.
+function suplTick(){
+  try{
+    const v=suplRevisar(); if(!v.length)return;
+    addPhoneMsg('dt','Ayudante de campo',`↩️ ${G.modo==='dt'?'Profe':'Presidente'}, ya están para jugar: ${suplVueltasTxt(v)}.`,'↩️');
+    lg('↩️',v.map(x=>x.vuelve+' vuelve al once').join(' · '));
+  }catch(e){}
+}
+function suplPromedio(e,n){
+  const v=(e&&e.notas||[]).slice(-(n||SUPL_VENT));
+  return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;
+}
+// "3 o 4 partidos": vale la ventana de los últimos 3 o la de los últimos 4.
+// Devuelve cuántos partidos le alcanzaron, o 0. Medido en cuatro temporadas
+// simuladas: las notas de los reemplazos tienen mediana 6,0 y p90 7,6, así
+// que llegar es raro a propósito (23 tramos de 3+ partidos y el mejor, 7,7).
+function suplSeGano(e){
+  const n=(e&&e.notas||[]).length;
+  if(n<SUPL_MIN)return 0;
+  if(suplPromedio(e,SUPL_MIN)>=SUPL_NOTA)return SUPL_MIN;
+  if(n>=SUPL_VENT&&suplPromedio(e,SUPL_VENT)>=SUPL_NOTA)return SUPL_VENT;
+  return 0;
+}
+// Después de cada partido oficial: la nota del reemplazo que jugó de titular
+function suplNotas(xi){
+  if(!G)return [];
+  if(!(typeof dtIsMine==='function'&&dtIsMine())){ if(suplencias().length)G.suplencias=[]; return []; }
+  const L=suplencias(); if(!L.length||!G._notas)return [];
+  const enCancha=new Set((xi||[]).map(p=>p.id));
+  const ganaron=[];
+  L.forEach(e=>{
+    if(!e.sup||!enCancha.has(e.sup))return;
+    const n=G._notas[e.sup]; if(typeof n!=='number')return;
+    e.notas=(e.notas||[]).concat(Math.round(n*10)/10).slice(-SUPL_VENT);
+  });
+  G.suplencias=L.filter(e=>{
+    if(!e.sup||!suplSeGano(e))return true;
+    const s=_suplJug(e.sup), t=_suplJug(e.tit);
+    // Uno por reemplazo: el primero anotado es el dueño del puesto
+    const v=suplSeGano(e);
+    if(s&&t&&!ganaron.some(g=>g.s.id===s.id)) ganaron.push({s,t,prom:suplPromedio(e,v),pj:v});
+    return false;
+  });
+  ganaron.forEach(g=>{
+    try{
+      addPhoneMsg('dt','Ayudante de campo',`⭐ ${G.modo==='dt'?'Profe':'Presidente'}, <b>${g.s.name}</b> se ganó el puesto: promedia ${g.prom.toFixed(1).replace('.',',')} en sus últimos ${g.pj} partidos. Cuando ${g.t.name} esté para jugar, va al banco. Si lo quiere de vuelta, póngalo en Táctica.`,'⭐');
+      lg('⭐',g.s.name+' se ganó el puesto de '+g.t.name);
+      g.s.morale=Math.min(99,(g.s.morale===undefined?60:g.s.morale)+5);
+    }catch(e){}
+  });
+  return ganaron;
+}
+// Desde Táctica: dejar al reemplazo de titular sin esperar las notas
+function suplConfirmar(tid){
+  if(!G)return;
+  const e=suplencias().find(x=>x.tit===tid); if(!e)return;
+  const s=_suplJug(e.sup), t=_suplJug(e.tit);
+  G.suplencias=suplencias().filter(x=>x!==e);
+  try{ lg('✅',(s?s.name:'El reemplazo')+' queda de titular'+(t?' (por '+t.name+')':'')); }catch(err){}
+  try{ if(typeof rFormation==='function')rFormation(); }catch(err){}
+}
+function suplenciasHTML(){
+  if(!G||!(typeof dtIsMine==='function'&&dtIsMine()))return '';
+  const L=suplencias().filter(e=>_suplJug(e.tit)); if(!L.length)return '';
+  const filas=L.map(e=>{
+    const t=_suplJug(e.tit), s=_suplJug(e.sup);
+    const estado=suplDisponible(t)?'ya está para jugar':
+      t.injured?('lesionado'+(t.injuredWeeks>0?', '+t.injuredWeeks+' sem.':'')):
+      (t.susp>0)?('suspendido, '+t.susp+' partido'+(t.susp>1?'s':'')):(t.selUp>0)?'en la selección':'apartado';
+    const n=e.notas||[];
+    const notas=n.length?`notas ${n.map(x=>String(x).replace('.',',')).join(' · ')} (prom. ${suplPromedio(e).toFixed(1).replace('.',',')})`:'todavía sin partidos';
+    return `<div class="mpanel-row supl-f" style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+      <div style="min-width:0;flex:1 1 200px"><div><b>${s?s.name:'—'}</b> juega por <b>${t.name}</b> <span style="color:var(--t3)">(${estado})</span></div>
+        <div style="font-size:11px;color:var(--t2)">${s?notas:'el puesto espera'}</div></div>
+      ${s?`<button class="btn bo bs" onclick="suplConfirmar('${t.id}')" title="Que ${s.name} siga de titular aunque vuelva ${t.name}">✅ Que se quede ${_suplCorto(s.name)}</button>`:''}
+    </div>`;}).join('');
+  return `<div class="mpanel" style="margin-top:10px"><div class="mpanel-t">🔄 Cambios provisorios del ayudante</div>
+    <div style="font-size:11px;color:var(--t3);margin-bottom:6px">Cuando el titular vuelve, vuelve al once. Si el reemplazo promedia ${String(SUPL_NOTA).replace('.',',')} o más en ${SUPL_MIN} partidos, se gana el puesto.</div>${filas}</div>`;
+}
+function _suplCorto(n){ const w=String(n||'').split(' '); return w[w.length-1]; }
 
 // =============================================
 // BOARD CONFIDENCE & OBJECTIVES (immersion)
@@ -10599,6 +10807,7 @@ function rFormation(){
     <div class="pk-spot top"></div><div class="pk-spot bot"></div>
     <div class="pk-goal top"></div><div class="pk-goal bot"></div>`;
   const ratCol=r=>r>=85?'var(--pur)':r>=80?'var(--green)':r>=75?'var(--gold)':r>=70?'var(--ora)':'var(--t2)';
+  const _supl=new Set(((typeof suplencias==='function')?suplencias():[]).map(e=>e.sup).filter(Boolean));   // Fase 118
   el.innerHTML = cal + sl.map((s,i) => {
     const p = G.slots[i] ? G.squad.find(x=>x.id===G.slots[i]) : null;
     const isSel = selSlot===i;
@@ -10608,7 +10817,7 @@ function rFormation(){
     const fit=p?Math.max(0,Math.min(100,Math.round(typeof fitOf==='function'?fitOf(p):(p.fit===undefined?100:p.fit)))):0;
     const fitc=fit>=75?'var(--green)':fit>=50?'var(--gold)':'var(--red)';
     const estado=p?(p.injured?' p-inj':(p.susp>0?' p-susp':'')):'';
-    const flag=p?(p.injured?'🤕':(p.susp>0?'🚫':((p.form||0)>=2?'🔥':((p.form||0)<=-2?'🥶':'')))):'';
+    const flag=p?(p.injured?'🤕':(p.susp>0?'🚫':((p.form||0)>=2?'🔥':((p.form||0)<=-2?'🥶':(_supl.has(p.id)?'🔄':''))))):'';
     return `
       <div class="pslot" style="left:${s.x}%;top:${s.y}%;${edit?'cursor:grab;':''}"
         ${edit?`onpointerdown="startDragSlot(event,${i})" ondblclick="cyclePosSlot(${i})"`:`onclick="clickSlot(${i})"`}>
@@ -10637,6 +10846,9 @@ function rFormation(){
         <div style="display:flex;gap:4px;flex-wrap:wrap">${opts.map(r=>`<button class="btn bs ${cur===r?'bg':'bo'}" onclick="setSlotRole(${selSlot},'${r}')" style="font-size:10px">${r}</button>`).join('')}</div>`;
     }else roleBox.innerHTML='';
   }
+  // Fase 118: los cambios del ayudante que esperan que vuelva el titular
+  const suplBox=document.getElementById('suplBox');
+  if(suplBox){ try{ suplBox.innerHTML=suplenciasHTML(); }catch(e){ suplBox.innerHTML=''; } }
   rBench();
 }
 
@@ -11731,7 +11943,11 @@ function fechaFIFA(){
   // máquina, rearma solo; si el DT es tuyo, te avisa que tenés lugares vacíos.
   const ids=llamados.map(p=>p.id);
   let huecos=0;
-  Object.keys(G.slots||{}).forEach(k=>{ if(ids.includes(G.slots[k])){ G.slots[k]=null; huecos++; } });
+  const _mio=(typeof dtIsMine==='function'&&dtIsMine());
+  Object.keys(G.slots||{}).forEach(k=>{ if(ids.includes(G.slots[k])){
+    // Fase 118: con DT propio queda anotado, así vuelve a su puesto con la selección terminada
+    if(_mio){ try{ suplPendiente(llamados.find(p=>p.id===G.slots[k]),k); }catch(e){} }
+    G.slots[k]=null; huecos++; } });
   G.bench=(G.bench||[]).filter(b=>!ids.includes(b&&b.id?b.id:b));
   if(huecos){
     if(typeof dtIsMine==='function'&&dtIsMine())
@@ -19605,6 +19821,8 @@ function applyMatchResult(m, gf, ga, providedScorers){
   // `undefined`, el try/catch se lo comía en silencio y `G._notas` quedaba en
   // null — las calificaciones no se dibujaban nunca y nada avisaba.
   try{ G._notas=calcNotas(xiPlayers,res,stats,scorersList,gf,ga,m); }catch(e){ G._notas=null; }
+  // Fase 118: la nota del que tapa a un titular, para ver si se gana el puesto
+  try{ suplNotas(xiPlayers); }catch(e){}
   // ═══ FIGURA DEL PARTIDO ═══
   // ⚠️ Esto elegía "el que más goles hizo, y si no, el de mayor MEDIA" — o sea
   // que en un 0-0 la figura era siempre el jugador más caro del once,
@@ -34869,6 +35087,7 @@ function dailyTick(){
   if(Math.random()<0.22&&typeof weeklyChats==='function')weeklyChats();
   if(Math.random()<0.18&&typeof weeklyOffers==='function')weeklyOffers(true);
   try{ vidaDeClub(); }catch(e){}
+  try{ suplTick(); }catch(e){}       // Fase 118: el que se recuperó vuelve al once
 }
 
 // ═══════════════════════════════════════════════════════════════════════

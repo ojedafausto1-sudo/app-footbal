@@ -27,7 +27,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118` |
 
 ## Formato de `players-db.js`
 
@@ -10454,6 +10454,70 @@ tocar ninguna regla, ningún id que lean los tests ni la semilla:
 
 `tests/fase117.js`, **37 checks**; los de las Fases 113-116 siguen en verde
 (39 + 32 + 21 + 30).
+
+## Fase 118: el cambio del ayudante es provisorio
+
+El presidente: *"cuando estoy en modo DT o Presidente y DT y simulo de corrido,
+los cambios que hace la máquina por necesidad tendrían que volver apenas el
+titular puede jugar en ese puesto, salvo que el que entró la esté rompiendo
+toda: 3/4 partidos con 7,8 u 8"*. Era así: el ayudante de la Fase 102 tapaba
+al lesionado o al suspendido y **el reemplazo se quedaba para siempre**.
+Medido con la versión anterior, una temporada simulada en el momento de jugar:
+**3,7 (Lanús), 3,9 (Boca) y 3,8 (Real Madrid) titulares tuyos sanos sentados
+en el banco por partido**, hasta 8. Ahora: **0** en esos tres, en River, City y
+en ocho temporadas de Flamengo.
+
+- `G.suplencias` (objetos planos `{tit,sup,k,motivo,desde,notas,re}`; un save
+  viejo sin el campo es "no hay nada pendiente") anota cada cambio por
+  necesidad: lesión, suspensión, colgado, la fecha FIFA (`suplPendiente`: el
+  puesto queda vacío antes de saber quién lo tapa) y el reacomodo del arranque
+  de temporada (`refillKeeping`).
+- `suplRevisar()` devuelve al titular a donde está su reemplazo apenas
+  `suplDisponible(p)` (sano, sin suspensión, no colgado, no en la selección).
+  Corre en `cubrirIndisponibles` **antes** de tapar las bajas (si no, el que
+  vuelve podía tapar el hueco de otro) y todos los días (`suplTick`, desde
+  `dailyTick`), así Táctica muestra el equipo que va a jugar.
+- **Se gana el puesto** (`suplSeGano`): promedio de `SUPL_NOTA`=7,8 en los
+  últimos `SUPL_MIN`=3 **o** en los últimos `SUPL_VENT`=4 partidos de titular.
+  Las notas van en la propia anotación (`suplNotas`, desde `applyMatchResult`
+  después de `calcNotas`), no en `p._nVent`, que se vacía cada vez que la media
+  se mueve. El ayudante avisa, el que se lo ganó suma 5 de moral y el titular
+  ya no vuelve solo.
+  ⚠️ **Es raro a propósito.** Medido: las notas de los reemplazos tienen
+  mediana 6,0 y p90 7,6; en Lanús, Boca, Madrid y City, 23 tramos de 3+
+  partidos y ninguno llegó (el mejor, 7,7). En Flamengo, que gana casi todo,
+  pasa 0-2 veces por temporada. Si se quiere más seguido, el lugar es `SUPL_NOTA`.
+- ⚠️ **Se sigue por JUGADOR, no por número de puesto**: cambiar la formación o
+  el reacomodo de temporada mueven a los once de lugar.
+- ⚠️ **Lo que tocás vos manda**: si sacás al reemplazo del once o ponés al
+  titular en cualquier lado, se olvida la anotación. En Táctica (`#suplBox`,
+  `suplenciasHTML`) se ven los cambios pendientes con las notas y un botón
+  **"Que se quede"** (`suplConfirmar`); la ficha del reemplazo lleva 🔄.
+- **Cadenas**: si se lesiona el reemplazo, el titular espera por el nuevo
+  (`suplAnotar` reapunta). Si vuelven los dos, vuelve el dueño del puesto: al
+  volver `t`, el anotado ANTES pasa a esperar por `t` y el anotado DESPUÉS se
+  tira (`reapuntar` en `suplRevisar`). Si venden al reemplazo, `sacarDelPlantel`
+  reapunta al que entró; si venden al titular, no queda nada.
+- **El cupo de extranjeros manda**: si el que vuelve es extranjero y no entra,
+  sigue esperando.
+- ⚠️ El reacomodo de temporada mueve gente de línea (medido: un MCD pasó a
+  central y el hueco quedó en un extremo), así que se empareja primero por
+  línea y si no, con el que haya entrado, marcado `re:1`: cuando ese titular
+  vuelve se llama a `refillKeeping()` para que cada uno vuelva al puesto que
+  menos le cuesta.
+- El aviso del ayudante se deduplica por CONTENIDO (`G._cubrioKey` = partido +
+  quién entra + quién vuelve): antes era por partido y tapaba el "vuelve" si el
+  titular se recuperaba antes del mismo partido.
+- Con un técnico de la IA no se anota nada (arma él con `autoFill`) y la lista
+  se vacía.
+
+⚠️ **Al medir esto, el "sano" se calcula ANTES del partido.** La primera
+medición daba picos de 6 titulares afuera en la fecha FIFA: los miraba después
+del partido, cuando la selección ya los había devuelto, contra el once de
+antes. Y el que perdió el puesto con el que la rompió no es deriva: es la regla
+(lo cuenta `tests/fase118.js` aparte).
+
+`tests/fase118.js`, **39 checks**.
 
 ## Deploy
 
