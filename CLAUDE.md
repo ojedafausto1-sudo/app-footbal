@@ -27,7 +27,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121` |
 
 ## Formato de `players-db.js`
 
@@ -10632,6 +10632,163 @@ perdiendo al revés (el test lo afirma con la cuenta exacta).
 - **Las jugadas clave y el 11v11 no cambian**: el 11v11 ya tenía sus 5 cambios.
 
 `tests/fase119.js`, **39 checks**.
+
+## Fase 120: la ficha DLS 19 (en la lista "Para DLS" y en la planilla)
+
+El presidente quiere cargar planteles en DLS 19 desde el navegador del celular,
+sin abrir los Excel de la Fase 112. La lista de las Fases 110-111 ya tenía casi
+todo; lo que faltaba es una **ficha por jugador** pensada para tenerla al lado
+del DLS en pantalla dividida.
+
+- **Las cuentas son las del Excel, no una copia**: `tools/excel-dls.js` ya
+  llamaba a las funciones del juego (`dlsNombre`, `DLS_POS`, `DLS_PIE`,
+  `dlsPais`, `dlsStats`, `_dlsIdx`), así que no hubo que traer fórmulas: se
+  reusan. El test lo verifica leyendo el archivo y, para la clasificación,
+  copiando la regla del Excel (`nac = año − edad`) y comparándola con
+  `dlsEstima` sobre el plantel y 3.000 jugadores del mercado: **0 diferencias**.
+- **Nombre / Apellido**: la partícula va al apellido (Di María, van der Sar, De
+  Bruyne, van Dijk) y el que usa un solo nombre (Ronaldo, Neymar) va en el
+  apellido con el nombre vacío. En la ficha el nombre vacío dice "dejalo en
+  blanco" y no tiene para copiar.
+- **2º puesto** (`f.pos2`): sólo si da otra sigla (MCD y MC son los dos "MC").
+- **Arquero**: `dlsStats` sigue en `null` para él y `dlsArq(p)` da las **4
+  barras grises** (ATA, REF, POS, SAQ), que son las columnas "Juego ATA…SAQ" del
+  Excel.
+- **Dorsales sin repetir** (`dlsDorsales(lista)` → `Map id→número`): la base trae
+  números genéricos por puesto (tres "4"). Se lo queda el de **más media**; al
+  resto, uno libre de su línea (`DLS_NUM_PREF`), y si no hay, del 24 en
+  adelante. **No toca `G.squad`** (verificado con tres "4" forzados). Lo usan la
+  lista, la ficha y **las dos tablas de la planilla**: `ojOnceMio` y
+  `ojOnceRival` toman el número del plantel entero, así el dorsal de la planilla
+  es el mismo que el de la ficha. El bloque viejo de dorsales de
+  `ojOnceRival` se fue.
+- **`dlsRivalPlantel(m)`** sacó de `ojOnceRival` el plantel del rival (con la
+  regla de la liga para los homónimos). Lo usan la planilla, la ficha y la lista.
+
+### La ficha
+
+`dlsFichaHTML(f)`: **nombre y apellido lado a lado, tocás y se copia**
+(`dlsCopiar` → `ojCopiar`, el valor va en `data-v`, nunca dentro del
+`onclick`); puesto (+ 2º), dorsal, pie, media, nacionalidad (+ 2ª) y altura; la
+grilla de los **10 números verdes** (o las 4 barras del arquero) en
+`var(--f-data)` con `tabular-nums`; y la estimación larga ("en 2018 jugaba
+en…"). Medido: **~290 px de alto**, entra en pantalla dividida a 360×400.
+
+- **En la lista**: cada fila (`.dls-f`) tiene un botón `.dls-tap` ("ficha ▾") y
+  la ficha ya va adentro, escondida por CSS: abrir y cerrar sólo cambia la clase
+  `abierta` (`dlsAbrir`), **sin redibujar**, así no salta el scroll. Abrir una
+  cierra la otra. La fila muestra una chapita corta (🔎 Buscar / 🆕 Crear /
+  🆕 Probablemente crear) y la explicación larga quedó en la ficha.
+- **En la planilla**: tocar un jugador de cualquiera de las dos tablas abre la
+  ficha suelta (`dlsFichaAbrir(lado,id)`, `lado` = `'m'` o `'r'`) en
+  `#dlsFov`, un `.modal` arriba del modal de la planilla, con su casilla de
+  hecho. Y hay dos accesos: **🧾 Para DLS: tu equipo** y **🧾 Para DLS: <rival>**,
+  que abren la lista con un "◀ Planilla" para volver.
+- `dlsRender` conserva el scroll del modal cuando se redibuja la misma lista
+  (tachar ya no te manda arriba de todo).
+- El contador: **Total · 🔎 Buscar · 🆕 Crear (N probablemente) · ✓ Hechos**,
+  más los de siempre (cambió la media, se fueron). La explicación larga va en un
+  `<details>` ("¿Cómo se usa?"): en pantalla dividida no hay lugar.
+- La lista del **rival** (`_dls.rival`, `dlsCtx(lado)`) guarda sus casillas
+  bajo el nombre del club rival, con la misma regla por club de siempre.
+
+### La casilla: `dt_dls_hechos`
+
+⚠️ **La clave cambió a `dt_dls_hechos`** (lo pidió el presidente). La de antes,
+`dt_dls_creados`, **se lee si la nueva no existe** y se escribe sólo la nueva:
+nadie pierde lo que ya tenía tachado. `tests/fase110.js` se actualizó a la clave
+nueva, al contador nuevo y a que los números de un pendiente ahora están en su
+ficha (antes iban en la fila). Nada va a `G`: el estado de la pantalla vive en
+`_dls` (`rival`, `desde`, `abierto`).
+
+- ⚠️ Sin `backdrop-filter` en `.dls-f` ni en nada de la ficha: el vidrio está
+  sólo en el `.modal` de `#dlsFov`. El test lo recorre elemento por elemento.
+
+`tests/fase120.js`, **43 checks**.
+
+## Fase 121: más modos del Draft — del día, temático, la escalera y el duelo
+
+El presidente pidió más modos "en el futdraft y esas cosas". Cuatro, todos con
+las piezas de la Fase 113 (cartas, química, `drPartido`, la semilla) y **sin
+tocar `G`**. Se entra desde **Más modos** en el inicio del Draft, y el duelo
+también desde el inicio del juego (`#tsDueloBtn`).
+
+⚠️ **Se armó como "Fase 120" y quedó 121**: el pedido de la ficha DLS llegó
+después pidiendo explícitamente el número 120.
+
+- **`DR.modo`** (`'dia'`, `'tema'`, `'esc'`; sin el campo es el draft de
+  siempre) y `drNuevo(seed,o)`. `drPool(sp,minR,tema)`, `drOfertas`,
+  `drPoolLazos` y `drCapitanes` reciben el tema por `st.tema`: **sin tema dan
+  exactamente lo de antes**, así los códigos de la Fase 115 se siguen rearmando.
+- Un equipo temático o de la escalera **no va a "Mis equipos"**: su código
+  rearmaría un draft común con otras ofertas.
+
+### 📅 El draft del día
+
+La semilla sale de la fecha (`drDiaSeed`, con la versión de las cartas): **el
+mismo draft para todos ese día**, con los mismos rivales. Una sola vez:
+`dt_draft_dia` guarda el primero y no se pisa; tocar de nuevo muestra el
+resultado. Descartarlo a medias cuenta como jugado. Al final, **📤 Compartir**:
+"📅 Draft del día 30/11 · 🟩🟩🟩🟥 3 de 4 · media 89 · química 80 · capitán…".
+La racha (`drDiaRacha`) cuenta días seguidos (uno descartado la corta). El
+equipo del día **sí** sirve para desafiar con código: es un draft común.
+
+### 🎯 El temático
+
+65 temas: 3 épocas, 22 países, 16 ligas y 24 clubes (`drTemasDraft`). Se ofrece
+uno si **cada puesto tiene 6 jugadores** naturales o de un puesto cercano (fit
+0,88+). Con menos de 8 naturales del puesto, las ofertas suman los cercanos a
+mitad de peso (rinden menos ahí). Los capitanes salen del tema.
+
+⚠️ **Los rivales se ajustan a la fuerza del tema, para los dos lados.** Con
+química 100, un tema de cracks ganaba la copa el **57%** (Barcelona, contra 29%
+del draft común) y uno flojo el **8%** (México). La fuerza (`drBotFuerza`) es lo
+que rinde —media, puesto y química, la cuenta del partido— un once armado por un
+bot que elige bien, sobre 16 semillas fijas (3-17 ms por tema). El rival cambia
+`(fuerza del tema − fuerza común) × 0,85`, entre −5 y +3. Medido, 80-100 drafts:
+
+| | sin ajuste | con ajuste |
+|---|---|---|
+| común | 29% | 29-33% |
+| Barcelona / Real Madrid / España | 57 / 58 / 52% | 36-41 / 38 / 33% |
+| Argentina | 29% | 34% |
+| Liga Profesional / Atalanta | 28 / 21% | 25 / 18% |
+| México / Suiza | 8 / 9% | 18 / 16% |
+
+⚠️ La primera vara (la media pesada de las ofertas) no servía: no ve la química
+y daba a los clubes grandes **por encima** del draft común.
+
+### 🪜 La escalera
+
+Se arma un draft común y después: rivales cada vez más fuertes (media
+`81,5 + 0,5 por escalón`, tope 91) **hasta que pierdas**. Cada triunfo abre un
+**sobre** (`drEscSobre`): tres cartas de tres puestos distintos, de
+`88 + escalón/3` (tope 90), que no tenés; **la primera es para el puesto que hoy
+rinde menos**. Elegís una y a quién reemplaza (`drEscOpciones` muestra cuánto
+rinde más, la química y si el equipo queda mejor) o seguís igual. Con el sobre
+sin abrir no se juega. El récord va a `dt_draft_esc`.
+
+⚠️ **Sin apuntar al puesto flojo, el sobre casi no servía**: el bot usaba 1,4
+refuerzos por escalera y la mediana no se movía. Medido después, 200 escaleras:
+**mediana 5 usando los sobres contra 4 sin usarlos** (promedio 5,3 contra 4,6),
+máximo 17.
+
+### 👥 El duelo de a dos
+
+Dos jugadores en un celular (`DU`, `dt_duelo`, fuera de `DR`): el 2 elige el
+dibujo (los dos juegan con el mismo) y el 1 el primer capitán; después, puesto
+por puesto, **cinco cartas para los dos** (una conectada con los vecinos de cada
+uno): elige uno y el otro elige de lo que queda. El que elige primero se alterna
+y el que ya tiene ese puesto (el del capitán) no elige. Al mejor de tres, con el
+**planteo elegido a escondidas**, de a uno, y recién con los dos se juega. La
+cancha del que elige va primero. Revancha con los mismos nombres
+(`dt_duelo_nom`); los duelos van a `dt_duelo_vit`.
+
+- Todo sale de la semilla: el test cuenta **0 `Math.random`** en los cuatro.
+- ⚠️ `DU` es `let`, no está en `window`: en un test, `DU` pelado (la misma
+  trampa que `FM`).
+
+`tests/fase121.js`, **54 checks**.
 
 ## Deploy
 

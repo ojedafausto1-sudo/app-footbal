@@ -67,7 +67,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   const orden = await pg.evaluate(() => { const f = dlsDatos(); const p = { crear: 0, quizas: 1, buscar: 2 }; for (let i = 1; i < f.length; i++) if (!f[i].hecho && !f[i - 1].hecho && p[f[i].e.k] < p[f[i - 1].e.k]) return false; return true; });
   chk('primero los que hay que crear, después los de buscar', orden);
   const hdr = await pg.$eval('#modOv', e => e.textContent);
-  chk('el encabezado cuenta para crear, para buscar y los que están al día', /Para crear: \d+/.test(hdr) && /Para buscar: \d+/.test(hdr) && /Al día: 0 de \d+/.test(hdr));
+  chk('el encabezado cuenta el total, para buscar, para crear y los hechos (Fase 120)', /Total: \d+/.test(hdr) && /Buscar: \d+/.test(hdr) && /Crear: \d+/.test(hdr) && /Hechos: 0/.test(hdr));
   chk('cada fila trae sigla, dorsal, pie, país y media', await pg.evaluate(() => { const t = document.querySelector('#modOv .dls-f .dls-d').textContent; return /(PO|LD|LI|CN|MC|MO|MI|MD|EX|DC)/.test(t) && /#/.test(t) && /pie [DIA]/.test(t) && /media \d+/.test(t); }));
   chk('el país sale con nombre, no con el código', await pg.evaluate(() => { const p = G.squad.find(q => q.nat === 'ARG'); return dlsFila(p, { k: 'crear' }, false).pais === 'Argentina'; }));
 
@@ -75,7 +75,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   const idP = await pg.evaluate(() => G.squad.find(q => q.name === 'Leandro Paredes').id);
   await pg.click(`#modOv .dls-ck[onclick="dlsMarcar('${idP}')"]`);
   await pg.waitForTimeout(100);
-  const m1 = await pg.evaluate(() => ({ filas: document.querySelectorAll('#modOv .dls-f').length, n: G.squad.length, ls: JSON.parse(localStorage.getItem('dt_dls_creados') || '{}'), txt: window._dlsTxt }));
+  const m1 = await pg.evaluate(() => ({ filas: document.querySelectorAll('#modOv .dls-f').length, n: G.squad.length, ls: JSON.parse(localStorage.getItem('dt_dls_hechos') || '{}'), txt: window._dlsTxt }));
   chk('tachado, desaparece de "lo que falta"', m1.filas === m1.n - 1, m1.filas + ' filas');
   const rParedes = await pg.evaluate(() => G.squad.find(q => q.name === 'Leandro Paredes').rat);
   const eP = (m1.ls['Boca Juniors'] || {})['leandro paredes'];
@@ -104,7 +104,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('si le cambió la media, aparece con cuánto tenía y cuánto tiene', sube.n === 1 && sube.f && sube.f.de === sube.r0 && sube.f.a === sube.r0 + 3 && sube.chip && sube.flecha, JSON.stringify(sube.f));
   chk('y la lista para copiar dice que hay que mejorarlo', /\[MEJORAR\][^\n]*Paredes[^\n]*→/.test(sube.txt));
   await pg.evaluate(id => dlsActualizado(id), sube.id);
-  const act = await pg.evaluate(() => ({ n: dlsEstado().cambios.length, r: JSON.parse(localStorage.getItem('dt_dls_creados'))['Boca Juniors']['leandro paredes'].r, rat: G.squad.find(q => q.name === 'Leandro Paredes').rat }));
+  const act = await pg.evaluate(() => ({ n: dlsEstado().cambios.length, r: JSON.parse(localStorage.getItem('dt_dls_hechos'))['Boca Juniors']['leandro paredes'].r, rat: G.squad.find(q => q.name === 'Leandro Paredes').rat }));
   chk('"ya lo actualicé" anota la media nueva y deja de avisar', act.n === 0 && act.r === act.rat, JSON.stringify(act));
   // se va: se vende (sale del plantel)
   const baja = await pg.evaluate(() => { const i = G.squad.findIndex(q => q.name === 'Leandro Paredes'); const p = G.squad.splice(i, 1)[0]; dlsRender();
@@ -112,11 +112,12 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     return { n: E.salidos.length, nom: E.salidos[0] && E.salidos[0].n, chip: /Se fueron: 1/.test(h), txt: window._dlsTxt }; });
   chk('el que se fue aparece para sacarlo del equipo en DLS', baja.n === 1 && baja.nom === 'Leandro Paredes' && baja.chip && /\[SACAR\] Leandro Paredes/.test(baja.txt), baja.n + ' · ' + baja.nom);
   await pg.evaluate(() => dlsSalioListo(0));
-  const limpio = await pg.evaluate(() => { const r = { n: dlsEstado().salidos.length, ls: JSON.parse(localStorage.getItem('dt_dls_creados'))['Boca Juniors'] }; G.squad.push(window._f110P); return r; });
+  const limpio = await pg.evaluate(() => { const r = { n: dlsEstado().salidos.length, ls: JSON.parse(localStorage.getItem('dt_dls_hechos'))['Boca Juniors'] }; G.squad.push(window._f110P); return r; });
   chk('"ya lo saqué" lo borra', limpio.n === 0 && !limpio.ls['leandro paredes'], JSON.stringify(limpio));
   // la lista vieja (nombres sin media) se lee y se completa sola, sin avisar un cambio
-  const vieja = await pg.evaluate(() => { localStorage.setItem('dt_dls_creados', JSON.stringify({ 'Boca Juniors': ['leandro paredes'] }));
-    const E = dlsEstado(); const ls = JSON.parse(localStorage.getItem('dt_dls_creados'))['Boca Juniors'];
+  // (desde la Fase 120 la clave es dt_dls_hechos: la de antes se lee si la nueva no está)
+  const vieja = await pg.evaluate(() => { localStorage.removeItem('dt_dls_hechos'); localStorage.setItem('dt_dls_creados', JSON.stringify({ 'Boca Juniors': ['leandro paredes'] }));
+    const E = dlsEstado(); const ls = JSON.parse(localStorage.getItem('dt_dls_hechos'))['Boca Juniors'];
     return { hecho: E.F.filter(f => f.hecho).map(f => f.apellido), cambios: E.cambios.length, r: ls['leandro paredes'] && ls['leandro paredes'].r, rat: G.squad.find(q => q.name === 'Leandro Paredes').rat }; });
   chk('la lista guardada de antes se lee y anota la media sin inventar un cambio', vieja.hecho.join() === 'Paredes' && vieja.cambios === 0 && vieja.r === vieja.rat, JSON.stringify(vieja));
   // los números para la tarjeta de DLS
@@ -125,7 +126,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('los diez números de la tarjeta de DLS, de 1 a 99', st.k === 'VEL,ACE,FON,CON,POT,ENT,PAS,CEN,DIS,CAB' && st.ok, st.k);
   chk('salen de los atributos (velocidad = VEL, disparo = TIR)', st.vel && st.dis);
   chk('el arquero no lleva (sus atributos no tienen equivalente)', st.arq === null);
-  chk('el pendiente muestra los números en la lista', await pg.evaluate(() => { localStorage.removeItem('dt_dls_creados'); dlsRender(); return !!document.querySelector('#modOv .dls-f .dls-st') && /VEL \d+/.test(document.querySelector('#modOv .dls-st').textContent); }));
+  chk('el pendiente muestra los números en su ficha (Fase 120)', await pg.evaluate(() => { localStorage.removeItem('dt_dls_creados'); localStorage.removeItem('dt_dls_hechos'); dlsRender(); const g = document.querySelector('#modOv .dls-f .dls-gr:not(.arq)'); return !!g && /VEL\s*\d+/.test(g.textContent); }));
   // otro club: no se mezcla
   await pg.evaluate(() => { closeMod(); startGame('river'); try { autoFill(); preseasonSaltear(); closeMod(); } catch (e) { } });
   const river = await pg.evaluate(() => ({ club: G.teamName, hechos: dlsDatos().filter(f => f.hecho).length }));
