@@ -10706,6 +10706,13 @@ ficha (antes iban en la fila). Nada va a `G`: el estado de la pantalla vive en
 
 `tests/fase120.js`, **43 checks**.
 
+🔶 En la regresión de esta fase (de a tres) cayeron `fase76`, `fase90` y
+`fase91`, y los tres pasan solos. `fase90` (la gira) y `fase91` (19% contra un
+piso de 20%) ya estaban anotados. **`fase76` "0 goles fuera del arco real" dio
+7 con la máquina cargada** y es nuevo en la lista: esta fase no toca una línea
+del motor del 11v11 (verificado en el diff) y corrido otra vez con dos tests
+pesados al lado dio 4 en el arco y verde. Si lo ves rojo, corrélo solo.
+
 ## Fase 121: más modos del Draft — del día, temático, la escalera y el duelo
 
 El presidente pidió más modos "en el futdraft y esas cosas". Cuatro, todos con
