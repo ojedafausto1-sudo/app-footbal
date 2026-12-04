@@ -27,7 +27,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127` |
 
 ## Formato de `players-db.js`
 
@@ -11119,6 +11119,84 @@ antes**: con el código de la Fase 125, sin tocar nada, dio 0,27 y 0,32 en dos
 corridas contra un umbral de 0,3 (depende de la fase de la zancada del que
 manejás). Esta fase no toca el 11v11. `fase119` sigue fallando sólo con la
 máquina cargada (solo: 39 de 39).
+
+## Fase 127: los formatos del torneo y una asamblea con más variables
+
+El presidente: *"me gustaría que se puedan definir los formatos, que haya más
+variables a la hora de discutir en la asamblea"*. Todo en el modo Presidente
+de la liga.
+
+### Los formatos (`LP.reglas.formato`, `LP_FORMATOS`)
+
+| formato | fixture | campeón |
+|---|---|---|
+| 1️⃣ `rueda` | todos contra todos una vez | la tabla (o el playoff) |
+| 🔁 `ida` | ida y vuelta | la tabla (o el playoff) |
+| ✌️ `apcl` | Apertura + Clausura: dos ruedas, la segunda con las localías dadas vuelta | **dos campeones**: a la mitad (`LP.mitad`) se corona el Apertura y el Clausura arranca de cero |
+| 🧩 `zonas` | dos zonas en serpentina por fuerza (`lpZonasArmar`), ida y vuelta adentro | playoff cruzado de zona a zona, o final entre los primeros de cada zona |
+
+- **`reglas.playoff` ahora es un número**: 0, 4 (semis y final) u 8 (cuartos,
+  semis y final). En `apcl` se juega en cada torneo; en `zonas`, la mitad por
+  zona y cruzados (1A-4B, 2B-3A…). Una llave es a partido único en la cancha
+  del mejor ubicado, con penales (`lpCruce`, `lpLlaveSembrar`, `lpDefinir`).
+- **El Clausura arranca de cero** con una foto (`LP.snapA`: pts, gf, gc, san,
+  pj por club) que se resta (`lpTablaDe(ids,snap)`, `lpFila`). Para el
+  descenso cuenta el año entero.
+- **Descenso por promedios** (`reglas.promedios`, `lpProm`, `lpTablaDesc`):
+  puntos por partido de esta temporada y las dos anteriores en Primera
+  (`LP.promH`, `{club:[[pts,pj]…]}`, se guarda al cierre con `lpPromGuardar` y
+  el que baja pierde su historia). El recién ascendido cuenta sólo lo que
+  juega ahora.
+- La audiencia suma `lpAudFormato()` (Apertura y Clausura +3, zonas +2, ida
+  +1, playoff de 4 +6 / de 8 +7, promedios +1, juveniles −1).
+- Los resultados de la llave van al resumen de la temporada y la historia dice
+  los dos campeones.
+- `zonas` necesita 12 clubes y el playoff de 8 también (`lpFormatoOk`,
+  `lpPlayoffOk`).
+
+### La asamblea
+
+- **⚠️ El formato aprobado no cambia el torneo en marcha**: va a la cola
+  (`LP.prox`, `{id,v,temp}`) y entra en `lpNuevaTemporada` (`lpAplicarProx`).
+  Mientras está en cola no se puede volver a proponer.
+- **Propuestas con opciones** (`opts`): el formato y el playoff se eligen
+  adentro del modal (`lpPropOpts`, `lpPropDef`). El playoff propone 4 si no hay
+  y, si hay 4, 8 o sacarlo.
+- **Toda regla se puede derogar** (`lpToggle`): con el VAR puesto, la
+  propuesta es «Sacar el VAR», con el interés dado vuelta y su propio efecto.
+  Nuevas: descenso por promedios, juveniles obligatorios y **árbitros
+  extranjeros para los partidos entre grandes** (no los designás vos, no
+  obedecen órdenes, 2% de la tele por temporada).
+- **Cómo la presentás** (`_lpAs`, estado de pantalla fuera de `LP`):
+  - 🙋 a mano alzada (pesa la afinidad, lo de siempre) o 🗳️ **voto secreto**
+    (afinidad ×0,45, interés ×1,3, los favores comprados rinden la mitad): al
+    presidente querido le conviene alzar la mano; al odiado, el secreto.
+  - **El argumento** (`LP_TAGS`: competencia, plata, espectáculo, igualdad,
+    transparencia): si pega con la propuesta +6 a todos, si no −2; igualdad
+    suma a los chicos y plata a los grandes.
+  - 🕰️ **Transición**: entra una temporada más tarde y los que pierden
+    protestan la mitad.
+  - 💶 **Compensar a los que pierden**: se suman hasta 14 y, si sale, se les
+    paga de la caja (rubro nuevo `comp`).
+  - 🤝 **La reunión previa** con los grandes, los medianos o los chicos (+9 al
+    bloque): gasta la reunión de la fecha.
+  - Los votos se recalculan en el acto, con el conteo por bloque, y la barra de
+    votar queda fija abajo (`.lp-as-pie`, sticky; el modal usa
+    `overflow:clip` para que funcione).
+- ⚠️ **Sin tocar nada la predicción es exactamente la de antes** (el test lo
+  compara número por número), así que los bots y el balance no cambian:
+  limpio 8 temporadas, cauto 3,2, mitad y mitad 0,9, sucio 0.
+- Las propuestas van agrupadas (el torneo · la plata · el juego) y ⅔ marca las
+  que cambian el estatuto.
+
+### Una gestión anterior
+
+`lpFillV2` completa al leer: `playoff:true` → 4, sin formato → «una rueda» (o
+«ida y vuelta» si el fixture es doble), `prox:[]`, `promH:{}`.
+
+`tests/fase127.js`, **40 checks**. `tests/fase122.js` "arranca con los
+expedientes" era inestable desde la Fase 126 (la licencia de un club chico
+sale la mitad de las veces): ahora acepta 2 o 3.
 
 ## Deploy
 

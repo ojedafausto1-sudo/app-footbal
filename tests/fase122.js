@@ -205,7 +205,8 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   await pg.evaluate(() => { const bt = [...document.querySelectorAll('#lpOv .lp-liga')].find(x => /Liga Profesional/.test(x.textContent)); bt.click(); });
   await pg.waitForFunction(() => LP && LP.clubs && document.querySelector('#lpOv .lp-ev'), null, { timeout: 8000 });
   const P1 = await pg.evaluate(() => ({ ev: document.querySelectorAll('#lpOv .lp-ev').length, cont: document.querySelector('#lpOv .lp-cont').textContent, tit: document.querySelector('#lpOv .dr-tit').textContent }));
-  chk('arranca con los expedientes de la tele y el sponsor', P1.ev === 2 && /resolver 2 expedientes/.test(P1.cont), P1.tit);
+  // la tele y el sponsor siempre; la licencia de un club chico (Fase 126) sale la mitad de las veces
+  chk('arranca con los expedientes de la tele y el sponsor', (P1.ev === 2 || P1.ev === 3) && new RegExp('resolver ' + P1.ev + ' expedientes').test(P1.cont), P1.tit + ' · ' + P1.ev);
   await pg.evaluate(() => lpTab('torn'));
   const filas = await pg.evaluate(() => document.querySelectorAll('#lpOv .lp-tab tr').length);
   chk('la tabla con los 30 y lo que piensa cada uno', filas === 31);
