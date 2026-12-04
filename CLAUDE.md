@@ -27,7 +27,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125` |
 
 ## Formato de `players-db.js`
 
@@ -10799,6 +10799,11 @@ cancha del que elige va primero. Revancha con los mismos nombres
 
 ## Fase 122: Presidente de la liga
 
+⚠️ **Desde la Fase 124 es un ROL, no un mini-juego**: se elige en «Tu rol»,
+se juega fecha por fecha con «Continuar» y tiene siete secciones. Lo de esta
+fase sigue valiendo (expedientes, asamblea, elecciones, escándalo), pero las
+cuentas «por jornada» ahora son «por fecha × `lpK()`». Ver la Fase 124.
+
 El presidente: *"que también puedas ser el presidente de la liga que elijas —
 de la AFA o de la liga inglesa—, tomando decisiones, eligiendo árbitros,
 manejando los ratings y los patrocinios, si querés ser corrupto, perjudicar
@@ -10902,6 +10907,143 @@ sola** (después de recargar sólo quedan las dos claves que escribe el
 `addInitScript`): es el navegador de prueba, no el juego. Por eso el test
 verifica el guardado tirando `LP` de memoria y releyéndolo, y la recarga de
 verdad, si vuelve vacía, se informa con 🔶 en vez de dar rojo.
+
+## Fase 124: Presidente de la liga, como rol
+
+El presidente: *"yo me refería a que sea como el modo DT o presidente, que se
+pueda jugar así: tu comité de árbitros, cómo se negocian los campeonatos, los
+premios, la TV, los patrocinadores, las reglas… como un modo de juego, no un
+mini juego aparte"*. El bloque de la Fase 122 se reescribió (mismo lugar, mismas
+funciones públicas) y `LP` pasó a **`v:2`**.
+
+- **Es un rol**: el botón `#tsLigaBtn` está en **«Tu rol»** (con
+  `.ts-rol-liga`, **sin `.modo-btn`**: los tests 83/92/107 cuentan tres roles
+  de club) y debajo de «Seguir la partida» hay **`#lpSeguir`** («▶ Seguir tu
+  gestión en la liga», con federación, temporada y fecha), que pinta
+  `lpSeguirPinta()` al cargar, al guardar y al cerrar.
+- **Fecha por fecha**: `lpJugar()` juega UNA fecha. Arriba va el mando
+  (`.lp-mando`: «Fecha X de N» y el **Continuar** con la clase `.fcont` de la
+  carrera) y siete secciones (`LP_TABS`, `lpTab`, estado de pantalla en
+  `_lpTab`, fuera de `LP`): 🏛️ Despacho · 📅 Fechas · 🟨 Árbitros · 🏆 Torneo ·
+  📺 Comercial · 🏟️ Clubes · 🗳️ Asamblea. **`lpContinuar()`** con expedientes
+  pendientes te lleva al Despacho y no juega; sin pendientes, juega.
+- ⚠️ **Todo lo que la Fase 122 hacía «por jornada» ahora va por fecha ×
+  `lpK()`** (= 10 / fechas de la temporada, ~0,26-0,34): la sospecha que baja,
+  la credibilidad, la vuelta de la afinidad a 50 (`1−0,96^K`), la audiencia
+  (`1−0,7^K`), el escándalo y la chance de expediente (1,45·K por fecha). La
+  plata se reparte por fecha (`/fix.length`). Una propuesta cada
+  `LP_PROP_CADA`=3 fechas (`LP.propT`).
+
+### El comité de árbitros
+
+`LP.arb` (`ceil(clubes/2)+5`, nombres del pool real de la liga con
+`lpNombreDe`): **nivel** 58-90 (cuánto se equivoca) y **honestidad**
+(🟢 70+ se niega y la mitad de las veces lo cuenta: sospecha +8, credibilidad
+−3 · 🟡 40-69 obedece 60% · 🔴 <40 obedece siempre).
+
+- `lpDesignar()` arma `LP.des={f,t,m:[{r,o}]}` (un árbitro por partido, sin
+  repetir, sin suspendidos): **sorteo** o **los mejores a los partidos más
+  grandes** (`LP.arbPol='merito'`, cuesta caja y da credibilidad). Se puede
+  cambiar el árbitro de cada partido (`lpDesSet`, intercambia) y darle una
+  **orden** (`lpDesOrden`: ayudar al local o al visitante).
+- **El atajo a dedo** (`lpRef('dedo')` + `lpRefClub('fav'|'con',i)`, la API de
+  la Fase 122) pone la orden en los partidos de esos clubes y les da los
+  árbitros más maleables (`lpAplicarDedo`).
+- Cada orden cumplida: `LP_DEDO` puntos de fuerza (la mitad con VAR), sospecha
+  +1,2 (+1,8 con VAR), y **2% de filtrarse** (`LP_FUGA`, ×1,5 con VAR):
+  escándalo. El ayudado +2, el perjudicado −3 y se queja.
+- **El error del árbitro** es ruido de `±(92−nivel)/10` puntos (la mitad con
+  VAR); si es grande y el partido salió por uno o empate, hay polémica: el
+  perjudicado −2, `a.pol++`, y a la fecha siguiente puede llegar el
+  expediente `arbq` (el club pide que no dirija más).
+- El sobre (`soborno`) sólo se cumple si en esa fecha **un árbitro OBEDECE** a
+  favor de ese club: con un honesto, no cuenta.
+- Acciones (`lpArbAccion`): 📚 capacitación (todos +2, una por temporada) · 🎓
+  escuela (3 árbitros nuevos honestos, una por temporada) · ⛔ suspender 3
+  fechas · 🤝 «acercarte» con plata (sucio: honestidad −40, sospecha +6).
+
+### Torneo, comercial y clubes
+
+- **Premios** (`LP.prem={f,rep}`): fondo de 0 / 5 / 10 / 15% de `tvBase`, al
+  podio (le gusta a los grandes) o parejo (a los chicos); sube la audiencia
+  (`f×30`). Se pagan de la caja al cerrar la temporada (`lpPagarPremios`); si
+  no alcanza, se paga lo que hay y credibilidad −6.
+- **La TV dura `LP_TV_TEMPS`=2 temporadas** (`LP.tv.hasta`); el expediente
+  sólo aparece cuando se vence. **«Pedir más»**: chance según la audiencia
+  (−15 por cada vez que ya pediste) de que suban 8%; si no, bajan 5% y se
+  termina el regateo. El expediente se vuelve a encolar con la oferta nueva.
+- **Pelota y bebida oficial** (`LP.spx`, `LP_SPX`): dos ofertas por
+  temporada (de la semilla, con marcas genéricas), una temporada, mitad para
+  la caja; con sobre, plata para vos y sospecha +7.
+- **Clubes**: cada club con el nombre de su presidente (`lpPresi`, del pool de
+  la liga, derivado: no se guarda), fuerza, puesto y afinidad. 🤝 reunión
+  (+3, +6 si está en contra; **una por fecha**, cada club una vez cada 6) y 💰
+  favor con plata de la liga (+12, sospecha +2,5).
+- **Goleadores**: `lpPoder` guarda los 6 de arriba de cada club (`c.at`, peso
+  `(media−55)^1,5`); cada gol tiene dueño (el 12% queda sin anotar) en
+  `LP.gol`. El goleador va al resumen y al historial.
+- Nuevas propuestas: **fair play financiero** (después aparece el expediente
+  `fair`: un grande que no cumple) y **cupo de extranjeros corto**.
+
+### Una gestión de la Fase 122
+
+`lpNormalizar` la completa al abrirla (`v:1` → `v:2`): árbitros, goleadores
+recalculados de la base, premios, sponsors oficiales y la TV con vencimiento
+en la temporada actual. No es la partida de `G`: el modo vive en su propia
+clave.
+
+### Medido (bots, 10 gestiones por estrategia, Liga ARG, hasta 8 temporadas)
+
+| cómo gobierna | temporadas | cómo termina | se llevó |
+|---|---|---|---|
+| limpio | 8,0 | las 10 siguen | €0 |
+| sucio cuando nadie mira (sospecha < 30) | 3,8 | 8 elecciones perdidas | ~€11M |
+| mitad y mitad | 0,6 | censura, justicia | ~€5M |
+| sucio siempre | 0 | censura y justicia | ~€6M |
+
+⚠️ **La primera versión hacía rentable al cauto** (7,1 temporadas y €25M):
+con dos reuniones por fecha la afinidad nunca caía. Con una por fecha, cada 6
+por club, y la filtración de cada orden, quedó en 3,8. ⚠️ El limpio sigue
+cómodo (credibilidad ~100): gobernar limpio es el camino sostenible a
+propósito, como en la Fase 122. En la Premier da lo mismo en proporción.
+
+`tests/fase124.js`, **38 checks**; `tests/fase122.js` se actualizó (una
+fecha por vez, el botón en «Tu rol», la tabla en Torneo): 45.
+
+## Fase 125: el partido de a poco (Draft, duelo, desafío y Mundial)
+
+La otra mitad del pedido: *"en los fut draft no te muestre el resultado
+directo, sino que puedas ir de a poco viendo los sucesos del partido"*.
+
+- **`drRelato(x,A,B,o)`** abre `#drVivo` (`.rl-ov`, z-index 10050, fondo casi
+  opaco para no espiar el resultado de abajo): marcador con escudos, reloj,
+  barra, y el relato minuto a minuto. A ×1 un partido dura `RL_SEG`=12 s;
+  ×2, ×4 (`dt_relato_vel`, del navegador) y **⏭ Ver el resultado**. Un gol
+  frena el reloj un momento y grita «¡GOOOL!»; el entretiempo y el alargue
+  también frenan. Al final, el marcador de verdad, los penales y «¡Ganaste!» /
+  «Perdiste».
+- ⚠️ **Es sólo presentación.** El resultado ya está calculado y guardado
+  (`drJugar` etc. guardan y dibujan ANTES de abrir el relato): cerrar o
+  recargar no cambia nada. Los goles son los de `drPartido`; lo que no son
+  goles (remates, atajadas, palos, amarillas, con los nombres del once) sale
+  de `drRelatoEventos`, con la semilla del partido. **0 `Math.random`**.
+- Dónde: la copa del Draft (`drJugar`), la escalera (`drEscJugar`), el duelo
+  (`duJugar`), el desafío (`drVsJugar` → `drRelatoSerie`: un partido detrás
+  del otro, con «Siguiente partido ▶») y el Mundial (sólo TU partido de la
+  fecha; `mdHastaElFinal` llama a `mdJugar(true)` y no muestra nada). Las salas
+  online no (son cuadros de muchos partidos).
+- **Se prende y se apaga** desde «Más modos» en el inicio del Draft
+  (`drRelatoSet`, `localStorage['dt_relato']`, prendido por defecto).
+- ⚠️ **En las pruebas automáticas (`navigator.webdriver`) va APAGADO salvo
+  `dt_relato='1'`**: los tests viejos del Draft tocan botones que el visor
+  taparía. Es lo único del juego que mira `webdriver`; un usuario nunca lo
+  tiene.
+
+`tests/fase125.js`, **24 checks**.
+
+🔶 En la regresión de estas dos fases (de a tres) cayó `fase119` (la seguidilla
+que frena en el banco) y pasa solo, 39 de 39: se suma a la lista de los que
+fallan con la máquina cargada.
 
 ## Deploy
 

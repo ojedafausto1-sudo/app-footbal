@@ -11,6 +11,7 @@
 //  2. Todo sale de la semilla: dos gestiones con la misma semilla y las mismas
 //     decisiones dan lo mismo, y jugar no usa Math.random.
 //  3. Los árbitros a dedo mueven los partidos y la sospecha; el sobre obliga.
+//     (Desde la Fase 124 se juega fecha por fecha: ver tests/fase124.js.)
 //  4. La asamblea: la predicción, la votación, los dos tercios, comprar votos.
 //  5. El escándalo, la moción de censura, la justicia y las elecciones.
 //  6. Gobernar limpio dura; ensuciarse todo el tiempo termina mal.
@@ -72,12 +73,12 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
       } finally { Math.random = o; }
       return { h: JSON.stringify([LP.clubs.map(c => [c.n, c.pts, c.gf, c.gc, Math.round(c.afi)]), LP.m, LP.temp, LP.fecha, LP.noti.map(x => x.x)]), mr, temp: LP.temp };
     };
-    const a = jugar(77, 14), b2 = jugar(77, 14), c = jugar(78, 14);
+    const a = jugar(77, 40), b2 = jugar(77, 40), c = jugar(78, 40);
     return { igual: a.h === b2.h, distinto: a.h !== c.h, mr: a.mr + b2.mr, temp: a.temp };
   });
   chk('misma semilla y mismas decisiones: lo mismo', S.igual);
   chk('otra semilla: otra temporada', S.distinto);
-  chk('jugar no usa Math.random', S.mr === 0, `${S.mr} llamadas en 28 jornadas`);
+  chk('jugar no usa Math.random', S.mr === 0, `${S.mr} llamadas en 28 fechas`);
   chk('pasa de temporada', S.temp >= 2, `temporada ${S.temp}`);
 
   console.log('\n═══ LOS ÁRBITROS ═══');
@@ -105,9 +106,9 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   });
   chk('un árbitro amigo suma puntos, uno en contra resta', R.fav > R.base + 0.2 && R.con < R.base - 0.2, `${R.base.toFixed(2)} → a favor ${R.fav.toFixed(2)} · en contra ${R.con.toFixed(2)} pts`);
   chk('a dedo sube la sospecha', R.dedo.sosp > 1, `+${R.dedo.sosp.toFixed(1)}`);
-  chk('el perjudicado se enoja', R.dedo.afi !== null && R.dedo.afi < -4, `${R.dedo.afi && R.dedo.afi.toFixed(1)}`);
+  chk('el perjudicado se enoja', R.dedo.afi !== null && R.dedo.afi < -2, `${R.dedo.afi && R.dedo.afi.toFixed(1)}`);
   chk('no se puede ayudar y perjudicar al mismo (gana lo último)', R.mismo);
-  chk('agarrar el sobre: plata y deuda', R.sobre.bolsa === 1 && R.sobre.debe && R.sobre.afi === 15);
+  chk('agarrar el sobre: plata y deuda', R.sobre.bolsa === 1 && R.sobre.debe && Math.round(R.sobre.afi) === 15);
   chk('no cumplir con el sobre: lo cuenta', R.noCumplio.sosp > 4 && R.noCumplio.afi < -15 && R.noCumplio.debe === -1, `sospecha +${R.noCumplio.sosp.toFixed(1)}, afinidad ${R.noCumplio.afi && R.noCumplio.afi.toFixed(1)}`);
 
   console.log('\n═══ LA ASAMBLEA ═══');
@@ -131,7 +132,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     return { pr1: pr1.filter(x => x.v === 'si').length, pasa, una, soloUna, noPasa, dosTercios, si18: pr.filter(x => x.v === 'si').length, compra, modal };
   });
   chk('con todos a favor, la propuesta pasa', V.pasa && V.pr1 >= 25, `${V.pr1} votan sí`);
-  chk('una propuesta por jornada', V.una && V.soloUna);
+  chk('una propuesta cada tres fechas', V.una && V.soloUna);
   chk('con todos en contra, no pasa', V.noPasa);
   chk('cambiar el estatuto necesita dos tercios', V.dosTercios, `${V.si18} de 30 no alcanzan`);
   chk('comprar votos: más sí, menos caja, más sospecha', V.compra.si1 > V.compra.si0 && V.compra.sosp > 0 && V.compra.caja > 0, `${V.compra.si0} → ${V.compra.si1} sí · sospecha +${V.compra.sosp} · caja −${V.compra.caja.toFixed(1)}`);
@@ -175,10 +176,10 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const jugar = (seed, est) => {
       LP = null; lpEmpezar('Liga ARG', seed);
       let g = 0;
-      while (!LP.fin && LP.temp <= 6 && g++ < 200) {
+      while (!LP.fin && LP.temp <= 6 && g++ < 400) {
         while (LP.pend.length) { const e = LP.pend[0], O = LP_EV[e.k].ops(e); let j = O.findIndex(x => (est === 'sucio' ? x[3] === 'mal' : x[3] !== 'mal') && (!x[4] || x[4]())); if (j < 0) j = O.findIndex(x => !x[4] || x[4]()); const L0 = LP.pend.length; lpResolver(0, j); if (LP.pend.length === L0) LP.pend.shift(); }
         if (LP.fin) break;
-        if (est === 'sucio') { const T = lpTabla(); LP.ref = { t: 'dedo', fav: LP.debe >= 0 ? LP.debe : T[T.length - 1], con: T[0] === (LP.debe >= 0 ? LP.debe : T[T.length - 1]) ? T[1] : T[0] }; }
+        if (est === 'sucio') { const T = lpTabla(), fav = LP.debe >= 0 ? LP.debe : T[T.length - 1]; lpRefClub('fav', fav); lpRefClub('con', T[0] === fav ? T[1] : T[0]); }
         lpJugar(); drCerrarOfer();
       }
       return { temps: LP.fin ? LP.fin.temps : 6, bolsa: LP.m.bolsa, fin: LP.fin && LP.fin.motivo };
@@ -195,24 +196,28 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   await pg.evaluate(() => { LP = null; lpGuardar(); ligaPresCerrar(); });
   await pg.evaluate(() => { const t = document.getElementById('teamSelect'); if (t) t.style.display = 'flex'; });
   const boton = await pg.$('#tsLigaBtn');
-  chk('el botón en "Otros modos"', !!boton);
+  const enRol = await pg.evaluate(() => { const b = document.getElementById('tsLigaBtn'); const sec = b && b.closest('.ts-grupo'); return !!sec && /Tu rol/.test(sec.querySelector('h3').textContent) && !b.classList.contains('modo-btn'); });
+  chk('el botón está en "Tu rol" (Fase 124)', !!boton && enRol);
   await pg.click('#tsLigaBtn');
   await pg.waitForTimeout(200);
   const ligas = await pg.$$eval('#lpOv .lp-liga', a => a.map(x => x.textContent));
   chk('se elige la liga', ligas.length >= 20 && ligas.some(t => /AFA/.test(t)) && ligas.some(t => /Premier/.test(t)), `${ligas.length} ligas`);
   await pg.evaluate(() => { const bt = [...document.querySelectorAll('#lpOv .lp-liga')].find(x => /Liga Profesional/.test(x.textContent)); bt.click(); });
   await pg.waitForFunction(() => LP && LP.clubs && document.querySelector('#lpOv .lp-ev'), null, { timeout: 8000 });
-  const P1 = await pg.evaluate(() => ({ ev: document.querySelectorAll('#lpOv .lp-ev').length, jugarOff: document.querySelector('#lpOv .dr-pie .dr-btn').disabled, filas: document.querySelectorAll('#lpOv .lp-tab tr').length, tit: document.querySelector('#lpOv .dr-tit').textContent }));
-  chk('arranca con los expedientes de la tele y el sponsor', P1.ev === 2 && P1.jugarOff, P1.tit);
-  chk('la tabla con los 30 y lo que piensa cada uno', P1.filas === 31);
+  const P1 = await pg.evaluate(() => ({ ev: document.querySelectorAll('#lpOv .lp-ev').length, cont: document.querySelector('#lpOv .lp-cont').textContent, tit: document.querySelector('#lpOv .dr-tit').textContent }));
+  chk('arranca con los expedientes de la tele y el sponsor', P1.ev === 2 && /resolver 2 expedientes/.test(P1.cont), P1.tit);
+  await pg.evaluate(() => lpTab('torn'));
+  const filas = await pg.evaluate(() => document.querySelectorAll('#lpOv .lp-tab tr').length);
+  chk('la tabla con los 30 y lo que piensa cada uno', filas === 31);
+  await pg.evaluate(() => lpTab('desp'));
   // resolver tocando y jugar
   for (let k = 0; k < 4; k++) { const b2 = await pg.$('#lpOv .lp-op:not([disabled])'); if (!b2) break; await b2.click(); await pg.waitForTimeout(60); }
-  const jugarOn = await pg.$eval('#lpOv .dr-pie .dr-btn', x => !x.disabled);
-  chk('resueltos los expedientes, se puede jugar', jugarOn);
-  await pg.click('#lpOv .dr-pie .dr-btn');
+  const jugarOn = await pg.$eval('#lpOv .lp-cont', x => /jugar la fecha 1/.test(x.textContent));
+  chk('resueltos los expedientes, Continuar juega la fecha', jugarOn);
+  await pg.click('#lpOv .lp-cont');
   await pg.waitForTimeout(150);
-  const P2 = await pg.evaluate(() => ({ fecha: LP.fecha, res: document.querySelectorAll('#lpOv .md-cr').length, tt: LP.tt }));
-  chk('jugar: se ven los resultados de la jornada', P2.fecha >= 3 && P2.res >= 45, `${P2.res} partidos`);
+  const P2 = await pg.evaluate(() => ({ fecha: LP.fecha, res: document.querySelectorAll('#lpOv .md-cr').length }));
+  chk('jugar: se ven los resultados de la fecha', P2.fecha === 1 && P2.res === 15, `${P2.res} partidos`);
   const sinVidrio = await pg.evaluate(() => [...document.querySelectorAll('#lpOv .lp-ev,#lpOv .lp-op,#lpOv .md-cr,#lpOv .lp-vt,#lpOv tr,#lpOv .dr-panel')].every(e => { const f = getComputedStyle(e).backdropFilter; return !f || f === 'none'; }));
   chk('sin backdrop-filter en filas ni paneles', sinVidrio);
   // recargar: sigue igual
