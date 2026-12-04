@@ -1572,6 +1572,7 @@ function setVista(v){ try{ localStorage.setItem('dt_vista',v); }catch(e){} celVi
           <button id="tsDraftBtn" class="diff-btn ts-rol" onclick="draftAbrir()"><b>🃏 Draft de leyendas</b><span>Armá un once con cartas de 2000 a 2026. Copa, draft del día, temático y la escalera.</span></button>
           <button id="tsDueloBtn" class="diff-btn ts-rol" onclick="dueloAbrir()"><b>👥 Duelo de draft</b><span>Dos jugadores en un celular: eligen por turnos de las mismas cartas y juegan al mejor de tres.</span></button>
           <button id="tsMundialBtn" class="diff-btn ts-rol" onclick="mundialAbrir()"><b>🌍 Mundial de selecciones</b><span>Elegí un año y un país, y jugá los siete partidos con los convocados de esa temporada.</span></button>
+          <button id="tsLigaBtn" class="diff-btn ts-rol" onclick="ligaPresAbrir()"><b>🏛️ Presidente de la liga</b><span>Presidí la AFA, la Premier o la que quieras: árbitros, televisión, sponsors y votaciones. Limpio o sucio, los clubes te votan.</span></button>
         </div>
       </section>
       <div class="ts-links">
@@ -20142,6 +20143,7 @@ function applyMatchResult(m, gf, ga, providedScorers){
   weeklyIndisciplina();
   weeklyConflictivos(); // cierre mensual: el crack conflictivo que no juega
   weeklyJunta();        // el Director Deportivo renueva solo, si delegaste
+  try{ weeklyCD(); }catch(e){ console.error('weeklyCD',e); }   // Fase 123: las sesiones de la Comisión Directiva
   weeklySeguimiento();  // el ojeador avisa qué pasó con tu lista
   try{ reunionVencer(); }catch(e){}   // si no fuiste a la reunión, decide la CD
   weeklyDilema();
@@ -34513,6 +34515,9 @@ function rPresTab(){
     if(dz){ dz.style.display=modoDT()?'':'none'; dz.innerHTML=modoDT()?`<div class="ct">🧠 Sos el DT — el despacho del presidente</div>${presDespachoHTML()}`:''; }
     let cz=document.getElementById('presCampBox');
     if(tab&&!cz){ cz=document.createElement('div'); cz.id='presCampBox'; cz.className='card'; tab.insertBefore(cz,tab.firstChild); }
+    let kz=document.getElementById('presCdBox');
+    if(tab&&!kz){ kz=document.createElement('div'); kz.id='presCdBox'; kz.className='card'; const ref=document.getElementById('presCampBox'); if(ref&&ref.nextSibling) tab.insertBefore(kz,ref.nextSibling); else tab.appendChild(kz); }
+    if(kz){ const h=cdHTML(); kz.style.display=h?'':'none'; kz.innerHTML=h?`<div class="ct">🏛️ Comisión Directiva${cdPendiente()?' · <span style="color:var(--gold)">sesión abierta</span>':''}</div>${h}`:''; }
     let sz=document.getElementById('presStaffBox');
     if(tab&&!sz){ sz=document.createElement('div'); sz.id='presStaffBox'; sz.className='card'; tab.appendChild(sz); }
     if(sz) sz.innerHTML=`<div class="ct">👔 Ex jugadores: tu staff y representantes</div>${staffPresHTML()}`;
@@ -37992,7 +37997,7 @@ function rFHead(){
 // OFFICE del FIFA. Sale del estado, no se guarda.
 function fPendientes(){
   if(!G)return{};
-  const ofi=(typeof aprobaciones==='function'?aprobaciones().length:0)+(typeof ofertasSponsor==='function'?ofertasSponsor().length:0)+(typeof reunionPendiente==='function'&&reunionPendiente()?1:0);
+  const ofi=(typeof aprobaciones==='function'?aprobaciones().length:0)+(typeof ofertasSponsor==='function'?ofertasSponsor().length:0)+(typeof reunionPendiente==='function'&&reunionPendiente()?1:0)+(typeof cdPendiente==='function'&&cdPendiente()?1:0);
   const mer=(G.offers||[]).length;
   const cen=(G.phoneMsgs||[]).filter(m=>!m.read).length;
   const pla=(typeof informePlantel==='function')?informePlantel().alertas.filter(a=>a.grave).length:0;
@@ -42044,10 +42049,10 @@ try{ modoInstalar(); }catch(e){ console.error('modoInstalar',e); }
    partido como la tarjeta de Central. Ninguna ficha ni fila lleva
    backdrop-filter (el vidrio va en los contenedores).
    ═══════════════════════════════════════════════════════════════════ */
-#drOv,#mdOv{position:fixed;inset:0;z-index:10005;color:var(--tx);overflow-y:auto;display:none;-webkit-overflow-scrolling:touch;
+#drOv,#mdOv,#lpOv{position:fixed;inset:0;z-index:10005;color:var(--tx);overflow-y:auto;display:none;-webkit-overflow-scrolling:touch;
   background:var(--dark);background-image:radial-gradient(ellipse 120% 60% at 50% -18%,rgba(120,150,210,.10),transparent 60%),
   radial-gradient(ellipse 80% 50% at 100% 0%,rgba(var(--gold-rgb),.05),transparent 55%)}
-#drOv .dr-wrap,#mdOv .dr-wrap{max-width:980px;margin:0 auto;padding:14px 16px 56px}
+#drOv .dr-wrap,#mdOv .dr-wrap,#lpOv .dr-wrap{max-width:980px;margin:0 auto;padding:14px 16px 56px}
 /* ─── la barra de mando ─── */
 .dr-bar{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,#0d1628,#0b1322);border-bottom:1px solid var(--bdr);box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .dr-bar-in{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
@@ -42325,6 +42330,80 @@ try{ modoInstalar(); }catch(e){ console.error('modoInstalar',e); }
   .dr-ofer{padding:8px}
   .dr-fj{padding:8px 9px;gap:8px;grid-template-columns:46px minmax(0,1fr) auto}
   .dr-ment .dr-btn2{min-width:0;flex:1}
+}
+/* ═══ FASE 123 · LA COMISIÓN DIRECTIVA (filas sin vidrio: viven en una .card) ═══ */
+.cd-bancas{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:4px 0 6px}
+.cd-bancas i{display:block;height:14px;border-radius:4px}
+.cd-leyenda{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--t2)}
+.cd-nota{font-size:12px;color:var(--t2);margin-top:6px}
+.cd-aviso{font-size:12px;color:var(--red);margin-top:6px}
+.cd-tema{margin-top:8px}
+.cd-tema>b{display:block;font-size:13px;margin-bottom:3px}
+.cd-tema.hecho{opacity:.65}.cd-tema.hecho>span{font-size:11.5px;color:var(--t2)}
+.cd-d{font-size:12px;color:var(--t2);line-height:1.4}
+.cd-tema em{display:block;font-style:normal;font-size:11.5px;margin-top:4px}
+.cd-ops{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;margin-top:7px}
+.cd-op{text-align:left;background:rgba(255,255,255,.02);color:var(--tx);border:1px solid rgba(140,165,205,.28);border-radius:8px;padding:7px 9px;cursor:pointer;font:inherit;min-height:44px}
+.cd-op b{display:block;font-size:12.5px}.cd-op span{display:block;font-size:11px;color:var(--t2);line-height:1.35;margin-top:2px}
+.cd-op em{display:block;font-style:normal;font-size:11px;margin-top:3px}
+.cd-op:hover{border-color:var(--gold)}
+.cd-op.mal{border-color:rgba(239,90,90,.38)}
+.cd-op.chica{min-height:36px;font-size:11.5px}
+.cd-pie{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.cd-res{margin-top:8px}.cd-res p{font-size:11.5px;color:var(--t2);margin:3px 0}
+body.modo-dt #presCdBox{display:none!important}
+/* ═══ FASE 122 · PRESIDENTE DE LA LIGA: las piezas del Draft, sin vidrio en las filas ═══ */
+.lp-ligas{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;text-align:left}
+.lp-liga{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.lp-liga .f{font-size:24px;line-height:1;flex:none}
+.lp-liga b{display:block;font-family:var(--f-data);font-stretch:90%;font-size:15px}
+.lp-liga small{display:block;font-size:11.5px;color:var(--t3);margin-top:1px}
+.lp-kpis{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+.lp-med{height:4px;border-radius:2px;background:rgba(255,255,255,.08);margin:6px 6px 0;overflow:hidden}
+.lp-med i{display:block;height:100%;border-radius:2px}
+.lp-msg{border-left:3px solid var(--gold);font-size:13px}
+.lp-desp{border-color:rgba(var(--gold-rgb),.35)}
+.lp-ev{background:rgba(255,255,255,.028);border:1px solid var(--bdr);border-radius:10px;padding:10px;margin-top:8px}
+.lp-ev-t{font-family:var(--f-data);font-stretch:90%;font-weight:800;font-size:15px;margin-bottom:4px}
+.lp-ops{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px;margin-top:8px}
+.lp-op{text-align:left;background:rgba(255,255,255,.02);color:var(--tx);border:1px solid rgba(140,165,205,.28);border-radius:8px;padding:8px 10px;cursor:pointer;font:inherit;min-height:44px}
+.lp-op b{display:block;font-size:13.5px}
+.lp-op span{display:block;font-size:11.5px;color:var(--t2);line-height:1.35;margin-top:2px}
+.lp-op:hover{border-color:var(--gold)}
+.lp-op.mal,.lp-mal{border-color:rgba(239,90,90,.38)}
+.lp-op.mal b::after,.lp-mal::after{content:' · sucio';font-weight:600;font-size:11px;color:var(--red)}
+.lp-op:disabled{opacity:.45;cursor:not-allowed}
+.lp-ref .md-on small{color:rgba(10,17,32,.75)}
+.lp-mal.md-on::after{color:#7a1010}
+.lp-ref{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.lp-ref .dr-btn2,.lp-prop{text-align:left;line-height:1.25}
+.lp-ref small,.lp-prop small{display:block;font-size:11px;color:var(--t3);margin-top:2px;font-weight:400}
+.lp-dedo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 6px}
+.lp-dedo label{font-size:12.5px;color:var(--t2);display:flex;flex-direction:column;gap:4px}
+.lp-sel{background:var(--panel-3);color:var(--tx);border:1px solid var(--bdr);border-radius:8px;padding:8px;font:inherit;min-height:40px}
+.lp-props{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}
+.lp-elec{margin-top:10px;padding-top:10px;border-top:1px solid var(--bdr);display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.lp-vts{display:flex;flex-direction:column;gap:3px}
+.lp-vt{display:grid;grid-template-columns:18px minmax(0,1fr) auto 44px;align-items:center;gap:7px;font-size:12.5px;padding:4px 6px;border-radius:6px;background:rgba(255,255,255,.025)}
+.lp-vt span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lp-vt i{font-style:normal;color:var(--t3);font-size:11px}
+.lp-vt b{text-align:right;font-family:var(--f-data)}
+.lp-vt.si b{color:var(--green)}.lp-vt.no b{color:var(--red)}.lp-vt.duda b{color:var(--gold)}
+.lp-tab th:nth-child(1),.lp-tab td:nth-child(1){width:24px;text-align:left}
+.lp-tab th:nth-child(2),.lp-tab td:nth-child(2){width:auto;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lp-tab td:nth-child(2) svg{display:inline-block!important;vertical-align:-3px;margin-right:5px}
+.lp-tab tr.lp-desc td:nth-child(2){box-shadow:inset 2px 0 0 var(--red);padding-left:5px}
+.lp-reglas{display:flex;flex-wrap:wrap;gap:6px}
+.lp-reglas span{font-size:12px;background:rgba(255,255,255,.03);border:1px solid var(--bdr);border-radius:20px;padding:3px 9px}
+.lp-noti p{font-size:12.5px;line-height:1.4;margin:0;padding:5px 0;border-top:1px solid rgba(140,165,205,.08);color:var(--t2)}
+.lp-noti p:first-child{border-top:0}
+.lp-noti p i{font-style:normal;color:var(--t3);font-family:var(--f-data);font-size:11px;margin-right:4px}
+.lp-noti p.mal{color:#f3a6a6}.lp-noti p.ok{color:#9fe0bf}
+@media (max-width:600px){
+  #lpOv .dr-wrap{padding:10px 10px 44px}
+  .lp-ref{grid-template-columns:1fr}
+  .lp-dedo{grid-template-columns:1fr}
+  .lp-ops{grid-template-columns:1fr}
 }
 </style>
 <script>
@@ -43836,6 +43915,739 @@ function mdProxHTML(e,st,vivo){
 }
 function mdGoleador(){ let b=null; for(const k in MD.gol){ if(!b||MD.gol[k]>b.g){ const [na,n]=k.split('|'); b={n,pais:dlsPais(na),g:MD.gol[k]}; } } return b; }
 function mdPie(){ return `<div class="dr-pie"><button class="dr-btn2 peligro" onclick="if(!MD||confirm('¿Dejar este Mundial?')){MD=null;mdGuardar();mdRender();}">🗑️ Dejar este Mundial</button></div>`; }
+// ═══════════════════════════════════════════════════════════════════════
+// FASE 123 · LAS SESIONES DE LA COMISIÓN DIRECTIVA (CLAUDE.md)
+// ═══════════════════════════════════════════════════════════════════════
+// Siendo presidente del club ahora te sentás en la mesa: cada CD_CADA semanas
+// hay sesión, con tres temas. La comisión tiene 12 bancas repartidas entre el
+// oficialismo, los independientes y la oposición, y lo que proponés hay que
+// votarlo. Los directivos te piden favores (el sobrino, el proveedor, el viaje)
+// y aparecen negocios por izquierda: aceptarlos te compra votos y plata, pero
+// suma sospecha, y con la sospecha alta un día estalla.
+// ⚠️ NO frena el club: la sesión espera en la pestaña Presidente y, si no vas,
+// vota sin vos (CD_VENCE semanas). En modo DT no hay sesiones: el presidente es
+// de la IA.
+// Todo en `G.cd` / `G.cdSesion`, datos planos; un save viejo no los tiene y eso
+// es "una comisión recién elegida": 6 / 3 / 3 y sin sospecha.
+const CD_CADA=6, CD_VENCE=3, CD_BANCAS=12, CD_MAYORIA=7;
+function cdEstado(){
+  if(!G) return {ofi:6,ind:3,opo:3,sosp:0};
+  if(!G.cd||typeof G.cd!=='object') G.cd={ofi:6,ind:3,opo:3,sosp:0,ult:null,terreno:false,esc:0};
+  return G.cd;
+}
+function cdSemAbs(){ return (G.season||2026)*60+(G.week||1); }
+function cdHay(){ return !!(G&&!(typeof modoDT==='function'&&modoDT())); }
+function cdPendiente(){ return !!(G&&G.cdSesion&&cdHay()&&G.cdSesion.temas.some(t=>!t.hecho)); }
+function cdBanca(d,de,a){ const C=cdEstado(); const n=Math.min(d,C[de]); C[de]-=n; C[a]+=n; return n; }
+function cdSospecha(d){ const C=cdEstado(); C.sosp=Math.round(Math.max(0,Math.min(100,(C.sosp||0)+d))*10)/10; }
+function cdPlata(d,rubro,det){
+  G.budget=Math.round((G.budget+d)*10)/10;
+  if(d<0) finAnota(rubro||'otros_out',-d,det); else finAnota(rubro||'otros',d,det);
+}
+function cdNombre(){ try{ return _youthName(ligaMia()); }catch(e){ return 'Un directivo'; } }
+function cdH(s){ let h=2166136261>>>0; s=String(s); for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h>>>0; }
+// ─── los temas ───
+// Propuestas tuyas: lo que querés que apruebe la comisión.
+const CD_PROPS={
+  cuota:{n:'Subir la cuota social un 10%',d:'Más plata todos los meses; a los socios no les gusta.',int:-6,ok:()=>true,
+    fx:()=>{ G.memberFee=Math.round(cuotaSocio()*1.10*100)/100; G.fanMood=Math.max(0,(G.fanMood||55)-4); return 'La cuota social sube un 10%. Los socios protestan.'; }},
+  auditoria:{n:'Auditoría externa de las cuentas',d:'Cuesta €0,3M y limpia las sospechas. A la oposición le encanta.',int:4,opo:true,ok:()=>true,
+    fx:()=>{ cdPlata(-0.3,'otros_out','Auditoría externa'); cdSospecha(-25); G.boardConf=Math.min(100,(G.boardConf||50)+3); return 'Entra una auditoría externa: las cuentas quedan claras.'; }},
+  terreno:{n:'Vender un terreno del club',d:'Plata grande de una vez. La hinchada lo vive como un pedazo de historia que se va.',int:-4,ok:()=>!cdEstado().terreno,
+    fx:()=>{ const m=Math.round(Math.max(2,(G.rep||60)*0.12)*10)/10; cdPlata(m,'otros','Venta de un terreno'); cdEstado().terreno=true; G.fanMood=Math.max(0,(G.fanMood||55)-7); return `Se vendió el terreno: entran ${fv(m)}.`; }},
+  penias:{n:'Abrir peñas y filiales',d:'Cuesta €0,5M. Los socios del interior se acercan al club.',int:6,ok:()=>true,
+    fx:()=>{ cdPlata(-0.5,'otros_out','Peñas y filiales'); G.fanMood=Math.min(100,(G.fanMood||55)+5); G.socios=Math.round((G.socios||sociosBase())*1.01); return 'Se abren peñas nuevas: la gente lo festeja.'; }}
+};
+// Lo que te traen a la mesa (favores, negocios y la oposición). Las opciones
+// viven acá afuera: en `G.cdSesion` van datos planos.
+const CD_TEMAS={
+  sobrino:{ic:'👨‍👦',t:x=>`${x.quien} quiere un puesto para el sobrino`,
+    d:x=>`El directivo <b>${_esc(x.quien)}</b> (${x.banca==='ofi'?'oficialista':'independiente'}) pide que el club contrate a su sobrino como "asistente de presidencia".`,
+    ops:x=>[['Contratarlo',`€0,15M · se pasa a tu lado · sospecha +6`,()=>{ cdPlata(-0.15,'otros_out','Asistente de presidencia'); if(x.banca==='ind') cdBanca(1,'ind','ofi'); cdSospecha(6); return `${x.quien} queda contento: su sobrino ya tiene oficina.`; },'mal'],
+            ['Decirle que no',`${x.quien} se pasa a la oposición · autoridad +2`,()=>{ cdBanca(1,x.banca,'opo'); autSuma(2); return `${x.quien} se enojó y ahora vota con la oposición.`; }]]},
+  proveedor:{ic:'🚧',t:x=>`La empresa de ${x.quien}`,
+    d:x=>`<b>${_esc(x.quien)}</b> tiene una empresa de seguridad y quiere el contrato del estadio. Cobra un 40% más que las demás.`,
+    ops:x=>[['Darle el contrato',`€${x.m.toFixed(1)}M de sobreprecio · dos independientes se pasan a tu lado · sospecha +10`,()=>{ cdPlata(-x.m,'otros_out','Seguridad del estadio'); cdBanca(2,'ind','ofi'); cdSospecha(10); return 'El contrato de seguridad quedó para la empresa del directivo.'; },'mal'],
+            ['Licitarlo',`un oficialista se pasa a la oposición · autoridad +3`,()=>{ cdBanca(1,'ofi','opo'); autSuma(3); return 'Se licitó la seguridad. El directivo no te saluda más.'; }]]},
+  viaje:{ic:'✈️',t:()=>'El viaje de la comisión',
+    d:()=>'Los directivos quieren viajar al próximo partido de visitante con la plata del club, "para acompañar al equipo".',
+    ops:()=>[['Pagarles el viaje','€0,3M · confianza de la CD +4 · hinchada −3 · sospecha +4',()=>{ cdPlata(-0.3,'otros_out','Viaje de la comisión'); G.boardConf=Math.min(100,(G.boardConf||50)+4); G.fanMood=Math.max(0,(G.fanMood||55)-3); cdSospecha(4); return 'La comisión viaja con todo pago.'; },'mal'],
+             ['Que se lo paguen ellos','confianza de la CD −3 · autoridad +2',()=>{ G.boardConf=Math.max(0,(G.boardConf||50)-3); autSuma(2); return 'Cada uno se paga su pasaje.'; }]]},
+  izquierda:{ic:'💵',t:()=>'Un negocio por izquierda',
+    d:x=>`Un empresario ofrece <b>${fv(x.m)}</b> "en negro" por los palcos de la temporada. No entra en los papeles.`,
+    ops:x=>[['Aceptar',`caja +${fv(x.m)} · sospecha +15`,()=>{ cdPlata(x.m,'otros','Palcos'); cdSospecha(15); return 'La plata entró. Nadie firmó nada.'; },'mal'],
+            ['Que pague en blanco',`caja +${fv(x.m*0.45)} · autoridad +1`,()=>{ cdPlata(Math.round(x.m*0.45*10)/10,'otros','Palcos'); autSuma(1); return 'Los palcos se vendieron con factura, por menos plata.'; }]]},
+  barra:{ic:'🥁',t:()=>'La barra ofrece "colaborar"',
+    d:()=>'Los jefes de la barra te ofrecen tranquilidad en la tribuna y "apoyo en las elecciones" a cambio de entradas y viajes.',
+    ops:()=>[['Arreglar con ellos','hinchada +5 · autoridad −5 · sospecha +10',()=>{ G.fanMood=Math.min(100,(G.fanMood||55)+5); autSuma(-5); cdSospecha(10); return 'Arreglaste con la barra.'; },'mal'],
+             ['Denunciarlos','hinchada −4 · autoridad +6 · un independiente se pasa a tu lado',()=>{ G.fanMood=Math.max(0,(G.fanMood||55)-4); autSuma(6); cdBanca(1,'ind','ofi'); return 'Denunciaste a la barra. Te pusieron custodia.'; }]]},
+  informe:{ic:'📑',t:()=>'La oposición pide un informe de gastos',
+    d:()=>'La oposición quiere ver cada peso que gastó el club. Podés presentarlo o bloquearlo con tus votos.',
+    mocion:true,
+    ops:x=>[['Presentarlo',cdEstado().sosp>=40?'puede salir todo a la luz':'sospecha −8 · confianza de la CD +2',()=>{ if(cdEstado().sosp>=40&&Math.random()<cdEstado().sosp/100){ cdEscandalo('El informe de gastos mostró lo que no querías mostrar'); return 'El informe destapó todo.'; } cdSospecha(-8); G.boardConf=Math.min(100,(G.boardConf||50)+2); return 'Presentaste el informe: no hay nada raro.'; }],
+            ['Bloquearlo con tus votos',`hace falta mayoría (${CD_MAYORIA}) · sospecha +5`,()=>cdBloquear(x,'informe'),'mal']]},
+  interpelacion:{ic:'🎤',t:()=>'Te quieren interpelar',
+    d:()=>`La oposición pide que expliques los resultados frente a toda la comisión (confianza de la CD: ${Math.round(G.boardConf||50)}).`,
+    mocion:true,
+    ops:x=>[['Dar la cara',(G.boardConf||50)>=50?'autoridad +5':'confianza de la CD −5 · autoridad +2',()=>{ if((G.boardConf||50)>=50){ autSuma(5); return 'Diste explicaciones y saliste fortalecido.'; } G.boardConf=Math.max(0,(G.boardConf||50)-5); autSuma(2); return 'Te dieron con todo, pero diste la cara.'; }],
+            ['Bloquearlo con tus votos',`hace falta mayoría (${CD_MAYORIA})`,()=>cdBloquear(x,'interpelacion')]]}
+};
+// La votación: 12 bancas, cada una con su ánimo (determinista por sesión).
+function cdVotos(interes,opoFavor,tag){
+  const C=cdEstado(), conf=G.boardConf===undefined?50:G.boardConf, aut=autoridad(), hi=G.fanMood===undefined?55:G.fanMood;
+  const L=[];
+  for(let i=0;i<C.ofi;i++){ const j=cdH(tag+'o'+i)%21-10; L.push({b:'ofi',si:conf>=35||j+conf-25>0}); }
+  for(let i=0;i<C.ind;i++){ const j=cdH(tag+'i'+i)%21-10; L.push({b:'ind',si:(conf-50)*0.5+(aut-50)*0.3+(hi-55)*0.2+interes+j>0}); }
+  for(let i=0;i<C.opo;i++){ const j=cdH(tag+'p'+i)%21-10; L.push({b:'opo',si:opoFavor?j>-6:interes+j>14}); }
+  return L;
+}
+function cdCuenta(L,op){ return L.filter(v=>v.si).length+Math.min(op||0,L.filter(v=>!v.si).length); }
+function cdBloquear(x,k){
+  const L=cdVotos(4,false,G.cdSesion.id+k), si=cdCuenta(L,x.op||0);
+  if(si>=CD_MAYORIA){ cdSospecha(k==='informe'?5:0); cdBanca(1,'ind','opo'); return `Bloqueaste la moción: ${si} a ${CD_BANCAS-si}. Un independiente se fue a la oposición.`; }
+  // no alcanzó: la moción sale igual
+  if(k==='informe'){ if(cdEstado().sosp>=35){ cdEscandalo('La oposición consiguió el informe y lo filtró'); return `No alcanzaron los votos (${si}). El informe salió y estalló.`; } cdSospecha(-5); return `No alcanzaron los votos (${si}). El informe salió y no había nada.`; }
+  G.boardConf=Math.max(0,(G.boardConf||50)-6); autSuma(-4); return `No alcanzaron los votos (${si}). Te interpelaron igual y quedaste peor.`;
+}
+// ─── la sesión ───
+function cdArmarSesion(){
+  const C=cdEstado(), id='cd'+cdSemAbs();
+  // la comisión acompaña el humor general: con la CD contenta se suma un independiente
+  const conf=G.boardConf===undefined?50:G.boardConf;
+  if(conf>=75&&C.ind>0) cdBanca(1,'ind','ofi'); else if(conf<35&&C.ofi>0) cdBanca(1,'ofi','ind');
+  const temas=[{k:'prop',hecho:false}];
+  const fav=['sobrino','proveedor','viaje','izquierda','barra'][~~(Math.random()*5)];
+  const quien=cdNombre(), banca=C.ind>0&&Math.random()<0.6?'ind':'ofi';
+  temas.push({k:fav,quien,banca,m:fav==='proveedor'?Math.round((0.3+(G.rep||60)/200)*10)/10:fav==='izquierda'?Math.round(Math.max(0.8,(G.rep||60)*0.04)*10)/10:0,hecho:false});
+  const mo=(conf<50&&Math.random()<0.6)?'interpelacion':'informe';
+  if(C.opo>=2) temas.push({k:mo,hecho:false,op:0});
+  G.cdSesion={id,sem:cdSemAbs(),temas,res:[]};
+  C.ult=cdSemAbs();
+  addPhoneMsg('board','Secretaría de la Comisión',`🏛️ Hay <b>sesión de Comisión Directiva</b>: ${temas.length} temas en el orden del día. Si no venís, se vota sin vos (tenés ${CD_VENCE} semanas).`,'🏛️');
+}
+function weeklyCD(){
+  if(!G||!cdHay()||(typeof juegoTerminado==='function'&&juegoTerminado())) return;
+  const C=cdEstado(), w=cdSemAbs();
+  // ¿estalla?
+  if(C.sosp>45&&Math.random()<(C.sosp-45)/200) cdEscandalo('Salió en los diarios cómo se maneja la plata del club');
+  // la sesión que nadie atendió se vota sin vos
+  if(G.cdSesion&&w-G.cdSesion.sem>=CD_VENCE){
+    if(G.cdSesion.temas.some(t=>!t.hecho)){
+      G.boardConf=Math.max(0,(G.boardConf||50)-3);
+      // sin vos: el favor se rechaza y la moción de la oposición sale
+      G.cdSesion.temas.forEach(t=>{ if(!t.hecho&&t.k!=='prop'&&CD_TEMAS[t.k]){ const T=CD_TEMAS[t.k], O=T.ops(t); try{ (T.mocion?O[0]:O[O.length-1])[2](); }catch(e){} } t.hecho=true; });
+      addPhoneMsg('board','Secretaría de la Comisión','🏛️ La sesión se hizo sin vos. La comisión no te lo perdona: confianza −3.','🏛️');
+    }
+    G.cdSesion=null;
+  }
+  if(!G.cdSesion&&(C.ult==null||w-C.ult>=CD_CADA)&&(G.week||1)>=2) cdArmarSesion();
+  // con mayoría opositora, todo cuesta más
+  if(C.opo>=CD_MAYORIA) G.boardConf=Math.max(0,(G.boardConf||50)-1);
+}
+function cdEscandalo(por){
+  const C=cdEstado(); C.esc=(C.esc||0)+1;
+  G.boardConf=Math.max(0,(G.boardConf||50)-15); G.fanMood=Math.max(0,(G.fanMood||55)-12); autSuma(-10);
+  cdSospecha(-30); cdBanca(2,'ofi','opo');
+  addPhoneMsg('board','Prensa',`🔥 <b>Escándalo en el club:</b> ${por}. La comisión se parte y la hinchada pide explicaciones.`,'🔥');
+  if(G.news) G.news.unshift({w:'S'+(G.week||1),ic:'🔥',type:'club',msg:'Escándalo en la Comisión Directiva: '+por+'.'});
+  lg('🔥','Escándalo: '+por);
+}
+function cdResolver(i,j){
+  if(!G||!G.cdSesion||!cdHay()) return;
+  const t=G.cdSesion.temas[i]; if(!t||t.hecho||t.k==='prop') return;
+  const O=CD_TEMAS[t.k].ops(t), op=O[j]; if(!op) return;
+  const txt=op[2]();
+  t.hecho=true; G.cdSesion.res.push(txt);
+  lg('🏛️',txt); flash('🏛️ '+txt);
+  updateUI();
+}
+function cdOperar(i){
+  if(!G||!G.cdSesion) return;
+  const t=G.cdSesion.temas[i]; if(!t||t.hecho) return;
+  t.op=(t.op||0)+1; cdSospecha(5);
+  flash('🤝 Prometiste un cargo a cambio del voto. Sospecha +5.');
+  updateUI();
+}
+function cdProponer(k){
+  if(!G||!G.cdSesion||!cdHay()) return;
+  const t=G.cdSesion.temas.find(x=>x.k==='prop'&&!x.hecho), P=CD_PROPS[k]; if(!t||!P||!P.ok()) return;
+  const L=cdVotos(P.int,!!P.opo,G.cdSesion.id+k), si=cdCuenta(L,t.op||0);
+  t.hecho=true; t.prop=k; t.si=si;
+  let txt;
+  if(si>=CD_MAYORIA){ txt=`Aprobada "${P.n}" (${si} a ${CD_BANCAS-si}). `+P.fx(); autSuma(1); }
+  else { txt=`Rechazada "${P.n}" (${si} a ${CD_BANCAS-si}).`; autSuma(-2); }
+  G.cdSesion.res.push(txt); lg('🏛️',txt); flash('🏛️ '+txt);
+  updateUI();
+}
+function cdSaltarProp(){ if(!G||!G.cdSesion) return; const t=G.cdSesion.temas.find(x=>x.k==='prop'&&!x.hecho); if(t){ t.hecho=true; G.cdSesion.res.push('No llevaste ninguna propuesta.'); } updateUI(); }
+// ─── la tarjeta ───
+function cdHTML(){
+  if(!G||!cdHay()) return '';
+  const C=cdEstado(), S=G.cdSesion, w=cdSemAbs();
+  const banca=(n,col,t)=>Array.from({length:n},()=>`<i style="background:${col}" title="${t}"></i>`).join('');
+  const sospCol=C.sosp>=60?'var(--red)':C.sosp>=35?'var(--gold)':'var(--green)';
+  let h=`<div class="cd-bancas" aria-label="Bancas de la comisión">${banca(C.ofi,'var(--green)','oficialismo')}${banca(C.ind,'var(--t3)','independiente')}${banca(C.opo,'var(--red)','oposición')}</div>
+    <div class="cd-leyenda"><span><b style="color:var(--green)">${C.ofi}</b> oficialismo</span><span><b>${C.ind}</b> independientes</span><span><b style="color:var(--red)">${C.opo}</b> oposición</span><span>mayoría: ${CD_MAYORIA}</span></div>
+    <div class="mpanel-row" style="margin-top:6px"><span>🕵️ Rumores sobre tu gestión</span><b style="color:${sospCol}">${Math.round(C.sosp)}/100</b></div>`;
+  if(C.opo>=CD_MAYORIA) h+=`<div class="cd-aviso">⚠️ La oposición tiene mayoría: te traba todo (confianza −1 por semana).</div>`;
+  if(!S){ const falta=C.ult==null?0:Math.max(0,CD_CADA-(w-C.ult)); return h+`<div class="cd-nota">Próxima sesión ${falta?'en '+falta+' semana'+(falta===1?'':'s'):'en estos días'}.</div>`; }
+  const vence=Math.max(0,CD_VENCE-(w-S.sem));
+  h+=`<div class="cd-nota" style="margin-top:8px">📅 Sesión abierta · ${vence?'se vota sin vos en '+vence+' semana'+(vence===1?'':'s'):'última semana para venir'}</div>`;
+  S.temas.forEach((t,i)=>{
+    if(t.k==='prop'){
+      if(t.hecho){ h+=`<div class="mpanel cd-tema hecho"><b>📋 Tu propuesta</b><span>${t.prop?_esc(CD_PROPS[t.prop].n)+' · '+(t.si>=CD_MAYORIA?'aprobada':'rechazada')+' ('+t.si+' votos)':'sin propuesta'}</span></div>`; return; }
+      h+=`<div class="mpanel cd-tema"><b>📋 Tu propuesta</b><div class="cd-ops">`+Object.keys(CD_PROPS).filter(k=>CD_PROPS[k].ok()).map(k=>{ const P=CD_PROPS[k], si=cdCuenta(cdVotos(P.int,!!P.opo,S.id+k),t.op||0);
+        return `<button class="cd-op" onclick="cdProponer('${k}')"><b>${_esc(P.n)}</b><span>${_esc(P.d)}</span><em style="color:${si>=CD_MAYORIA?'var(--green)':'var(--red)'}">${si} de ${CD_BANCAS} votos${si>=CD_MAYORIA?' · sale':' · no alcanza'}</em></button>`; }).join('')+
+        `</div><div class="cd-pie"><button class="cd-op chica mal" onclick="cdOperar(${i})">🤝 Prometer un cargo por un voto (sospecha +5)${t.op?' · ya '+t.op:''}</button><button class="cd-op chica" onclick="cdSaltarProp()">No llevar nada</button></div></div>`;
+      return;
+    }
+    const T=CD_TEMAS[t.k]; if(!T) return;
+    if(t.hecho){ h+=`<div class="mpanel cd-tema hecho"><b>${T.ic} ${_esc(T.t(t))}</b><span>resuelto</span></div>`; return; }
+    let extra='';
+    if(T.mocion){ const si=cdCuenta(cdVotos(4,false,S.id+t.k),t.op||0); extra=`<em style="color:${si>=CD_MAYORIA?'var(--green)':'var(--red)'}">Para bloquearla tenés ${si} de ${CD_MAYORIA} votos.</em>`; }
+    h+=`<div class="mpanel cd-tema"><b>${T.ic} ${_esc(T.t(t))}</b><div class="cd-d">${T.d(t)}</div>${extra}<div class="cd-ops">`+
+      T.ops(t).map((o,j)=>`<button class="cd-op${o[3]==='mal'?' mal':''}" onclick="cdResolver(${i},${j})"><b>${_esc(o[0])}</b><span>${o[1]}</span></button>`).join('')+
+      `</div>${T.mocion?`<div class="cd-pie"><button class="cd-op chica mal" onclick="cdOperar(${i})">🤝 Prometer un cargo por un voto (sospecha +5)${t.op?' · ya '+t.op:''}</button></div>`:''}</div>`;
+  });
+  if(S.res.length) h+=`<div class="cd-res">${S.res.map(r=>`<p>${_esc(r)}</p>`).join('')}</div>`;
+  return h;
+}
+// ═══════════════════════════════════════════════════════════════════════
+// FASE 122 · PRESIDENTE DE LA LIGA (CLAUDE.md)
+// ═══════════════════════════════════════════════════════════════════════
+// Otro modo, como el Draft y el Mundial: NO toca `G`. Sos el presidente de la
+// federación (la AFA, la Premier League, LaLiga…) y la liga se juega sola: vos
+// manejás todo lo que pasa afuera de la cancha — árbitros, contrato de TV,
+// sponsor, el tribunal, las propuestas que votan los clubes — y decidís si
+// gobernar limpio o ensuciarte. Los clubes votan tus propuestas y tu
+// reelección (un club, un voto), así que cada decisión le gusta a unos y le
+// cae mal a otros.
+// Todo el azar sale de la semilla de la gestión (`lpRng`), igual que el Draft:
+// recargar no vuelve a sortear nada. La fuerza de cada club sale de su plantel
+// real (la media de sus 15 mejores, con la cuenta del juego) una sola vez, al
+// arrancar.
+const LP_LS='dt_liga_pres', LP_LS_VIT='dt_liga_pres_vit';
+const LP_TURNOS=10;            // jornadas (bloques de fechas) por temporada, más o menos
+const LP_ELEC=2;               // elecciones cada 2 temporadas
+const LP_DEDO=5, LP_DEDO_VAR=2.5;   // cuánto vale un árbitro "a dedo" (puntos de fuerza)
+let LP=null;
+function lpGuardar(){ try{ if(LP) localStorage.setItem(LP_LS,JSON.stringify(LP)); else localStorage.removeItem(LP_LS); }catch(e){} }
+function lpLeer(){ try{ const s=localStorage.getItem(LP_LS); return s?JSON.parse(s):null; }catch(e){ return null; } }
+function lpVit(){ try{ return Object.assign({gest:0,temps:0,mejor:0,lista:[]},JSON.parse(localStorage.getItem(LP_LS_VIT)||'{}')); }catch(e){ return {gest:0,temps:0,mejor:0,lista:[]}; } }
+function lpVitGuardar(v){ try{ localStorage.setItem(LP_LS_VIT,JSON.stringify(v)); }catch(e){} }
+function lpRng(tag){ return drRng(drH(LP.seed+'|'+LP.temp+'|'+LP.turno+'|'+tag)); }
+function lpCl(x,a,b){ return Math.max(a,Math.min(b,x)); }
+function lpR1(x){ return Math.round(x*10)/10; }
+function lpM(x){ const a=Math.abs(x); return (x<0?'-':'')+'€'+(a>=100?Math.round(a):a.toFixed(1))+'M'; }
+function lpFed(lg){ const f=FEDERACION[lg||LP.lg]||'la federación'; return f; }
+function lpNom(i){ return LP.clubs[i]?LP.clubs[i].n:'—'; }
+function lpEsc(i,s){ try{ return clubCrest(lpNom(i),s||18); }catch(e){ return ''; } }
+function lpNoti(x,tipo){ LP.noti.unshift({t:`T${LP.temp} · F${Math.max(1,LP.fecha)}`,x,tipo:tipo||''}); if(LP.noti.length>40) LP.noti.length=40; }
+// ─── la fuerza de cada club: la media de sus 15 mejores, con la cuenta del juego ───
+function lpPoder(lg){
+  const tag=ligaDB(lg), db=window.PLAYERS_DB||[], por={};
+  db.forEach(r=>{ if(r[6]!==tag||!r[5])return; (por[r[5]]=por[r[5]]||[]).push(r); });
+  const pw={}, val={};
+  for(const c in por){
+    const R=por[c]; if(R.length<LIGA_MIN_PLANTEL) continue;
+    const rats=R.map(r=>{ try{ return _filaAJugador(r,0,c).rat||60; }catch(e){ return 60; } }).sort((a,b)=>b-a).slice(0,15);
+    pw[c]=lpR1(rats.reduce((s,x)=>s+x,0)/rats.length);
+    val[c]=R.reduce((s,r)=>s+(r[7]||0),0);
+  }
+  return {pw,val};
+}
+// ─── el ranking: grande / mediano / chico, por fuerza ───
+function lpPct(i){
+  const o=LP.clubs.map((c,j)=>j).sort((a,b)=>LP.clubs[b].pw-LP.clubs[a].pw);
+  return o.indexOf(i)/Math.max(1,o.length-1);
+}
+function lpGrande(i){ return lpPct(i)<0.25; }
+function lpChico(i){ return lpPct(i)>0.6; }
+// ─── la tabla ───
+function lpPts(c){ return c.pts-(c.san||0); }
+function lpTabla(){
+  return LP.clubs.map((c,i)=>i).sort((a,b)=>{ const A=LP.clubs[a], B=LP.clubs[b];
+    return (lpPts(B)-lpPts(A))||((B.gf-B.gc)-(A.gf-A.gc))||(B.gf-A.gf)||A.n.localeCompare(B.n); });
+}
+function lpPos(i){ return lpTabla().indexOf(i)+1; }
+function lpFixture(n,rng,doble){
+  const ids=[...Array(n).keys()];
+  for(let i=n-1;i>0;i--){ const j=~~(rng()*(i+1)); [ids[i],ids[j]]=[ids[j],ids[i]]; }
+  if(n%2) ids.push(-1);
+  const m=ids.length, F=[];
+  for(let r=0;r<m-1;r++){
+    const f=[];
+    for(let i=0;i<m/2;i++){ const a=ids[i], b=ids[m-1-i]; if(a<0||b<0) continue; f.push(r%2?[b,a]:[a,b]); }
+    F.push(f); ids.splice(1,0,ids.pop());
+  }
+  if(doble) F.slice().forEach(f=>F.push(f.map(([a,b])=>[b,a])));
+  return F;
+}
+function lpPoisson(l,rng){ const L=Math.exp(-l); let k=0,p=1; do{ k++; p*=rng(); }while(p>L&&k<12); return k-1; }
+// El partido: la misma escala que `arSimPair` (+2 de localía) más lo que mueva el árbitro.
+function lpPartido(h,a,rng,bias){
+  const dd=lpCl(LP.clubs[h].pw-LP.clubs[a].pw+2+(bias[h]||0)-(bias[a]||0),-12,12);
+  const gh=lpPoisson(Math.max(.25,1.35+dd*0.085),rng), ga=lpPoisson(Math.max(.2,1.10-dd*0.07),rng);
+  return [gh,ga];
+}
+function lpAnota(h,a,gh,ga){
+  const H=LP.clubs[h], A=LP.clubs[a];
+  H.pj++; A.pj++; H.gf+=gh; H.gc+=ga; A.gf+=ga; A.gc+=gh;
+  if(gh>ga){ H.g++; A.p++; H.pts+=3; } else if(gh<ga){ A.g++; H.p++; A.pts+=3; } else { H.e++; A.e++; H.pts++; A.pts++; }
+}
+// ─── las métricas ───
+function lpSosp(d){ LP.m.sosp=lpCl(LP.m.sosp+d,0,100); }
+function lpCred(d){ LP.m.cred=lpCl(LP.m.cred+d,0,100); }
+function lpAud(d){ LP.m.aud=lpCl(LP.m.aud+d,0,100); }
+function lpAfi(i,d){ if(LP.clubs[i]) LP.clubs[i].afi=lpCl(LP.clubs[i].afi+d,0,100); }
+function lpAfiTodos(d,menos){ LP.clubs.forEach((c,i)=>{ if(i!==menos) lpAfi(i,d); }); }
+function lpTvVal(){ return Math.round(LP.tvBase*(0.6+LP.m.aud*0.008)*10)/10; }
+function lpTurnosTemp(){ return Math.ceil(LP.fix.length/LP.bloque); }
+// ═══ ARRANCAR ═══
+function lpLigas(){ try{ return ligasJugables(); }catch(e){ return []; } }
+function lpEmpezar(lg,seed){
+  const ov=document.getElementById('lpOv');
+  const {pw,val}=lpPoder(lg);
+  const cl=clubesDeCategoria(lg).filter(c=>pw[c]!=null);
+  if(cl.length<8){ if(ov) ov.innerHTML=drBarra({ic:'🏛️',t:'Presidente de la liga',x:'ligaPresCerrar()'})+`<div class="dr-wrap"><div class="dr-panel err">No hay clubes completos para armar esa liga.</div><div class="dr-pie"><button class="dr-btn2" onclick="LP=null;lpRender()">◀ Elegir otra</button></div></div>`; return; }
+  const pool=Object.keys(pw).filter(c=>!cl.includes(c)).sort((a,b)=>pw[b]-pw[a]).slice(0,14).map(c=>({n:c,pw:pw[c]}));
+  const valLiga=cl.reduce((s,c)=>s+(val[c]||0),0);
+  seed=(seed==null?((Date.now()^(Math.random()*1e9))>>>0):seed)>>>0;
+  const avg=cl.reduce((s,c)=>s+pw[c],0)/cl.length;
+  const tvBase=Math.max(8,Math.round(valLiga*0.12));
+  const r0=drRng(drH(seed+'|ini'));
+  const desc=DESCENSOS[lg]!==undefined?DESCENSOS[lg]:2;
+  LP={v:1,seed,lg,anio:(typeof anioBase==='function'?anioBase():2026),temp:1,turno:0,tt:0,fecha:0,
+    clubs:cl.map(c=>({n:c,pw:pw[c],afi:Math.round(42+r0()*16),pj:0,g:0,e:0,p:0,gf:0,gc:0,pts:0,san:0})),
+    pool,tvBase,audBase:Math.round(lpCl(50+(avg-66)*2.2,28,82)),
+    tv:{n:'Contrato vigente',m:tvBase,aud:0},spon:null,
+    reglas:{reparto:'merito',var:false,playoff:false,desc,tope:false,clasicos:false,horario:false,sueldo:false},
+    m:{caja:lpR1(tvBase*0.12),aud:0,cred:60,sosp:0,bolsa:0,escAud:0},
+    ref:{t:'sorteo',fav:-1,con:-1},debe:-1,fx:{},
+    pend:[],prop:null,noti:[],ult:[],hist:[],msg:'',esc:0,fin:null};
+  LP.m.aud=LP.audBase;
+  lpNuevaTemporada(); lpNuevoTurno();
+  lpNoti(`Asumiste como presidente de ${lpFed()}. ${LP.clubs.length} clubes, un voto cada uno.`,'ok');
+  lpGuardar(); lpRender();
+}
+function lpNuevaTemporada(){
+  const rng=lpRng('fix'), n=LP.clubs.length;
+  LP.clubs.forEach(c=>{ c.pj=c.g=c.e=c.p=c.gf=c.gc=c.pts=c.san=0; });
+  LP.fix=lpFixture(n,rng,n<=20);
+  LP.bloque=Math.max(1,Math.ceil(LP.fix.length/LP_TURNOS));
+  LP.fecha=0; LP.tt=0;
+}
+// ═══ LOS EXPEDIENTES ═══
+// En `LP.pend` van datos planos {k, c, m, ...}; lo que hace cada opción vive acá
+// afuera (las funciones no se guardan), igual que los dilemas de la carrera.
+function lpClubAzar(rng,filtro){
+  const L=LP.clubs.map((c,i)=>i).filter(filtro||(()=>true));
+  return L.length?L[~~(rng()*L.length)]:~~(rng()*LP.clubs.length);
+}
+function lpNuevoTurno(){
+  LP.turno++; LP.tt++; LP.prop=null; LP.ref={t:'sorteo',fav:-1,con:-1}; LP.fx={};
+  const rng=lpRng('ev'), E=[], T=lpTabla(), n=LP.clubs.length;
+  if(LP.tt===1){
+    // arranque de temporada: el contrato de TV y el sponsor del torneo
+    const v=lpTvVal(), sob=~~(rng()*3);
+    E.push({k:'tv',v,sob});
+    const sv=LP.tvBase;
+    E.push({k:'spon',ap:lpR1(sv*0.10),ba:lpR1(sv*0.07),ce:lpR1(sv*0.06),sob:lpR1(sv*0.012)});
+  } else {
+    const pool=['soborno','tribunal','grande','deuda','gobierno','soborno','tribunal'];
+    if(LP.m.sosp>=35) pool.push('periodista','periodista','periodista');
+    if(LP.spon&&LP.spon.tipo==='ap') pool.push('arreglo');
+    const cuantos=1+(rng()<0.45?1:0), usados=[];
+    for(let k=0;k<cuantos;k++){
+      let t, guard=0; do{ t=pool[~~(rng()*pool.length)]; }while(usados.includes(t)&&guard++<20);
+      if(usados.includes(t)) continue; usados.push(t);
+      const ab=T.slice(Math.floor(n*0.6)), ar=T.slice(0,Math.ceil(n*0.35));
+      if(t==='soborno'){ const c=rng()<0.6?ab[~~(rng()*ab.length)]:ar[~~(rng()*ar.length)]; E.push({k:t,c,m:lpR1(LP.tvBase*(0.004+rng()*0.008))}); }
+      else if(t==='tribunal') E.push({k:t,c:lpClubAzar(rng),grave:rng()<0.5,multa:lpR1(LP.tvBase*0.006)});
+      else if(t==='grande') E.push({k:t,c:lpClubAzar(rng,i=>lpGrande(i))});
+      else if(t==='deuda') E.push({k:t,c:lpClubAzar(rng,i=>lpChico(i)),m:lpR1(LP.tvBase*(0.015+rng()*0.02))});
+      else if(t==='gobierno') E.push({k:t});
+      else if(t==='periodista'){ const med=(MEDIOS_LIGA[LP.lg]||['un diario']); let c=-1, mn=999; LP.clubs.forEach((x,i)=>{ if(x.afi<mn){ mn=x.afi; c=i; } }); E.push({k:t,med:med[~~(rng()*med.length)],m:lpR1(LP.tvBase*0.01),c}); }
+      else if(t==='arreglo'){ const f=LP.fix[Math.max(0,LP.fecha-1)]||LP.fix[0], p=f[~~(rng()*f.length)]; E.push({k:t,h:p[0],a:p[1]}); }
+    }
+  }
+  LP.pend=E;
+}
+const LP_SPON_N={ap:'una casa de apuestas',ba:'un banco',ce:'una cervecería'};
+const LP_EV={
+  tv:{ic:'📺',t:()=>'El contrato de televisión',
+    d:e=>`Se vence el contrato y hay tres ofertas. Con la audiencia de hoy (${Math.round(LP.m.aud)}), la tele paga alrededor de <b>${lpM(e.v)}</b> por temporada. A los clubes les toca el 90%; la liga se queda con el 10%.`,
+    ops:e=>{
+      const O=[
+        ['📡 Cable premium',`${lpM(e.v*1.15)} por temporada · audiencia −5 (hay que pagar para verlo)`,()=>{ LP.tv={n:'Cable premium',m:lpR1(e.v*1.15),aud:-5}; return 'Firmaste con el cable: más plata, menos gente mirando.'; }],
+        ['📺 TV abierta',`${lpM(e.v*0.80)} por temporada · audiencia +6`,()=>{ LP.tv={n:'TV abierta',m:lpR1(e.v*0.8),aud:6}; return 'La liga va por la tele abierta: menos plata, mucha más gente.'; }],
+        ['📱 Plataforma de streaming',`${lpM(e.v)} por temporada · audiencia igual`,()=>{ LP.tv={n:'Streaming',m:lpR1(e.v),aud:0}; return 'Firmaste con la plataforma.'; }]];
+      const s=O[e.sob];
+      O.push([s[0]+' con "comisión"',`${lpM(e.v*([1.15,0.8,1][e.sob]-0.08))} por temporada · para vos ${lpM(e.v*0.03)} · sospecha +10`,()=>{ s[2](); LP.tv.m=lpR1(e.v*([1.15,0.8,1][e.sob]-0.08)); LP.tv.n+=' (con comisión)'; LP.m.bolsa=lpR1(LP.m.bolsa+e.v*0.03); lpSosp(10); return 'El canal te pasó una comisión por abajo. El contrato salió un poco peor para los clubes.'; },'mal']);
+      return O; }},
+  spon:{ic:'🤝',t:()=>'El sponsor del torneo',
+    d:()=>'Tres marcas quieren ponerle el nombre a la liga. La plata del sponsor es mitad para la caja de la liga.',
+    ops:e=>[
+      ['🎰 Casa de apuestas',`${lpM(e.ap)} por temporada · credibilidad −4 · después puede haber partidos raros`,()=>{ LP.spon={tipo:'ap',m:e.ap}; lpCred(-4); return 'La liga lleva el nombre de una casa de apuestas.'; }],
+      ['🏦 Banco',`${lpM(e.ba)} por temporada`,()=>{ LP.spon={tipo:'ba',m:e.ba}; return 'Un banco le pone el nombre a la liga.'; }],
+      ['🍺 Cervecería',`${lpM(e.ce)} por temporada · audiencia +1`,()=>{ LP.spon={tipo:'ce',m:e.ce}; lpAud(1); return 'Una cervecería le pone el nombre a la liga.'; }],
+      ['🏦 Banco, y un sobre para vos',`${lpM(e.ba*0.9)} por temporada · para vos ${lpM(e.sob)} · sospecha +8`,()=>{ LP.spon={tipo:'ba',m:lpR1(e.ba*0.9)}; LP.m.bolsa=lpR1(LP.m.bolsa+e.sob); lpSosp(8); return 'Firmaste con el banco y te quedó algo en el bolsillo.'; },'mal']]},
+  soborno:{ic:'💼',t:e=>`${lpNom(e.c)} te ofrece plata`,
+    d:e=>`El presidente de <b>${_esc(lpNom(e.c))}</b> (${lpPos(e.c)}º) te deja un sobre con <b>${lpM(e.m)}</b> para que "lo ayudes" con los árbitros. Si lo agarrás, en esta jornada le tenés que poner árbitros a favor.`,
+    ops:e=>[
+      ['Agarrar el sobre',`para vos ${lpM(e.m)} · sospecha +12 · ${_esc(lpNom(e.c))} +15 · le debés árbitros esta jornada`,()=>{ LP.m.bolsa=lpR1(LP.m.bolsa+e.m); lpSosp(12); lpAfi(e.c,15); LP.debe=e.c; return `Agarraste la plata de ${lpNom(e.c)}. Ahora te toca cumplir.`; },'mal'],
+      ['Rechazarlo',`${_esc(lpNom(e.c))} −8 · credibilidad +2`,()=>{ lpAfi(e.c,-8); lpCred(2); return 'Le devolviste el sobre.'; }],
+      ['Denunciarlo',`${_esc(lpNom(e.c))} −22 y −3 puntos · credibilidad +6 · sospecha −4`,()=>{ lpAfi(e.c,-22); LP.clubs[e.c].san+=3; lpCred(6); lpSosp(-4); return `Denunciaste a ${lpNom(e.c)}: el tribunal le sacó 3 puntos.`; }]]},
+  tribunal:{ic:'⚖️',t:e=>`Incidentes con la hinchada de ${lpNom(e.c)}`,
+    d:e=>`La barra de <b>${_esc(lpNom(e.c))}</b> tiró bengalas y frenó el partido. Los informes dicen que fue <b>${e.grave?'grave':'algo menor'}</b>. Decidís vos.`,
+    ops:e=>[
+      ['Quitarle 3 puntos',`${_esc(lpNom(e.c))} −20 · ${e.grave?'credibilidad +3':'parece persecución: sospecha +7, credibilidad −2'}`,()=>{ LP.clubs[e.c].san+=3; lpAfi(e.c,-20); if(e.grave) lpCred(3); else { lpSosp(7); lpCred(-2); } return `El tribunal le sacó 3 puntos a ${lpNom(e.c)}.`; },e.grave?'':'mal'],
+      ['Una multa',`caja +${lpM(e.multa)} · ${_esc(lpNom(e.c))} −6${e.grave?' · credibilidad −1':''}`,()=>{ LP.m.caja=lpR1(LP.m.caja+e.multa); lpAfi(e.c,-6); if(e.grave) lpCred(-1); return `Multa para ${lpNom(e.c)}.`; }],
+      ['Archivarlo',`${_esc(lpNom(e.c))} +6 · ${e.grave?'credibilidad −6, sospecha +5':'credibilidad +1'}`,()=>{ lpAfi(e.c,6); if(e.grave){ lpCred(-6); lpSosp(5); } else lpCred(1); return 'El expediente quedó en un cajón.'; },e.grave?'mal':'']]},
+  grande:{ic:'📞',t:e=>`Llamado de ${lpNom(e.c)}`,
+    d:e=>`<b>${_esc(lpNom(e.c))}</b> quiere elegir el árbitro de su partido más importante de la jornada. "Nos lo debés", dicen.`,
+    ops:e=>[
+      ['Dárselo',`${_esc(lpNom(e.c))} +12 · juega con árbitro a favor esta jornada · sospecha +5`,()=>{ LP.fx.fav2=e.c; lpAfi(e.c,12); lpSosp(5); return `${lpNom(e.c)} va a tener el árbitro que pidió.`; },'mal'],
+      ['Que se sortee como siempre',`${_esc(lpNom(e.c))} −10 · credibilidad +2`,()=>{ lpAfi(e.c,-10); lpCred(2); return 'El árbitro se sortea como en todos los partidos.'; }]]},
+  deuda:{ic:'💸',t:e=>`${lpNom(e.c)} no paga los sueldos`,
+    d:e=>`<b>${_esc(lpNom(e.c))}</b> debe tres meses de sueldo y el sindicato amenaza con paro. Pide un adelanto de <b>${lpM(e.m)}</b>.`,
+    ops:e=>[
+      ['Rescatarlo con la caja de la liga',`caja −${lpM(e.m)} · ${_esc(lpNom(e.c))} +18 · los demás −2`,()=>{ LP.m.caja=lpR1(LP.m.caja-e.m); lpAfi(e.c,18); lpAfiTodos(-2,e.c); return `La liga le adelantó ${lpM(e.m)} a ${lpNom(e.c)}.`; },'',()=>LP.m.caja>=e.m],
+      ['Descontarle 6 puntos',`${_esc(lpNom(e.c))} −25 · credibilidad +2`,()=>{ LP.clubs[e.c].san+=6; lpAfi(e.c,-25); lpCred(2); return `${lpNom(e.c)} pierde 6 puntos por la deuda.`; }],
+      ['Darle tiempo',`${_esc(lpNom(e.c))} +4 · credibilidad −3 · sospecha +2`,()=>{ lpAfi(e.c,4); lpCred(-3); lpSosp(2); return `Le diste tiempo a ${lpNom(e.c)}.`; }]]},
+  gobierno:{ic:'🚓',t:()=>'El gobierno pide jugar sin visitantes',
+    d:()=>'Después de los últimos incidentes, el ministerio de seguridad pide que esta jornada se juegue sin hinchas visitantes.',
+    ops:()=>[
+      ['Aceptar',`audiencia −3 · credibilidad +3`,()=>{ lpAud(-3); lpCred(3); return 'La jornada se juega sin visitantes.'; }],
+      ['Negarse',`credibilidad −2 · puede haber incidentes`,()=>{ lpCred(-2); const r=lpRng('gob')(); if(r<0.35){ lpCred(-6); lpAud(2); return 'Hubo incidentes graves en dos canchas: el gobierno te apunta a vos.'; } return 'Se jugó con visitantes y no pasó nada.'; }]]},
+  periodista:{ic:'🕵️',t:e=>`${e.med} investiga`,
+    d:e=>`Un periodista de <b>${_esc(e.med)}</b> está juntando pruebas sobre cómo se manejan los árbitros y la plata de la liga. Sospecha que hay de todo (sospecha: ${Math.round(LP.m.sosp)}).`,
+    ops:e=>[
+      ['Pagarle para que no publique',`${LP.m.bolsa>=e.m?'de tu bolsillo':'de la caja'} ${lpM(e.m)} · sospecha −12 · 25% de que publique igual`,()=>{ if(LP.m.bolsa>=e.m) LP.m.bolsa=lpR1(LP.m.bolsa-e.m); else LP.m.caja=lpR1(LP.m.caja-e.m); lpSosp(-12); if(lpRng('per')()<0.25){ lpEscandalo('Publicó igual, y encima con el pago adentro'); return 'Le pagaste… y publicó igual.'; } return 'La nota no salió.'; },'mal'],
+      ['Desmentir todo',`credibilidad −3 · puede estallar (${Math.round(LP.m.sosp/1.3)}%)`,()=>{ lpCred(-3); if(lpRng('des')()<LP.m.sosp/130){ lpEscandalo('La nota salió y tu desmentida quedó en ridículo'); return 'No alcanzó con desmentir.'; } lpSosp(-5); return 'La nota salió floja y nadie le dio bola.'; }],
+      ['Entregar a un club',`${_esc(lpNom(e.c))} (el que peor te cae) −30 y −6 puntos · sospecha −18`,()=>{ LP.clubs[e.c].san+=6; lpAfi(e.c,-30); lpSosp(-18); lpCred(2); return `Le tiraste el fardo a ${lpNom(e.c)}: lo sancionaron con 6 puntos.`; },'mal'],
+      ['Hacerte cargo',`credibilidad −12 · sospecha −35`,()=>{ lpCred(-12); lpSosp(-35); lpAud(2); return 'Diste la cara en una conferencia. Te destrozaron, pero se terminó.'; }]]},
+  arreglo:{ic:'🎰',t:e=>`Apuestas raras en ${lpNom(e.h)}–${lpNom(e.a)}`,
+    d:e=>`La casa de apuestas que patrocina la liga detectó movimientos raros en <b>${_esc(lpNom(e.h))} – ${_esc(lpNom(e.a))}</b>. Si investigás, el sponsor puede irse.`,
+    ops:e=>[
+      ['Investigar a fondo',`credibilidad +5 · los dos clubes −8 · 50% de que se vaya el sponsor`,()=>{ lpCred(5); lpAfi(e.h,-8); lpAfi(e.a,-8); if(lpRng('arr')()<0.5){ LP.spon=null; return 'Investigaste y la casa de apuestas rescindió el contrato.'; } return 'Investigaste: hubo suspensiones y el sponsor se quedó.'; }],
+      ['Cajonearlo',`sospecha +7 · el sponsor te lo agradece: caja +${lpM((LP.spon?LP.spon.m:0)*0.2)}`,()=>{ lpSosp(7); LP.m.caja=lpR1(LP.m.caja+(LP.spon?LP.spon.m*0.2:0)); return 'El expediente desapareció.'; },'mal']]}
+};
+function lpResolver(i,j){
+  if(!LP||!LP.pend[i]) return;
+  const e=LP.pend[i], O=LP_EV[e.k].ops(e), op=O[j]; if(!op) return;
+  if(op[4]&&!op[4]()) return;
+  const txt=op[2]();
+  LP.pend.splice(i,1);
+  if(txt) lpNoti(LP_EV[e.k].ic+' '+txt,op[3]==='mal'?'mal':'');
+  LP.msg=txt||'';
+  lpChequeoFin(); lpGuardar(); lpRender();
+}
+// ═══ EL ESCÁNDALO Y LA MOCIÓN DE CENSURA ═══
+function lpEscandalo(por){
+  LP.esc++;
+  const d=8+Math.round(LP.m.sosp/6);
+  lpCred(-d); lpAud(2); LP.m.escAud=6; lpSosp(-25); lpAfiTodos(-4);
+  lpNoti(`🔥 Escándalo: ${por}. Credibilidad −${d}.`,'mal');
+  if(LP.m.cred<30) lpCensura();
+}
+function lpJit(i,tag){ return (drH(LP.seed+'|'+tag+'|'+LP.clubs[i].n)%13)-6; }
+function lpCensura(){
+  let contra=0;
+  LP.clubs.forEach((c,i)=>{ const s=c.afi-50+(LP.m.cred-50)*0.3+lpJit(i,'cen'+LP.temp+LP.turno); if(s<-8) contra++; });
+  const n=LP.clubs.length;
+  lpNoti(`🗳️ Moción de censura: ${contra} de ${n} clubes votaron para sacarte.`,contra>n/2?'mal':'ok');
+  if(contra>n/2) lpTerminar('censura',`Los clubes te sacaron con una moción de censura (${contra} de ${n}).`);
+}
+function lpChequeoFin(){
+  if(LP.fin) return;
+  if(LP.m.sosp>=100) lpTerminar('justicia','La justicia te imputó: la sospecha llegó al tope y aparecieron las pruebas.');
+}
+// ═══ LA ASAMBLEA: propuestas que votan los clubes ═══
+// Cada propuesta le interesa distinto a un grande que a un chico. Un club vota
+// que sí si su afinidad con vos + su interés pasa de cero; los que quedan cerca
+// del cero son "dudosos" y se definen en la votación.
+const LP_PROPS={
+  rep_igual:{n:'Reparto igualitario de la TV',d:'Todos cobran lo mismo de la televisión.',dos:false,ok:()=>LP.reglas.reparto!=='igual',int:i=>(lpPct(i)-0.5)*50,fx:()=>{ LP.reglas.reparto='igual'; }},
+  rep_merito:{n:'Reparto de la TV por mérito',d:'Cobra más el que termina más arriba.',dos:false,ok:()=>LP.reglas.reparto!=='merito',int:i=>(0.5-lpPos(i)/LP.clubs.length)*30,fx:()=>{ LP.reglas.reparto='merito'; }},
+  rep_conv:{n:'Reparto de la TV por convocatoria',d:'Cobra más el que más gente mueve: los grandes.',dos:false,ok:()=>LP.reglas.reparto!=='conv',int:i=>(0.5-lpPct(i))*50,fx:()=>{ LP.reglas.reparto='conv'; }},
+  var:{n:'Poner el VAR',d:'Cuesta plata a la liga, sube la credibilidad y hace que los árbitros "a dedo" muevan menos y se noten más.',dos:false,ok:()=>!LP.reglas.var,int:i=>lpGrande(i)?12:lpChico(i)?-8:4,fx:()=>{ LP.reglas.var=true; lpCred(8); }},
+  playoff:{n:'Playoff al final de la temporada',d:'Los cuatro primeros juegan semis y final por el título. Audiencia +6.',dos:true,ok:()=>!LP.reglas.playoff,int:i=>(lpPct(i)-0.4)*30,fx:()=>{ LP.reglas.playoff=true; }},
+  desc_mas:{n:'Un descenso más',d:'Más en juego abajo de la tabla. Audiencia +3.',dos:true,ok:()=>LP.reglas.desc<4&&LP.pool.length>LP.reglas.desc,int:i=>(0.5-lpPct(i))*50-(lpPos(i)>LP.clubs.length*0.75?15:0),fx:()=>{ LP.reglas.desc++; lpAud(3); }},
+  desc_menos:{n:'Un descenso menos',d:'Menos clubes bajan al final. Audiencia −3.',dos:true,ok:()=>LP.reglas.desc>0,int:i=>(lpPct(i)-0.5)*40+(lpPos(i)>LP.clubs.length*0.75?15:0),fx:()=>{ LP.reglas.desc--; lpAud(-3); }},
+  tope:{n:'Tope salarial',d:'Nadie puede gastar más que una cifra. Credibilidad +4.',dos:false,ok:()=>!LP.reglas.tope,int:i=>(lpPct(i)-0.5)*40,fx:()=>{ LP.reglas.tope=true; lpCred(4); LP.clubs.forEach(c=>{ c.pw=lpR1(c.pw+(66-c.pw)*0.04); }); }},
+  clasicos:{n:'La fecha de los clásicos',d:'Una fecha especial con los clásicos juntos. Audiencia +4.',dos:false,ok:()=>!LP.reglas.clasicos,int:i=>lpGrande(i)?15:2,fx:()=>{ LP.reglas.clasicos=true; }},
+  horario:{n:'Los grandes en el horario central',d:'Los partidos de los grandes van a la noche; los chicos, al mediodía. Audiencia +3.',dos:false,ok:()=>!LP.reglas.horario,int:i=>lpGrande(i)?10:lpChico(i)?-8:0,fx:()=>{ LP.reglas.horario=true; }},
+  sueldo:{n:'Aumentarte el sueldo',d:'El presidente de la liga cobra más. Nadie lo quiere, pero…',dos:false,ok:()=>!LP.reglas.sueldo,int:()=>-18,fx:()=>{ LP.reglas.sueldo=true; }}
+};
+function lpPrediccion(id){
+  const P=LP_PROPS[id], tag='prop'+id+LP.temp;
+  return LP.clubs.map((c,i)=>{ const it=Math.round(P.int(i)), s=c.afi-50+it+lpJit(i,tag)+(LP.fx.comp&&LP.fx.comp[i]?30:0); return {i,it,s,v:s>=10?'si':s<=-10?'no':'duda'}; });
+}
+function lpComprarCosto(){ return lpR1(Math.max(0.1,LP.tvBase*0.005)); }
+function lpProponer(id){
+  if(!LP||LP.prop||!LP_PROPS[id]) return;
+  const P=LP_PROPS[id], V=lpPrediccion(id), n=LP.clubs.length, nec=P.dos?Math.ceil(n*2/3):Math.floor(n/2)+1;
+  const si=V.filter(v=>v.v==='si').length, no=V.filter(v=>v.v==='no').length, du=n-si-no;
+  const comp=V.filter(v=>v.v!=='si'&&v.s>-25).length, costo=lpComprarCosto();
+  const fila=v=>`<div class="lp-vt ${v.v}">${lpEsc(v.i,16)}<span>${_esc(lpNom(v.i))}</span><i>${v.it>0?'le conviene':v.it<0?'no le conviene':'le da igual'}</i><b>${v.v==='si'?'Sí':v.v==='no'?'No':'Duda'}</b></div>`;
+  drModal(`🗳️ ${P.n}`,`${P.d} Necesita ${nec} votos de ${n}${P.dos?' (dos tercios: cambia el estatuto)':''}.`,
+    `<div class="dr-kpis" style="margin-bottom:10px"><div class="dr-kpi"><b style="color:var(--green)">${si}</b><span>votan sí</span></div><div class="dr-kpi"><b style="color:var(--gold)">${du}</b><span>dudan</span></div><div class="dr-kpi"><b style="color:var(--red)">${no}</b><span>votan no</span></div><div class="dr-kpi"><b>${nec}</b><span>necesitás</span></div></div>
+     <div class="dr-pie" style="margin:0 0 10px"><button class="dr-btn" onclick="lpVotar('${id}')">Llamar a votación</button>${comp?`<button class="dr-btn2 lp-mal" onclick="lpComprar('${id}')">💰 Repartir favores (${Math.min(comp,8)} votos · ${lpM(costo*Math.min(comp,8))} de la caja · sospecha +${3*Math.min(comp,8)})</button>`:''}<button class="dr-btn2" onclick="drCerrarOfer()">Mejor no</button></div>
+     <div class="lp-vts">${V.sort((a,b)=>b.s-a.s).map(fila).join('')}</div>`);
+}
+function lpComprar(id){
+  const V=lpPrediccion(id).filter(v=>v.v!=='si'&&v.s>-25).sort((a,b)=>b.s-a.s).slice(0,8);
+  const costo=lpComprarCosto();
+  LP.fx.comp=LP.fx.comp||{};
+  V.forEach(v=>{ LP.fx.comp[v.i]=1; LP.m.caja=lpR1(LP.m.caja-costo); lpSosp(3); });
+  lpNoti(`💰 Repartiste favores entre ${V.length} clubes antes de la votación.`,'mal');
+  lpGuardar(); lpProponer(id);
+}
+function lpVotar(id){
+  if(!LP||LP.prop) return;
+  const P=LP_PROPS[id], V=lpPrediccion(id), n=LP.clubs.length, nec=P.dos?Math.ceil(n*2/3):Math.floor(n/2)+1, rng=lpRng('voto'+id);
+  let si=0; V.forEach(v=>{ if(v.v==='si'||(v.v==='duda'&&rng()<0.5+v.s/20)) si++; });
+  LP.prop=id; LP.fx.comp=null;
+  const sale=si>=nec;
+  if(sale){ P.fx(); V.forEach(v=>lpAfi(v.i,Math.round(v.it/4))); }
+  else lpCred(-1);
+  const txt=`🗳️ ${P.n}: ${si} a ${n-si}. ${sale?'Aprobada.':'Rechazada (hacían falta '+nec+').'}`;
+  lpNoti(txt,sale?'ok':'mal'); LP.msg=txt;
+  drCerrarOfer(); lpGuardar(); lpRender();
+}
+// ═══ LOS ÁRBITROS DE LA JORNADA ═══
+function lpRef(t){ if(!LP) return; LP.ref.t=t; if(t!=='dedo'){ LP.ref.fav=-1; LP.ref.con=-1; } lpGuardar(); lpRender(); }
+function lpRefClub(q,v){ if(!LP) return; LP.ref[q]=+v; if(LP.ref.fav===LP.ref.con&&LP.ref.fav>=0){ if(q==='fav') LP.ref.con=-1; else LP.ref.fav=-1; } lpGuardar(); lpRender(); }
+// ═══ JUGAR LA JORNADA ═══
+function lpJugar(){
+  if(!LP||LP.fin||LP.pend.length) return;
+  const rng=lpRng('pt'), n=LP.clubs.length, bias={}, R=LP.ref, B=LP.reglas.var?LP_DEDO_VAR:LP_DEDO;
+  const dedo=R.t==='dedo'&&(R.fav>=0||R.con>=0);
+  if(dedo){ if(R.fav>=0) bias[R.fav]=(bias[R.fav]||0)+B; if(R.con>=0) bias[R.con]=(bias[R.con]||0)-B; }
+  if(LP.fx.fav2!=null) bias[LP.fx.fav2]=(bias[LP.fx.fav2]||0)+3;
+  const desde=LP.fecha, hasta=Math.min(LP.fix.length,desde+LP.bloque), res=[];
+  for(let f=desde;f<hasta;f++) LP.fix[f].forEach(([h,a])=>{ const [gh,ga]=lpPartido(h,a,rng,bias); lpAnota(h,a,gh,ga); res.push([f,h,a,gh,ga,(bias[h]||bias[a])?1:0]); });
+  LP.fecha=hasta; LP.ult=res; LP.msg='';
+  const TT=lpTurnosTemp();
+  // árbitros
+  if(dedo){
+    lpSosp(LP.reglas.var?9:6); lpAud(1); lpCred(-1);
+    if(R.fav>=0) lpAfi(R.fav,6);
+    if(R.con>=0){ lpAfi(R.con,-8); lpNoti(`⚖️ ${lpNom(R.con)} se queja de los arbitrajes: "nos están matando".`,'mal'); }
+  } else if(R.t==='merito'){ LP.m.caja=lpR1(LP.m.caja-LP.tvBase*0.004); lpCred(1); lpSosp(-1); }
+  if(LP.debe>=0){
+    if(!(dedo&&R.fav===LP.debe)){ lpAfi(LP.debe,-25); lpSosp(10); lpNoti(`💼 ${lpNom(LP.debe)} pagó y no recibió nada: anda contándolo por ahí.`,'mal'); }
+    LP.debe=-1;
+  }
+  // el clima de cada jornada
+  lpSosp(-3);
+  if(LP.m.sosp<25) lpCred(1); else if(LP.m.sosp>60) lpCred(-1);
+  // los rencores (y los favores) se olvidan de a poco: cada club vuelve 4% por jornada a 50
+  LP.clubs.forEach(c=>{ c.afi=lpR1(c.afi+(50-c.afi)*0.04); });
+  const T=lpTabla(), D=LP.reglas.desc;
+  LP.clubs.forEach((c,i)=>{
+    const pct=lpPct(i), pos=T.indexOf(i);
+    if(LP.reglas.reparto==='igual') lpAfi(i,pct>0.6?1:pct<0.25?-1:0);
+    else if(LP.reglas.reparto==='conv') lpAfi(i,pct<0.25?1:pct>0.6?-1:0);
+    else lpAfi(i,pos<n/2?0.5:-0.5);
+    if(D>0&&pos>=n-D) lpAfi(i,-1.5);
+  });
+  // la audiencia: competencia arriba, los grandes peleando, el formato y la tele
+  const lider=lpPts(LP.clubs[T[0]]), cerca=T.filter(i=>lider-lpPts(LP.clubs[i])<=6).length;
+  const grandesArriba=T.slice(0,4).filter(i=>lpGrande(i)).length;
+  const obj=LP.audBase+Math.min(8,cerca*1.5)+grandesArriba*1.5+(LP.reglas.playoff?6:0)+(LP.reglas.clasicos?4:0)+(LP.reglas.horario?3:0)+(LP.tv.aud||0)-(LP.m.escAud||0)-(LP.m.cred<30?5:0);
+  LP.m.aud=lpCl(lpR1(LP.m.aud+(obj-LP.m.aud)*0.3),0,100); LP.m.escAud=Math.max(0,(LP.m.escAud||0)-1);
+  // la plata de la liga
+  const ing=(LP.tv.m*0.10+(LP.spon?LP.spon.m*0.5:0))/TT, gas=(LP.reglas.var?LP.tvBase*0.03:0)/TT;
+  LP.m.caja=lpR1(LP.m.caja+ing-gas);
+  if(LP.reglas.sueldo) LP.m.bolsa=lpR1(LP.m.bolsa+LP.tvBase*0.01/TT);
+  // ¿estalla?
+  const pE=Math.max(0,LP.m.sosp-40)/160*(LP.reglas.var?1.3:1);
+  if(!LP.fin&&lpRng('esc')()<pE) lpEscandalo('salieron a la luz los arreglos de la liga');
+  lpChequeoFin();
+  let resumen=null;
+  if(!LP.fin&&LP.fecha>=LP.fix.length) resumen=lpFinTemporada();
+  if(!LP.fin) lpNuevoTurno();
+  lpGuardar(); lpRender();
+  if(resumen) lpResumenModal(resumen);
+}
+function lpFinTemporada(){
+  const n=LP.clubs.length, T=lpTabla(), rng=lpRng('fin');
+  let camp=T[0], final=null;
+  if(LP.reglas.playoff&&n>=4){
+    const juega=(a,b)=>{ const [x,y]=lpPartido(a,b,rng,{}); return x>y?a:x<y?b:(rng()<0.5?a:b); };
+    const f1=juega(T[0],T[3]), f2=juega(T[1],T[2]); camp=juega(f1,f2); final=[f1,f2];
+  }
+  const D=Math.max(0,Math.min(LP.reglas.desc,LP.pool.length,n-8));
+  const bajan=D?T.slice(n-D):[];
+  // suben: los mejores del ascenso, con un poco de azar entre los cuatro primeros
+  const cand=LP.pool.slice(0,Math.min(LP.pool.length,Math.max(D,4))), suben=[];
+  for(let k=0;k<D&&cand.length;k++) suben.push(cand.splice(~~(rng()*Math.min(cand.length,3)),1)[0]);
+  const r={temp:LP.temp,anio:LP.anio+LP.temp-1,camp:lpNom(camp),final:final?final.map(lpNom):null,
+    bajan:bajan.map(i=>({n:lpNom(i),afi:LP.clubs[i].afi})),suben:suben.map(c=>c.n),
+    tabla:T.slice(0,5).map(i=>[lpNom(i),lpPts(LP.clubs[i])]),aud:Math.round(LP.m.aud),cred:Math.round(LP.m.cred),caja:LP.m.caja,elec:null};
+  lpAfi(camp,6);
+  // el desgaste del poder: cada temporada en el cargo, un poco menos de paciencia
+  lpAfiTodos(-3);
+  // la plata de la tele que reciben los clubes: si les conseguiste más, te lo agradecen
+  const dtv=lpCl((LP.tv.m/LP.tvBase-1)*20,-6,6); if(Math.abs(dtv)>=0.5) lpAfiTodos(dtv);
+  lpNoti(`🏆 ${lpNom(camp)} campeón de la temporada ${LP.temp}.${bajan.length?' Descienden: '+bajan.map(lpNom).join(', ')+'.':''}`,'ok');
+  // los que bajan van al ascenso; los que suben entran con afinidad neutra
+  const fuera=new Set(bajan);
+  LP.pool=LP.pool.filter(c=>!suben.includes(c)).concat(bajan.map(i=>({n:lpNom(i),pw:LP.clubs[i].pw}))).sort((a,b)=>b.pw-a.pw);
+  LP.clubs=LP.clubs.filter((c,i)=>!fuera.has(i)).concat(suben.map(c=>({n:c.n,pw:c.pw,afi:Math.round(48+rng()*10),pj:0,g:0,e:0,p:0,gf:0,gc:0,pts:0,san:0})));
+  // la fuerza de cada club se mueve un poco de una temporada a otra
+  LP.clubs.forEach(c=>{ c.pw=lpR1(lpCl(c.pw+(rng()-0.5)*2.4,50,92)); });
+  LP.hist.push({temp:r.temp,anio:r.anio,camp:r.camp,bajan:r.bajan.map(b=>b.n),aud:r.aud,cred:r.cred});
+  if(LP.hist.length>30) LP.hist.shift();
+  // la caja en rojo
+  if(LP.m.caja<-LP.tvBase*0.15) lpTerminar('quiebra','La liga quedó sin plata: el gobierno la intervino.');
+  else if(LP.m.caja<0){ lpCred(-10); lpNoti('📉 La liga cerró la temporada en rojo. Credibilidad −10.','mal'); }
+  // las elecciones
+  if(!LP.fin&&LP.temp%LP_ELEC===0) r.elec=lpEleccion();
+  if(!LP.fin){ LP.temp++; lpNuevaTemporada(); }
+  return r;
+}
+function lpVotoEleccion(i){ const c=LP.clubs[i]; return c.afi-50+(LP.m.cred-50)*0.2+(LP.m.aud-50)*0.1+lpJit(i,'ele'+LP.temp)+(LP.camp&&LP.camp[i]?25:0); }
+function lpEleccion(){
+  const n=LP.clubs.length, rng=lpRng('elec');
+  let si=0; LP.clubs.forEach((c,i)=>{ const s=lpVotoEleccion(i); if(s>8||(s>-8&&rng()<0.5+s/16)) si++; });
+  const gana=si>n/2;
+  lpNoti(`🗳️ Elecciones: ${si} de ${n} clubes te votaron. ${gana?'Seguís cuatro años más… bueno, dos.':'Perdiste.'}`,gana?'ok':'mal');
+  if(!gana) lpTerminar('eleccion',`Perdiste las elecciones: te votaron ${si} de ${n} clubes.`);
+  LP.camp=null;
+  return {si,n,gana};
+}
+// La campaña: en la temporada de las elecciones podés "asegurarte" a los dudosos.
+function lpEsElec(){ return LP.temp%LP_ELEC===0; }
+function lpPrevElec(){ const n=LP.clubs.length; let si=0,du=0; LP.clubs.forEach((c,i)=>{ const s=lpVotoEleccion(i); if(s>8) si++; else if(s>-8) du++; }); return {si,du,no:n-si-du,n}; }
+function lpCampania(){
+  if(!LP||!lpEsElec()) return;
+  const costo=lpR1(LP.tvBase*0.006);
+  LP.camp=LP.camp||{};
+  const L=LP.clubs.map((c,i)=>({i,s:lpVotoEleccion(i)})).filter(o=>o.s<=8&&o.s>-20&&!LP.camp[o.i]).sort((a,b)=>b.s-a.s).slice(0,5);
+  if(!L.length){ LP.msg='No queda nadie a quien convencer.'; lpRender(); return; }
+  L.forEach(o=>{ LP.camp[o.i]=1; if(LP.m.bolsa>=costo) LP.m.bolsa=lpR1(LP.m.bolsa-costo); else LP.m.caja=lpR1(LP.m.caja-costo); lpSosp(3); lpAfi(o.i,4); });
+  LP.msg=`Prometiste cargos y plata a ${L.length} clubes dudosos (${lpM(costo*L.length)}).`;
+  lpNoti('🎩 '+LP.msg,'mal'); lpGuardar(); lpRender();
+}
+// ═══ EL FINAL ═══
+function lpTempsHechas(){ return LP.temp-1+(LP.fecha>=LP.fix.length?1:0); }
+function lpPuntaje(){ return Math.round(lpTempsHechas()*20+LP.m.aud/2+LP.m.cred/2+Math.max(0,LP.m.caja)/LP.tvBase*20); }
+function lpTerminar(motivo,txt){
+  if(!LP||LP.fin) return;
+  LP.fin={motivo,txt,pts:lpPuntaje(),temps:lpTempsHechas()};
+  const v=lpVit(); v.gest++; v.temps+=LP.fin.temps; v.mejor=Math.max(v.mejor,LP.fin.pts);
+  v.lista.unshift({lg:LP.lg,anio:LP.anio,temps:LP.fin.temps,motivo,pts:LP.fin.pts,bolsa:LP.m.bolsa}); v.lista=v.lista.slice(0,10);
+  lpVitGuardar(v);
+}
+function lpRenunciar(){ if(!LP||LP.fin) return; if(!confirm('¿Renunciar a la presidencia?')) return; lpTerminar('retiro',LP.m.cred>=50?'Te fuiste por la puerta grande.':'Renunciaste antes de que te echen.'); lpGuardar(); lpRender(); }
+const LP_FIN_TXT={censura:'Moción de censura',justicia:'Imputado por la justicia',eleccion:'Perdió las elecciones',quiebra:'Liga intervenida',retiro:'Renunció'};
+// ═══ PANTALLA ═══
+function ligaPresAbrir(){
+  let ov=document.getElementById('lpOv');
+  if(!ov){ ov=document.createElement('div'); ov.id='lpOv'; ov.className='dr-ov'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-label','Presidente de la liga'); document.body.appendChild(ov); }
+  ov.style.display='block';
+  if(!LP) LP=lpLeer();
+  if(LP&&(LP.v!==1||!Array.isArray(LP.clubs)||!Array.isArray(LP.fix))) LP=null;
+  lpRender();
+}
+function ligaPresCerrar(){ drCerrarOfer(); const ov=document.getElementById('lpOv'); if(ov) ov.style.display='none'; }
+function lpEmpezarUI(lg){
+  const ov=document.getElementById('lpOv');
+  if(ov) ov.innerHTML=drBarra({ic:'🏛️',t:'Presidente de '+lpFed(lg),s:'Armando la liga…',x:'ligaPresCerrar()'})+'<div class="dr-wrap"><div class="dr-nota">⏳ Midiendo los planteles de cada club…</div></div>';
+  setTimeout(()=>lpEmpezar(lg),30);
+}
+function lpAfiTxt(a){ return a>=65?['😊','var(--green)','te banca']:a>=45?['😐','var(--gold)','neutral']:['😡','var(--red)','en contra']; }
+function lpMedidor(v,inv){ const c=inv?(v>=60?'var(--red)':v>=35?'var(--gold)':'var(--green)'):(v>=60?'var(--green)':v>=35?'var(--gold)':'var(--red)'); return `<div class="lp-med"><i style="width:${lpCl(v,0,100)}%;background:${c}"></i></div>`; }
+function lpRender(){
+  const ov=document.getElementById('lpOv'); if(!ov) return;
+  const bar=(t,s,chips)=>drBarra({ic:'🏛️',t,s,chips,x:'ligaPresCerrar()'});
+  let b='',h='';
+  if(!LP){
+    const v=lpVit(), L=lpLigas();
+    b=bar('Presidente de la liga','Otro modo: no toca tu carrera');
+    h=`<div class="dr-panel hero"><div class="dr-comp">🏛️ La silla más caliente del fútbol</div><div class="dr-h1">Elegí qué liga presidís</div>
+      <div class="dr-nota" style="margin-bottom:14px">Sos el presidente de la federación. La liga se juega sola: vos elegís los árbitros, firmás la televisión y el sponsor, mandás propuestas a la asamblea y resolvés los expedientes. Cada club tiene un voto, y te votan cada dos temporadas. Podés gobernar limpio… o no.</div>
+      <div class="lp-ligas">${L.map(lg=>{ const p=LIGA_PAIS[lg]||{f:'🏳️',p:lg}; return `<button class="dr-btn2 lp-liga" onclick="lpEmpezarUI('${_esc(lg)}')"><span class="f">${p.f}</span><span style="min-width:0"><b>${_esc(LIGA_NOMBRE[lg]||lg)}</b><small>Presidente de ${_esc(lpFed(lg))}</small></span></button>`; }).join('')}</div></div>
+      <div class="dr-panel"><h4>Tus gestiones<i class="dr-ic">📜</i></h4><div class="dr-kpis"><div class="dr-kpi"><b>${v.gest}</b><span>gestiones</span></div><div class="dr-kpi"><b>${v.temps}</b><span>temporadas</span></div><div class="dr-kpi"><b>${v.mejor}</b><span>mejor legado</span></div></div>
+      ${v.lista.length?'<div class="lp-noti" style="margin-top:10px">'+v.lista.map(x=>`<p><b>${_esc(LIGA_NOMBRE[x.lg]||x.lg)} ${x.anio}</b> · ${x.temps} temporada${x.temps===1?'':'s'} · ${_esc(LP_FIN_TXT[x.motivo]||x.motivo)} · legado ${x.pts}${x.bolsa>0?' · se llevó '+lpM(x.bolsa):''}</p>`).join('')+'</div>':'<div class="dr-nota" style="margin-top:10px">Todavía no presidiste ninguna liga.</div>'}</div>`;
+    ov.innerHTML=b+`<div class="dr-wrap">${h}</div>`; return;
+  }
+  const nomLiga=LIGA_NOMBRE[LP.lg]||LP.lg, anio=LP.anio+LP.temp-1, n=LP.clubs.length;
+  const apoyo=LP.clubs.filter(c=>c.afi>=50).length;
+  if(LP.fin){
+    b=bar('Fin de la gestión',`${_esc(nomLiga)} · ${_esc(LP_FIN_TXT[LP.fin.motivo]||'')}`,[[LP.fin.pts,'legado',true]]);
+    h=`<div class="dr-panel hero"><div class="dr-comp" style="color:${LP.fin.motivo==='retiro'?'var(--green)':'var(--red)'}">${_esc(LP_FIN_TXT[LP.fin.motivo]||'')}</div><div class="dr-h1">${_esc(LP.fin.txt)}</div>
+      <div class="dr-kpis" style="margin-top:12px"><div class="dr-kpi"><b>${LP.fin.temps}</b><span>temporadas</span></div><div class="dr-kpi"><b>${LP.fin.pts}</b><span>legado</span></div><div class="dr-kpi"><b>${Math.round(LP.m.cred)}</b><span>credibilidad</span></div><div class="dr-kpi"><b>${lpM(LP.m.bolsa)}</b><span>te llevaste</span></div></div>
+      <button class="dr-btn ancho" onclick="LP=null;lpGuardar();lpRender()">🏛️ Otra gestión</button></div>`+lpHistHTML();
+    ov.innerHTML=b+`<div class="dr-wrap">${h}</div>`; return;
+  }
+  const TT=lpTurnosTemp(), f1=LP.fecha+1, f2=Math.min(LP.fix.length,LP.fecha+LP.bloque);
+  b=bar('Presidente de '+lpFed(),`${_esc(nomLiga)} ${anio} · temporada ${LP.temp} · jornada ${LP.tt} de ${TT}`,[[lpM(LP.m.caja),'caja',true],[Math.round(LP.m.aud),'audiencia'],[Math.round(LP.m.cred),'credibilidad'],[apoyo+'/'+n,'te bancan']]);
+  const M=LP.m, elecEn=LP_ELEC-((LP.temp-1)%LP_ELEC);
+  h+=LP.msg?`<div class="dr-panel lp-msg">${_esc(LP.msg)}</div>`:'';
+  h+=`<div class="dr-panel"><h4>Tu gestión<i class="dr-ic">📊</i></h4><div class="dr-kpis lp-kpis">
+    <div class="dr-kpi"><b>${lpM(M.caja)}</b><span>caja de la liga</span></div>
+    <div class="dr-kpi"><b>${Math.round(M.aud)}</b><span>audiencia</span>${lpMedidor(M.aud)}</div>
+    <div class="dr-kpi"><b>${Math.round(M.cred)}</b><span>credibilidad</span>${lpMedidor(M.cred)}</div>
+    <div class="dr-kpi"><b>${Math.round(M.sosp)}</b><span>sospecha</span>${lpMedidor(M.sosp,true)}</div>
+    <div class="dr-kpi"><b>${lpM(M.bolsa)}</b><span>tu bolsillo</span></div>
+    <div class="dr-kpi"><b>${apoyo}/${n}</b><span>clubes que te bancan</span></div></div>
+    <div class="dr-nota" style="margin-top:8px">${lpEsElec()?'🗳️ <b>Al terminar esta temporada hay elecciones.</b> Necesitás más de la mitad de los votos.':`🗳️ Elecciones en ${elecEn} temporada${elecEn===1?'':'s'}.`} TV: ${_esc(LP.tv.n)} (${lpM(LP.tv.m)}). Sponsor: ${LP.spon?_esc(LP_SPON_N[LP.spon.tipo])+' ('+lpM(LP.spon.m)+')':'ninguno'}.${M.sosp>=60?' ⚠️ <b style="color:var(--red)">Hay olor a escándalo.</b>':''}</div></div>`;
+  // los expedientes
+  if(LP.pend.length){
+    h+=`<div class="dr-panel lp-desp"><h4>Expedientes en tu escritorio (${LP.pend.length})<i class="dr-ic">📂</i></h4><div class="dr-nota" style="margin-bottom:8px">Hay que resolverlos antes de jugar la jornada.</div>`+
+      LP.pend.map((e,i)=>{ const E=LP_EV[e.k]; return `<div class="lp-ev"><div class="lp-ev-t">${E.ic} ${_esc(E.t(e))}</div><div class="dr-nota">${E.d(e)}</div><div class="lp-ops">`+
+        E.ops(e).map((o,j)=>{ const dis=o[4]&&!o[4](); return `<button class="lp-op${o[3]==='mal'?' mal':''}"${dis?' disabled':''} onclick="lpResolver(${i},${j})"><b>${_esc(o[0])}</b><span>${o[1]}</span></button>`; }).join('')+`</div></div>`; }).join('')+`</div>`;
+  }
+  // los árbitros
+  const R=LP.ref, opsClub=(q)=>`<select class="lp-sel" onchange="lpRefClub('${q}',this.value)"><option value="-1">— nadie —</option>`+LP.clubs.map((c,i)=>i).sort((a,b)=>lpNom(a).localeCompare(lpNom(b))).map(i=>`<option value="${i}"${R[q]===i?' selected':''}>${_esc(lpNom(i))}</option>`).join('')+`</select>`;
+  h+=`<div class="dr-panel"><h4>Los árbitros de la jornada<i class="dr-ic">🟨</i></h4><div class="lp-ref">
+    <button class="dr-btn2${R.t==='sorteo'?' md-on':''}" onclick="lpRef('sorteo')">🎲 Sorteo<small>lo de siempre</small></button>
+    <button class="dr-btn2${R.t==='merito'?' md-on':''}" onclick="lpRef('merito')">🏅 Los mejores<small>caja −${lpM(LP.tvBase*0.004)} · credibilidad +1</small></button>
+    <button class="dr-btn2 lp-mal${R.t==='dedo'?' md-on':''}" onclick="lpRef('dedo')">☝️ A dedo<small>sospecha +${LP.reglas.var?9:6}${LP.reglas.var?' (con VAR se nota más)':''}</small></button></div>
+    ${R.t==='dedo'?`<div class="lp-dedo"><label>Ayudar a ${opsClub('fav')}</label><label>Perjudicar a ${opsClub('con')}</label></div><div class="dr-nota">Un árbitro "amigo" vale ${LP.reglas.var?LP_DEDO_VAR:LP_DEDO} puntos de fuerza en cada partido de la jornada. El perjudicado se da cuenta.</div>`:''}
+    ${LP.debe>=0?`<div class="dr-nota" style="color:var(--red);margin-top:6px">💼 Le debés árbitros a <b>${_esc(lpNom(LP.debe))}</b>: si no lo ayudás en esta jornada, lo va a contar.</div>`:''}
+    ${LP.fx.fav2!=null?`<div class="dr-nota" style="margin-top:6px">📞 ${_esc(lpNom(LP.fx.fav2))} juega con el árbitro que pidió.</div>`:''}</div>`;
+  // la asamblea
+  const disp=Object.keys(LP_PROPS).filter(k=>LP_PROPS[k].ok());
+  h+=`<div class="dr-panel"><h4>La asamblea<i class="dr-ic">🗳️</i></h4>${LP.prop?`<div class="dr-nota">Ya mandaste una propuesta en esta jornada.</div>`:`<div class="dr-nota" style="margin-bottom:8px">Una propuesta por jornada. Antes de votar ves quién está a favor.</div><div class="lp-props">${disp.map(k=>`<button class="dr-btn2 lp-prop" onclick="lpProponer('${k}')"><b>${_esc(LP_PROPS[k].n)}</b><small>${_esc(LP_PROPS[k].d)}</small></button>`).join('')}</div>`}
+    ${lpEsElec()?(()=>{ const p=lpPrevElec(); return `<div class="lp-elec"><div class="dr-nota">Si la elección fuera hoy: <b style="color:var(--green)">${p.si} sí</b> · <b style="color:var(--gold)">${p.du} dudan</b> · <b style="color:var(--red)">${p.no} no</b> (necesitás ${Math.floor(p.n/2)+1}).</div><button class="dr-btn2 lp-mal" onclick="lpCampania()">🎩 Prometer cargos a los dudosos (${lpM(LP.tvBase*0.006)} c/u · sospecha +3)</button></div>`; })():''}</div>`;
+  // jugar
+  h+=`<div class="dr-pie" style="justify-content:center"><button class="dr-btn" ${LP.pend.length?'disabled':''} onclick="lpJugar()">▶ Jugar ${f1===f2?'la fecha '+f1:'las fechas '+f1+' a '+f2}</button></div>`;
+  // resultados, tabla, reglas, noticias
+  if(LP.ult.length){
+    h+=`<div class="dr-panel"><h4>Lo que se jugó<i class="dr-ic">⚽</i></h4><div class="md-llaves">`;
+    const porF={}; LP.ult.forEach(r=>(porF[r[0]]=porF[r[0]]||[]).push(r));
+    Object.keys(porF).forEach(f=>{ h+=`<div class="dr-ronda"><b>Fecha ${+f+1}</b>`+porF[f].map(r=>`<div class="md-cr">${lpEsc(r[1],16)}<span class="n">${_esc(lpNom(r[1]))}</span><span class="md-res">${r[3]}-${r[4]}${r[5]?' ☝️':''}</span><span class="n r">${_esc(lpNom(r[2]))}</span>${lpEsc(r[2],16)}</div>`).join('')+`</div>`; });
+    h+=`</div></div>`;
+  }
+  const T=lpTabla(), D=LP.reglas.desc;
+  h+=`<div class="dr-panel"><h4>${_esc(nomLiga)} ${anio}<i class="dr-ic">📋</i></h4><table class="md-tab lp-tab"><tr><th>#</th><th>Club</th><th>PJ</th><th>DG</th><th>Pts</th><th title="Qué piensa de vos">Vos</th></tr>`+
+    T.map((i,p)=>{ const c=LP.clubs[i], a=lpAfiTxt(c.afi); return `<tr class="${p>=n-D?'lp-desc':p===0?'md-pasa':''}"><td>${p+1}</td><td>${lpEsc(i,16)}${_esc(c.n)}${c.san?` <small style="color:var(--red)">−${c.san}</small>`:''}</td><td>${c.pj}</td><td>${c.gf-c.gc>0?'+':''}${c.gf-c.gc}</td><td><b>${lpPts(c)}</b></td><td title="${a[2]} (${Math.round(c.afi)})" style="color:${a[1]}">${a[0]}</td></tr>`; }).join('')+`</table>
+    <div class="dr-nota" style="margin-top:6px">${D?`Descienden ${D}.`:'No hay descenso.'}${LP.reglas.playoff?' Los 4 primeros juegan el playoff por el título.':' El primero es campeón.'} 😊 te banca · 😐 neutral · 😡 en contra.</div></div>`;
+  const RG=LP.reglas, REP={igual:'igualitario',merito:'por mérito',conv:'por convocatoria'};
+  h+=`<div class="dr-panel"><h4>Las reglas<i class="dr-ic">📜</i></h4><div class="lp-reglas"><span>📺 Reparto ${REP[RG.reparto]}</span><span>${RG.var?'✅':'❌'} VAR</span><span>${RG.playoff?'✅':'❌'} Playoff</span><span>⬇️ ${RG.desc} descenso${RG.desc===1?'':'s'}</span><span>${RG.tope?'✅':'❌'} Tope salarial</span><span>${RG.clasicos?'✅':'❌'} Fecha de clásicos</span><span>${RG.horario?'✅':'❌'} Grandes de noche</span>${RG.sueldo?'<span>💰 Sueldo aumentado</span>':''}</div></div>`;
+  h+=`<div class="dr-panel"><h4>Noticias<i class="dr-ic">📰</i></h4><div class="lp-noti">${LP.noti.slice(0,14).map(x=>`<p class="${x.tipo}"><i>${x.t}</i> ${_esc(x.x)}</p>`).join('')}</div></div>`+lpHistHTML();
+  h+=`<div class="dr-pie"><button class="dr-btn2 peligro" onclick="lpRenunciar()">🚪 Renunciar</button><button class="dr-btn2 peligro" onclick="if(confirm('¿Dejar esta gestión sin terminarla?')){LP=null;lpGuardar();lpRender();}">🗑️ Dejar esta gestión</button></div>`;
+  ov.innerHTML=b+`<div class="dr-wrap">${h}</div>`;
+}
+function lpHistHTML(){
+  if(!LP||!LP.hist.length) return '';
+  return `<div class="dr-panel"><h4>Temporadas<i class="dr-ic">🏆</i></h4><div class="lp-noti">${LP.hist.slice().reverse().map(x=>`<p><b>${x.anio}</b> · 🏆 ${_esc(x.camp)}${x.bajan.length?' · ⬇️ '+_esc(x.bajan.join(', ')):''} · audiencia ${x.aud} · credibilidad ${x.cred}</p>`).join('')}</div></div>`;
+}
+function lpResumenModal(r){
+  const el=r.elec;
+  drModal(`🏆 ${_esc(r.camp)} campeón ${r.anio}`,`Fin de la temporada ${r.temp}${r.final?' · final: '+_esc(r.final.join(' vs ')):''}`,
+    `<div class="dr-kpis" style="margin-bottom:10px"><div class="dr-kpi"><b>${r.aud}</b><span>audiencia</span></div><div class="dr-kpi"><b>${r.cred}</b><span>credibilidad</span></div><div class="dr-kpi"><b>${lpM(r.caja)}</b><span>caja</span></div></div>
+     <div class="lp-noti">${r.tabla.map((t,i)=>`<p><b>${i+1}º</b> ${_esc(t[0])} · ${t[1]} pts</p>`).join('')}
+     ${r.bajan.length?`<p class="mal">⬇️ Descienden: ${r.bajan.map(b=>_esc(b.n)+(b.afi<45?' 😡':'')).join(', ')}</p>`:''}
+     ${r.suben.length?`<p class="ok">⬆️ Suben: ${_esc(r.suben.join(', '))}</p>`:''}
+     ${el?`<p class="${el.gana?'ok':'mal'}">🗳️ Elecciones: te votaron ${el.si} de ${el.n}. ${el.gana?'¡Reelecto!':'Perdiste.'}</p>`:''}</div>
+     <button class="dr-btn ancho" onclick="drCerrarOfer()">Seguir</button>`);
+}
 </script>
 
 </body>

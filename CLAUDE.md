@@ -27,7 +27,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123` |
 
 ## Formato de `players-db.js`
 
@@ -10796,6 +10796,112 @@ cancha del que elige va primero. Revancha con los mismos nombres
   trampa que `FM`).
 
 `tests/fase121.js`, **54 checks**.
+
+## Fase 122: Presidente de la liga
+
+El presidente: *"que también puedas ser el presidente de la liga que elijas —
+de la AFA o de la liga inglesa—, tomando decisiones, eligiendo árbitros,
+manejando los ratings y los patrocinios, si querés ser corrupto, perjudicar
+al club que te cae mal, y que los demás clubes te voten"*. Es un modo aparte
+(**🏛️ Presidente de la liga** en "Otros modos" del inicio), como el Draft y el
+Mundial: **no toca `G`**. Vive en `LP` (`localStorage['dt_liga_pres']`) y la
+vitrina en `dt_liga_pres_vit`.
+
+- **La liga sale de la base**: `clubesDeCategoria(lg)` y la fuerza de cada club
+  (`lpPoder`: la media de sus 15 mejores con `_filaAJugador`, una sola vez al
+  arrancar). Con 20 clubes o menos, ida y vuelta; con más (la Liga ARG), una
+  rueda de 29 fechas. El ascenso sale de los clubes de la misma etiqueta que no
+  juegan la categoría (la Nacional, la Championship). Descensos de `DESCENSOS`.
+- **La temporada va de a jornadas** (~10, `LP_TURNOS`): antes de cada una
+  resolvés los **expedientes** (`LP_EV`: el contrato de TV y el sponsor al
+  arrancar; después sobornos, tribunal de disciplina, deudas, el grande que pide
+  árbitro, el gobierno, el periodista que investiga y las apuestas raras), elegís
+  los **árbitros** (sorteo · los mejores · **a dedo**: ayudar y/o perjudicar a un
+  club, ±5 de fuerza en todos sus partidos de la jornada, ±2,5 con VAR) y podés
+  mandar **una propuesta a la asamblea**.
+- **Un club, un voto.** Cada uno tiene su afinidad con vos (0-100, 😊 😐 😡 en la
+  tabla). Vota una propuesta según afinidad + lo que le conviene (`LP_PROPS[k].int`:
+  a un grande le conviene el reparto por convocatoria y al chico el igualitario) +
+  un ánimo propio por hash. Antes de votar ves sí / dudan / no por club. Cambiar
+  el estatuto (playoff, descensos) pide dos tercios. **Repartir favores** compra
+  hasta 8 dudosos con plata de la caja y sospecha.
+- **Elecciones cada 2 temporadas** (`LP_ELEC`): más de la mitad de los clubes.
+  En la temporada de la elección podés **prometer cargos** a los dudosos.
+- **Las opciones sucias** (marcadas "sucio" en rojo) dan plata a **tu bolsillo**
+  o compran apoyo, y suben la **sospecha**. Con sospecha arriba de 40 cada
+  jornada puede estallar un **escándalo** (credibilidad −8 a −24); con la
+  credibilidad abajo de 30 viene la **moción de censura**; con la sospecha en
+  100, **la justicia**. Agarrar un sobre te obliga a ayudar a ese club en la
+  jornada: si no, lo cuenta.
+- La audiencia sale de la pelea por el título, los grandes arriba, el formato
+  (playoff, fecha de clásicos, horario central) y la tele (abierta o cable); la
+  plata de la tele de la temporada siguiente sale de la audiencia.
+- Las afinidades vuelven 4% por jornada a 50 (los rencores se olvidan) y bajan
+  3 por temporada (el desgaste del poder).
+- **Todo el azar sale de la semilla** (`lpRng`): misma semilla y mismas
+  decisiones dan lo mismo, y jugar no llama a `Math.random` (el test lo cuenta).
+
+Medido con bots (10 gestiones por estrategia, Liga ARG, hasta 8 temporadas):
+
+| cómo gobierna | temporadas | cómo termina | se llevó |
+|---|---|---|---|
+| limpio | 7,6 | 9 siguen, 1 elección perdida | €0 |
+| sucio cuando nadie mira (sospecha < 30) | 2,4 | elecciones y censura | ~€9M |
+| mitad y mitad | 1,3 | censura, justicia | ~€9M |
+| sucio siempre | 0 | censura, justicia | ~€5M |
+
+⚠️ **El primer balance mataba a todos**: el limpio perdía la segunda elección
+siempre (cada decisión honesta enoja a alguien y no había cómo recuperar) y el
+mixto caía en la primera temporada. Se agregaron la vuelta a 50 de la afinidad,
+el premio por conseguirles más plata de la tele, y se aflojaron el escándalo
+(desde sospecha 40) y la censura (credibilidad < 30). Gobernar limpio dura pero
+no da plata; ensuciarse da plata y dura poco. El legado (`lpPuntaje`) premia
+durar, la audiencia, la credibilidad y la caja; lo del bolsillo va aparte.
+
+`tests/fase122.js`, **44 checks**.
+
+## Fase 123: las sesiones de la Comisión Directiva
+
+La segunda mitad del mismo pedido: *"en el modo presidente de club ahora te
+tenés que sentar en las juntas directivas y según lo que hagas, podés ser
+beneficiado o perjudicado"*. Cada `CD_CADA`=6 semanas hay sesión (`weeklyCD`,
+en el bloque semanal), con tarjeta **🏛️ Comisión Directiva** en la pestaña
+Presidente (`#presCdBox`, `cdHTML`), aviso al celular y cuenta en Oficina.
+
+- **12 bancas** (`G.cd`: `ofi` / `ind` / `opo`, más `sosp`): tu propuesta sale
+  con 7. El oficialismo te vota si la confianza de la CD pasa de 35; los
+  independientes según confianza, autoridad, hinchada y lo que propongas; la
+  oposición casi nunca. Cada banca tiene un ánimo por hash de la sesión, así la
+  tarjeta dice **cuántos votos tenés antes de votar** y es lo que sale.
+- **Tres temas por sesión** (`G.cdSesion`, planos): tu propuesta (`CD_PROPS`:
+  subir la cuota social, auditoría externa, vender un terreno, abrir peñas), un
+  favor o negocio (`CD_TEMAS`: el sobrino, el proveedor con sobreprecio, el viaje
+  de la comisión, la plata en negro por los palcos, la barra) y, si la oposición
+  tiene 2+ bancas, una moción (informe de gastos o interpelación) que podés
+  bloquear con tus votos.
+- **Aceptar un favor** te pasa directivos a tu lado y suma sospecha; rechazarlo
+  manda al que lo pidió a la oposición. **Prometer un cargo** suma un voto (+5 de
+  sospecha). Con la oposición en mayoría, confianza −1 por semana.
+- **El escándalo**: con sospecha arriba de 45, chance semanal `(s−45)/200`:
+  confianza −15, hinchada −12, autoridad −10, dos oficialistas a la oposición. Un
+  informe presentado con sospecha alta o perdido en la votación también lo
+  destapa. La **auditoría** limpia 25.
+- ⚠️ **No frena el club.** Si no vas en `CD_VENCE`=3 semanas se vota sin vos: el
+  favor se rechaza, la moción de la oposición sale y la CD −3.
+- En **modo DT no hay sesiones** (el presidente es de la IA: `cdHay()`).
+- Retro-compatible: un save sin `G.cd` arranca con una comisión 6/3/3 sin
+  sospecha. La plata pasa por `finAnota` (`otros` / `otros_out`).
+
+`tests/fase123.js`, **19 checks**.
+
+🔶 En la regresión de estas dos fases (de a tres) cayeron `fase121` (se perdió
+el `localStorage` al recargar), `fase93` ("ir a buscarla rinde más que
+esperarla": 34% contra 36%, un sorteo) y `fase122`; los tres pasan solos.
+⚠️ **La recarga de `fase122` pierde el `localStorage` entero también corriendo
+sola** (después de recargar sólo quedan las dos claves que escribe el
+`addInitScript`): es el navegador de prueba, no el juego. Por eso el test
+verifica el guardado tirando `LP` de memoria y releyéndolo, y la recarga de
+verdad, si vuelve vacía, se informa con 🔶 en vez de dar rojo.
 
 ## Deploy
 
