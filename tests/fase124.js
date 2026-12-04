@@ -53,7 +53,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     return o;
   }, resolver);
   chk('arranca como v2 con un plantel de árbitros', A.v === 2 && A.arb === 20, `${A.arb} árbitros para 15 partidos`);
-  chk('siete secciones, con el aviso de expedientes', A.nav === 7 && A.badge === '2');
+  chk('ocho secciones (Finanzas desde la Fase 126), con el aviso de expedientes', A.nav === 8 && A.badge === '2');
   chk('Continuar con expedientes pendientes te manda a resolverlos', A.frena);
   chk('resueltos, Continuar juega UNA fecha', /jugar la fecha 1/.test(A.contTxt) && A.jugo);
   chk('cada sección tiene contenido', Object.values(A.tabs).every(n => n > 300), JSON.stringify(A.tabs));
@@ -91,7 +91,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const rs = LP.des.m[0].r; lpArbAccion('sus', rs); o.sus = LP.arb[rs].est === 3 && !lpArbLibres().includes(rs) && !LP.des.m.some(x => x.r === rs);
     const h0 = LP.arb[2].hon, s0 = LP.m.sosp; lpArbAccion('com', 2); o.com = LP.arb[2].hon === Math.max(5, h0 - 40) && LP.m.sosp > s0;
     // tabla del plantel en la pantalla
-    lpTab('arb'); o.filas = document.querySelectorAll('#lpOv .lp-arbt tr').length - 1 === LP.arb.length && document.querySelectorAll('#lpOv .lp-desr').length === 15;
+    lpTab('arb'); o.filas = document.querySelectorAll('#lpOv .lp-arbt .lp-ar').length - 1 === LP.arb.length && document.querySelectorAll('#lpOv .lp-desr').length === 15;
     return o;
   }, resolver);
   chk('una designación por partido, sin repetir ni suspendidos', R.una);
@@ -204,7 +204,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   await pg.waitForFunction(() => LP && LP.clubs && document.querySelector('#lpOv .lp-cont'), null, { timeout: 8000 });
   await pg.setViewportSize({ width: 360, height: 760 }); await pg.waitForTimeout(100);
   const cel = await pg.evaluate(() => { const r = {}; for (const [k] of LP_TABS) { lpTab(k); const ov = document.getElementById('lpOv'); r[k] = ov.scrollWidth <= innerWidth + 1; } return r; });
-  chk('las siete secciones entran en un celular', Object.values(cel).every(Boolean), JSON.stringify(cel));
+  chk('todas las secciones entran en un celular', Object.values(cel).every(Boolean), JSON.stringify(cel));
   const vidrio = await pg.evaluate(() => [...document.querySelectorAll('#lpOv .lp-desr,#lpOv .lp-club,#lpOv .lp-nb,#lpOv tr,#lpOv .lp-mando')].every(e => { const f = getComputedStyle(e).backdropFilter; return !f || f === 'none'; }));
   chk('sin backdrop-filter en filas', vidrio);
   chk('sin errores de página', errs.length === 0, errs.slice(0, 3).join(' | '));

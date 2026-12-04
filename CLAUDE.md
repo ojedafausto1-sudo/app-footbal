@@ -27,7 +27,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126` |
 
 ## Formato de `players-db.js`
 
@@ -11044,6 +11044,81 @@ directo, sino que puedas ir de a poco viendo los sucesos del partido"*.
 🔶 En la regresión de estas dos fases (de a tres) cayó `fase119` (la seguidilla
 que frena en el banco) y pasa solo, 39 de 39: se suma a la lista de los que
 fallan con la máquina cargada.
+
+## Fase 126: los árbitros con valoración, y las cuentas de la liga
+
+El presidente: *"quiero que los árbitros también tengan valoraciones, que
+vayan subiendo o bajando según cómo dirigen; quiero poder manejar todo como lo
+manejaría un presidente de verdad, ya sea en el modo club o el modo torneo, eso
+lo dejo a tu criterio"*. Se eligió el **modo torneo** (Presidente de la liga):
+el de club ya tiene casi todo (Fases 28-123).
+
+### La valoración de los árbitros (`niv`)
+
+- **Cada partido deja una NOTA** (1,5-9,8, `lpArbNota`): lo que se espera de
+  su valoración (`lpArbEsp`: 60 → 6,3 · 90 → 7,1) más un desvío que sale de
+  cuánto se equivocó comparado con lo esperable de su nivel, −1,3 si hubo
+  polémica, **−1,1 si cumplió una orden** (un partido arreglado se nota) y un
+  poco de azar (`lpRng('nota')`, aparte del azar del partido).
+- **La valoración se mueve como la media de los jugadores (Fase 76)**: con 5
+  partidos en la ventana (`a.w`, los desvíos), promedio ≥ +0,45 → sube uno,
+  ≤ −0,45 → baja uno, y la ventana se vacía (`lpArbAnota`). Como la
+  valoración decide cuánto se equivoca (`ruido`), un árbitro en baja arma más
+  polémicas.
+- Guarda las últimas 8 notas con el partido (`a.nt`), el promedio de la
+  temporada (`a.tN/a.tP`) y el último cambio (`vt`/`vtT`, la flechita ▲▼).
+  Los 4 de más valoración son **internacionales** 🌐 (derivado).
+- **Al cerrar la temporada** (`lpArbTemporada`): premio al mejor promedio (5+
+  partidos, credibilidad +1, al historial); cumplen años; el joven (≤32) que
+  rindió lo esperado sube uno, el de 41+ baja con 60%; **se retira** el de 47
+  o el que cayó a 54, y suben egresados de la escuela hasta completar.
+- **«Mandarlo al ascenso»** (`lpArbAccion('baja')`, desde la ficha): no dirige
+  más en la temporada; si venía mal, credibilidad +1; si no, sospecha +2.
+- La **ficha** (`lpArbFicha`): valoración, promedio, lo que se espera, las
+  últimas notas partido por partido y las acciones. Las notas salen también
+  en los resultados de cada fecha.
+- Medido con los bots, 8 temporadas: la valoración media arranca y termina
+  en **74**. No se hunde ni se dispara.
+
+### Las cuentas de la liga (`💰 Finanzas`, la octava sección)
+
+- **Toda la plata de la caja pasa por `lpCaja(d,rubro)`** (`LP_RUB`): tele,
+  sponsors, multas · sueldos de los árbitros, VAR, premios, solidaridad,
+  rescates, formación, gastos reservados. `LP.cta.cur` es la temporada en
+  curso y `prev` la anterior (se cierra con los premios adentro). La pestaña
+  muestra los dos lados, el saldo y una **proyección al cierre**.
+- **Los árbitros cobran** (`lpArbSueldoFecha`): crece con la valoración de los
+  designados (al cuadrado) y con `LP.arbPago`. ~2% de `tvBase` por temporada.
+- **💵 Subirles el sueldo 10%** (una vez por temporada): más honestos (+3).
+  Un árbitro bien pago es más difícil de comprar.
+- **🤲 Fondo de solidaridad** (`LP.sol`, 0 / 2% / 4% de `tvBase`): los chicos
+  suben afinidad cada fecha, los grandes bajan un poco, credibilidad +.
+
+### Expedientes nuevos
+
+- 🟨 **Los árbitros piden aumento** (una vez por temporada): 15% (honestidad
+  +6) · 5% · negarse → **paro de dos fechas** (`LP.paro`): dirigen «los del
+  ascenso» (−10 de valoración para el error) y no hay notas.
+- 📆 **Postergar un partido** de un grande por la copa: él +8, su rival −8.
+- 📋 **La licencia** de un club chico al arrancar la temporada: habilitarlo
+  igual · multa · sin refuerzos (su fuerza −1,5).
+- El reclamo por un arbitraje (`arbq`) bajó de 55% a 30%: salían 37 en tres
+  temporadas.
+
+Una gestión de la Fase 124 se completa al leer (`lpFillV2`): edad por hash
+del nombre, notas vacías, cuentas en cero, sin fondo, sueldo al 100%.
+
+El balance de la Fase 124 no se movió (bots, 8 gestiones): limpio 8
+temporadas, cauto 3,5, mitad y mitad 0,8, sucio 0.
+
+`tests/fase126.js`, **31 checks**; `tests/fase124.js` cuenta las filas
+nuevas del plantel de árbitros (`.lp-ar`, ya no es una tabla).
+
+🔶 **`fase109` «el toque de la conducción mueve la pierna» es inestable desde
+antes**: con el código de la Fase 125, sin tocar nada, dio 0,27 y 0,32 en dos
+corridas contra un umbral de 0,3 (depende de la fase de la zancada del que
+manejás). Esta fase no toca el 11v11. `fase119` sigue fallando sólo con la
+máquina cargada (solo: 39 de 39).
 
 ## Deploy
 
