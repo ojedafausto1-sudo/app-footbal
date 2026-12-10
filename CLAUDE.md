@@ -11242,6 +11242,11 @@ el caso simple); lo que fallaba era **el guardado**.
 🛑 No se pudo ver el celular del presidente: la causa es la medida (el lugar
 que ocupa el guardado contra el límite), no una captura de su navegador.
 
+🔶 **`fase119` es inestable desde antes, también solo**: un dilema que salta
+en medio de la seguidilla ("Pasó algo en el club y hay que decidir") o una mala
+racha cortan dos de sus chequeos. Medido con la versión anterior (ba44691): 3
+rojos en 6 corridas, en los mismos dos; con la nueva, 3 en 13.
+
 `tests/fase128.js`, **24 checks**: reproduce el caso (una partida vieja más
 otra cosa ocupando lugar: sin comprimir, un guardado de tamaño real no entra;
 comprimido sí, y al recargar "Seguir" es la nueva).
