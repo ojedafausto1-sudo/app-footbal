@@ -27,7 +27,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128` |
 
 ## Formato de `players-db.js`
 
@@ -11197,6 +11197,54 @@ de la liga.
 `tests/fase127.js`, **40 checks**. `tests/fase122.js` "arranca con los
 expedientes" era inestable desde la Fase 126 (la licencia de un club chico
 sale la mitad de las veces): ahora acepta 2 o 3.
+
+## Fase 128: el guardado va comprimido (y por eso "siempre arrancaba la misma")
+
+El presidente: *"no me deja arrancar partidas nuevas, siempre arranca desde la
+misma"*. Elegir un club nuevo andaba (medido: arranca, guarda y vuelve bien en
+el caso simple); lo que fallaba era **el guardado**.
+
+- **El navegador le da a cada sitio ~5,2 millones de caracteres de
+  localStorage** (medido en Chromium), y el guardado ya ocupaba casi todo:
+  **3,26 M una partida nueva de 2026 y 4,32 M una de 2023** (las temporadas
+  históricas recientes traen hasta 25.600 jugadores contra 17.400 de hoy), y
+  crece ~8 mil por semana. Cuando no entraba, `setItem` fallaba (un aviso
+  chico que se pasa por alto) y **en el navegador quedaba la partida
+  ANTERIOR**: jugabas el club nuevo, cerrabas la app, y "Seguir la partida"
+  te devolvía la de antes. Siempre la misma.
+- **Ahora se guarda comprimido** (`lzwComp` / `lzwDesc`, el esquema de
+  lz-string `compressToUTF16`: 15 bits por caracter, todos entre 32 y 32799,
+  así que es texto válido). Medido: **4.315.549 → 489.759 caracteres (8,8×)**
+  en 2023 y 3.261.254 → 376.558 en 2026; comprimir **0,22 s** y descomprimir
+  0,17 s. ⚠️ El diccionario va en arreglos tipados con direccionamiento
+  abierto: con un `Map` de strings tardaba 1,4 s y con claves numéricas en un
+  `Map`, 0,5. ⚠️ Guardar pasó de ~0,1 s a ~0,23 s (×4 en un celular de gama
+  media). Sigue agrupado (`saveSoon`) y después del resumen del partido.
+- El texto guardado empieza con `'LZW1:'`. **Todo lo que lee el guardado
+  pasa por `leerSave()`** (devuelve el JSON). Un guardado viejo (empieza con
+  `{`) se lee igual y al guardar de nuevo queda comprimido: no se migra nada.
+- **`SAVE_META`** (`'dtg_v7_meta'`) es una ficha chica (club, semana,
+  temporada, año de la base, liga, marca de partida) que leen **el arranque**
+  (que decide en pleno parseo qué temporada cargar, Fase 68) y **la pantalla
+  de inicio**: descomprimir medio mega para saber el año no tiene sentido. Sin
+  ficha (save viejo), `leerSaveMeta()` la saca del JSON.
+- **Cada partida tiene su marca** (`G._pid`, en `initGame`, sin
+  `Math.random` para no correr el azar). Si el guardado igual no entra y lo
+  que ocupa el lugar es OTRA partida, se la borra y se reintenta; si es una
+  versión vieja de ESTA partida no se toca (es mejor que nada) y avisa.
+- `escribirSave` / `borrarSave`: exportar sale en JSON (como siempre),
+  importar acepta JSON o comprimido y guarda comprimido, y "↩ nueva partida"
+  borra el guardado y la ficha.
+- ⚠️ **Los tests que tocan el guardado** usan `JSON.parse(leerSave())`. Volver
+  a escribirlo como JSON pelado (`localStorage.setItem('dtg_v7', …)`) sigue
+  andando: `loadGame` lo lee.
+
+🛑 No se pudo ver el celular del presidente: la causa es la medida (el lugar
+que ocupa el guardado contra el límite), no una captura de su navegador.
+
+`tests/fase128.js`, **24 checks**: reproduce el caso (una partida vieja más
+otra cosa ocupando lugar: sin comprimir, un guardado de tamaño real no entra;
+comprimido sí, y al recargar "Seguir" es la nueva).
 
 ## Deploy
 

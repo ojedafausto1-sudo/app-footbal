@@ -294,7 +294,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     saveGame(); G = null; loadGame();
     o.rol = rolJuego(); o.estr = estrategiaActual(); o.fam = tacFam();
     // un save viejo, sin familiaridad ni nada de esta fase
-    const raw = JSON.parse(localStorage.getItem(SAVE_KEY));
+    const raw = JSON.parse(leerSave());
     delete raw.tacFamPor; delete raw.tacFam; if (raw._S) { delete raw._S.planMod; delete raw._S.ment; }
     (raw.squad || []).forEach(p => { delete p._foco; delete p._focoAcc; delete p._claseW; });
     localStorage.setItem(SAVE_KEY, JSON.stringify(raw)); G = null; loadGame();

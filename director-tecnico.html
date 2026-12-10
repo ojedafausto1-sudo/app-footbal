@@ -764,8 +764,11 @@ document.write('<scr'+'ipt src="players-hist-index.js" onerror="void 0"></scr'+'
   // `_LIGA_ELEGIDA`, y un año a demanda no llega a tiempo para arreglarlo.
   // Así que el año de la partida se decide ACÁ, en pleno parseo, leyendo el
   // save: es un solo archivo y es el único que hace falta para arrancar.
+  // Fase 128: el guardado va comprimido; el año sale de su ficha chica
+  // ('dtg_v7_meta'). Un save viejo (JSON pelado) se sigue leyendo entero.
   var s=null;
-  try{ s=JSON.parse(localStorage.getItem('dtg_v7')||'null'); }catch(e){}
+  try{ var _sv=localStorage.getItem('dtg_v7');
+    if(_sv){ s=JSON.parse(localStorage.getItem('dtg_v7_meta')||'null'); if(!s&&_sv.charAt(0)==='{') s=JSON.parse(_sv); } }catch(e){}
   var y0=s&&s.dbSeason;
   if(y0&&y0!==2026&&idx[y0])
     document.write('<scr'+'ipt src="players-hist-'+y0+'.js" onerror="void 0"></scr'+'ipt>');
@@ -5852,6 +5855,117 @@ try{ window.addEventListener('beforeunload',()=>{ try{saveFlush();}catch(e){} })
 // paso a segundo plano: ahí se guarda lo pendiente.
 try{ window.addEventListener('pagehide',()=>{ try{saveFlush();}catch(e){} }); }catch(e){}
 try{ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'){ try{saveFlush();}catch(e){} } }); }catch(e){}
+// ═══════════════════════════════════════════════════════════════════════
+// FASE 128: EL GUARDADO VA COMPRIMIDO (y por eso "siempre arrancaba la misma")
+// ═══════════════════════════════════════════════════════════════════════
+// El navegador le da a cada sitio ~5,2 millones de caracteres de
+// localStorage, y el guardado ya ocupaba casi todo: **3,26 M una partida
+// nueva de 2026 y 4,32 M una de 2023** (las temporadas históricas recientes
+// traen hasta 25.600 jugadores), que crece ~8 mil por semana. Cuando no
+// entraba, `setItem` fallaba y **en el navegador quedaba la partida
+// ANTERIOR**: arrancabas un club nuevo, jugabas, cerrabas, y al volver
+// "Seguir la partida" te devolvía la de antes. Siempre la misma.
+//
+// Ahora se guarda comprimido con LZW (el esquema de lz-string
+// compressToUTF16: 15 bits por caracter, todos entre 32 y 32799, así que es
+// un texto válido para localStorage). Medido sobre el guardado de 2023:
+// **4.315.549 → 489.759 caracteres (8,8×)**, comprimir 0,22 s y descomprimir
+// 0,17 s. El diccionario va en arreglos tipados (con un Map de strings
+// tardaba 1,4 s).
+//
+// ⚠️ Lo que lee el guardado pasa por `leerSave()` (devuelve el JSON), nunca
+// por `localStorage.getItem(SAVE_KEY)`: ese texto empieza con 'LZW1:'.
+// ⚠️ Un guardado viejo (empieza con '{') se sigue leyendo tal cual, y al
+// guardar de nuevo queda comprimido. No se migra nada.
+// ⚠️ El arranque (que decide en pleno parseo qué temporada cargar) y la
+// pantalla de inicio leen `SAVE_META`, una ficha chica: descomprimir 0,5 MB
+// para saber el año no tiene sentido.
+const SAVE_LZ='LZW1:', SAVE_META=SAVE_KEY+'_meta';
+function lzwComp(s){
+  if(s==null) return '';
+  let cap=1<<16, mask=cap-1, kw=new Int32Array(cap).fill(-1), kc=new Int32Array(cap), kv=new Int32Array(cap), cnt=0;
+  const hs=(w,c)=>(Math.imul(w,0x9E3779B1)^Math.imul(c,0x85EBCA6B))&mask;
+  const busca=(w,c)=>{ let h=hs(w,c); while(kw[h]!==-1){ if(kw[h]===w&&kc[h]===c) return kv[h]; h=(h+1)&mask; } return -1; };
+  const mete=(w,c,v)=>{
+    if(++cnt*2>cap){ const ow=kw,oc=kc,ov=kv; cap<<=1; mask=cap-1; kw=new Int32Array(cap).fill(-1); kc=new Int32Array(cap); kv=new Int32Array(cap);
+      for(let i=0;i<ow.length;i++) if(ow[i]!==-1){ let h=hs(ow[i],oc[i]); while(kw[h]!==-1) h=(h+1)&mask; kw[h]=ow[i]; kc[h]=oc[i]; kv[h]=ov[i]; } }
+    let h=hs(w,c); while(kw[h]!==-1) h=(h+1)&mask; kw[h]=w; kc[h]=c; kv[h]=v;
+  };
+  const chr=new Int32Array(65536).fill(-1), nuevo=new Uint8Array(65536);
+  let size=3, nbits=2, enlarge=2, val=0, pos=0, oN=0, out=new Uint16Array(1<<16);
+  const push=x=>{ if(oN===out.length){ const o=new Uint16Array(out.length*2); o.set(out); out=o; } out[oN++]=x; };
+  const put=(v,n)=>{ for(let i=0;i<n;i++){ val=(val<<1)|(v&1); v>>=1; if(++pos===15){ push(val+32); val=0; pos=0; } } };
+  let w=-1, wChar=-1, wSolo=false;
+  const emitW=()=>{
+    if(wSolo&&nuevo[wChar]){
+      if(wChar<256){ put(0,nbits); put(wChar,8); } else { put(1,nbits); put(wChar,16); }
+      if(--enlarge===0){ enlarge=1<<nbits; nbits++; }
+      nuevo[wChar]=0;
+    } else put(w,nbits);
+    if(--enlarge===0){ enlarge=1<<nbits; nbits++; }
+  };
+  for(let i=0,n=s.length;i<n;i++){
+    const c=s.charCodeAt(i);
+    if(chr[c]<0){ chr[c]=size++; nuevo[c]=1; }
+    if(w<0){ w=chr[c]; wChar=c; wSolo=true; continue; }
+    const e=busca(w,c);
+    if(e>=0){ w=e; wSolo=false; }
+    else { emitW(); mete(w,c,size++); w=chr[c]; wChar=c; wSolo=true; }
+  }
+  if(w>=0) emitW();
+  put(2,nbits);
+  while(true){ val=val<<1; if(++pos===15){ push(val+32); break; } }
+  let r=''; for(let i=0;i<oN;i+=8192) r+=String.fromCharCode.apply(null,out.subarray(i,Math.min(oN,i+8192)));
+  return r;
+}
+function lzwDesc(z){
+  if(!z) return '';
+  const L=z.length;
+  let idx=0, val=z.charCodeAt(0)-32, pos=16384;
+  const get=n=>{ let r=0,p=1; for(let i=0;i<n;i++){ const b=val&pos; pos>>=1; if(pos===0){ pos=16384; val=(++idx<L)?z.charCodeAt(idx)-32:0; } if(b) r|=p; p<<=1; } return r; };
+  const dict=[0,1,2]; let size=4, nbits=3, enlarge=4, w, entry;
+  const res=[];
+  let c;
+  switch(get(2)){ case 0: c=String.fromCharCode(get(8)); break; case 1: c=String.fromCharCode(get(16)); break; default: return ''; }
+  dict[3]=c; w=c; res.push(c);
+  while(true){
+    if(idx>L) return null;
+    let cc=get(nbits);
+    if(cc===0){ dict[size++]=String.fromCharCode(get(8)); cc=size-1; if(--enlarge===0){ enlarge=1<<nbits; nbits++; } }
+    else if(cc===1){ dict[size++]=String.fromCharCode(get(16)); cc=size-1; if(--enlarge===0){ enlarge=1<<nbits; nbits++; } }
+    else if(cc===2) return res.join('');
+    if(dict[cc]!==undefined) entry=dict[cc];
+    else if(cc===size) entry=w+w.charAt(0);
+    else return null;
+    res.push(entry);
+    dict[size++]=w+entry.charAt(0);
+    if(--enlarge===0){ enlarge=1<<nbits; nbits++; }
+    w=entry;
+  }
+}
+// El JSON de la partida guardada (comprimida o no), o null.
+function leerSave(){
+  let raw=null; try{ raw=localStorage.getItem(SAVE_KEY); }catch(e){ return null; }
+  if(!raw) return null;
+  if(raw.slice(0,SAVE_LZ.length)===SAVE_LZ){ const j=lzwDesc(raw.slice(SAVE_LZ.length)); return j||null; }
+  return raw;
+}
+function saveMetaDe(o){ return {teamId:o.teamId,teamName:o.teamName,week:o.week,season:o.season,dbSeason:o.dbSeason||2026,miLiga:o.miLiga||null,pid:o._pid||null}; }
+// La ficha de la partida guardada: la nueva, o la del JSON si es un save viejo.
+function leerSaveMeta(){
+  try{
+    if(!localStorage.getItem(SAVE_KEY)) return null;
+    const m=JSON.parse(localStorage.getItem(SAVE_META)||'null');
+    if(m&&m.teamId) return m;
+    const j=leerSave(); return j?saveMetaDe(JSON.parse(j)):null;
+  }catch(e){ return null; }
+}
+// Escribe un JSON de partida comprimido, con su ficha. Tira si no entra.
+function escribirSave(json,obj){
+  localStorage.setItem(SAVE_KEY, SAVE_LZ+lzwComp(json));
+  try{ localStorage.setItem(SAVE_META, JSON.stringify(saveMetaDe(obj))); }catch(e){}
+}
+function borrarSave(){ try{ localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_META); }catch(e){} }
 function saveGame(){
   if(!G) return;
   _savePend=false;
@@ -5864,7 +5978,17 @@ function saveGame(){
     // arFix (71 KB) se deja tal cual a propósito: el fixture se genera barajado,
     // así que reconstruirlo daría otros cruces y los resultados ya jugados no
     // encajarían. No vale la pena romper una temporada en curso por 71 KB.
-    localStorage.setItem(SAVE_KEY, JSON.stringify(snap));
+    const json=JSON.stringify(snap);
+    try{ escribirSave(json, snap); }
+    catch(e1){
+      // ⚠️ Si no entra y lo que ocupa el lugar es OTRA partida (la anterior a
+      // una nueva), se la borra y se reintenta: dejarla es exactamente el bug
+      // de "siempre arranca la misma". Si es una versión vieja de ESTA
+      // partida no se toca: es mejor que nada.
+      const m=leerSaveMeta();
+      if(m&&G._pid&&m.pid!==G._pid){ borrarSave(); escribirSave(json, snap); }
+      else throw e1;
+    }
     G._saveFail=false;
   } catch(e){
     // Antes esto era un catch vacío: el jugador seguía jugando creyendo que se
@@ -5882,7 +6006,7 @@ function saveGame(){
 // Hay un solo slot en localStorage y el navegador lo puede borrar entero.
 function exportSave(){
   try{
-    const raw=localStorage.getItem(SAVE_KEY);
+    const raw=leerSave();
     if(!raw){ alert('Todavía no hay ninguna partida guardada.'); return; }
     const blob=new Blob([raw],{type:'application/json'});
     const a=document.createElement('a');
@@ -5898,12 +6022,14 @@ function importSave(input){
   const rd=new FileReader();
   rd.onload=()=>{
     try{
-      const d=JSON.parse(rd.result);
+      // Fase 128: el archivo puede venir comprimido (copiado del navegador)
+      const txt=(String(rd.result).slice(0,SAVE_LZ.length)===SAVE_LZ)?(lzwDesc(String(rd.result).slice(SAVE_LZ.length))||''):String(rd.result);
+      const d=JSON.parse(txt);
       if(!d||!d.teamId||!d.teamName){ alert('Ese archivo no es una partida de Director Técnico.'); return; }
       // Se guarda una copia de lo que había: si el archivo importado no carga,
       // se restaura. Antes se pisaba la partida antes de saber si servía.
-      const previo=localStorage.getItem(SAVE_KEY);
-      localStorage.setItem(SAVE_KEY, rd.result);
+      const previo=localStorage.getItem(SAVE_KEY), previoM=localStorage.getItem(SAVE_META);
+      escribirSave(txt, d);
       // ⚠️ UNA PARTIDA DE UN AÑO VIEJO NO SE PUEDE CARGAR ACÁ Y AHORA.
       // Con la carga a demanda, el año de la base lo decide el bloque de
       // arranque leyendo este mismo save; pero `loadGame()` es SÍNCRONO y
@@ -5916,7 +6042,7 @@ function importSave(input){
       }
       if(loadGame()){ try{document.getElementById('teamSelect').style.display='none';}catch(e){} }
       else {
-        if(previo!==null) localStorage.setItem(SAVE_KEY, previo); else localStorage.removeItem(SAVE_KEY);
+        if(previo!==null){ localStorage.setItem(SAVE_KEY, previo); if(previoM!==null) localStorage.setItem(SAVE_META, previoM); else localStorage.removeItem(SAVE_META); } else borrarSave();
         alert('El archivo se leyó pero la partida no pudo cargarse. Tu partida anterior quedó intacta.');
       }
     }catch(e){ alert('No se pudo importar: '+e.message); }
@@ -5926,7 +6052,7 @@ function importSave(input){
 }
 function loadGame(){
   try{
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = leerSave();
     if(!raw) return false;
     const saved = JSON.parse(raw);
     if(!saved || !saved.teamId || !saved.teamName) return false;
@@ -5980,7 +6106,7 @@ function loadGame(){
 
 function newGame(){
   if(!confirm('¿Empezar nueva partida? Se perderá el progreso guardado.')) return;
-  localStorage.removeItem(SAVE_KEY);
+  borrarSave();
   G = null;
   _LIGA_ELEGIDA = 'Liga ARG';   // el asistente vuelve a empezar de cero
   applyTeamTheme('boca');
@@ -6825,6 +6951,9 @@ function initGame(teamId){
   G.memberFee = SOCIO_CUOTA_BASE;
   G._socTitulos = 0;
   try{ libresIniciales(); }catch(e){}        // el filtro "Libres" arranca con algo
+  // Fase 128: cada partida tiene su marca, así el guardado sabe si lo que está
+  // ocupando el lugar es OTRA partida (ver saveGame)
+  G._pid='p'+Date.now().toString(36)+Math.floor(((typeof performance!=='undefined'&&performance.now)?performance.now():0)*1000).toString(36);  // sin Math.random: no corre el azar
   try{ juntaManagerInicial(); }catch(e){}    // y el club arranca con un Mánager
   // Aprobación: no se guarda (se deriva de boardConf+fanMood). Lo único que
   // vive en G es el contador de semanas en crisis y el estado de destitución.
@@ -37276,9 +37405,7 @@ function rejectDtReqPhone(id){
   // El asistente arranca siempre en el paso 1 (país)
   try{ tsIr(1); }catch(e){}
   try{
-    const raw = localStorage.getItem(SAVE_KEY);
-    if(!raw) return;
-    const s = JSON.parse(raw);
+    const s = leerSaveMeta();
     if(!s || !s.teamName || !s.teamId) return;
     const btn = document.getElementById('continueSaveBtn');
     if(btn) btn.style.display = 'block';

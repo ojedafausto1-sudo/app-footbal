@@ -130,7 +130,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const fns = []; const ver = (x, p) => { if (typeof x === 'function') fns.push(p); else if (x && typeof x === 'object') for (const k in x) ver(x[k], p + '.' + k); };
     ver(G.cd, 'cd'); ver(G.cdSesion, 'cdSesion'); o.fns = fns;
     // save viejo
-    saveGame(); const s = JSON.parse(localStorage.getItem('dtg_v7')); delete s.cd; delete s.cdSesion; localStorage.setItem('dtg_v7', JSON.stringify(s));
+    saveGame(); const s = JSON.parse(leerSave()); delete s.cd; delete s.cdSesion; localStorage.setItem('dtg_v7', JSON.stringify(s));
     G = null; loadGame(); o.viejo = { carga: !!G, cd: JSON.stringify(cdEstado()), pend: cdPendiente() };
     try { weeklyCD(); updateUI(); o.viejo.anda = true; } catch (e) { o.viejo.anda = e.message; }
     // modo DT: no hay sesiones

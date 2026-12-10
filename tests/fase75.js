@@ -175,7 +175,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d !== unde
   console.log('\n═══ SAVE VIEJO ═══');
   const sv = await pg.evaluate(() => {
     saveGame();
-    const raw = JSON.parse(localStorage.getItem('dtg_v7'));
+    const raw = JSON.parse(leerSave());
     ['attrs', '_eval', '_ult', '_xpUlt', '_rat0', '_ratificado', '_tend'].forEach(k => { if (raw.dt) delete raw.dt[k]; });
     (raw.squad || []).forEach(p => { ['notaProm', '_nAcc', '_nCnt', '_nTAcc', '_nTCnt', '_piernas'].forEach(k => delete p[k]); });
     localStorage.setItem('dtg_v7', JSON.stringify(raw));

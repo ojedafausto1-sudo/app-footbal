@@ -194,7 +194,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   console.log('\n═══ SAVE VIEJO Y G ═══');
   const viejo = await pg.evaluate(() => {
     saveGame();
-    const s = JSON.parse(localStorage.getItem('dtg_v7'));
+    const s = JSON.parse(leerSave());
     delete s.merch; delete s.tvDeal; delete s.reunion;
     localStorage.setItem('dtg_v7', JSON.stringify(s));
     G = null; loadGame();

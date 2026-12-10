@@ -103,7 +103,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('y se cobran', f.gasto >= 2.3, f.gasto + 'M');
 
   // ── semana entera, guardar y cargar ──
-  const sv = await pg.evaluate(() => { armadoSemana(); const d = G.armado.dia; saveGame(); const s = JSON.parse(localStorage.getItem('dtg_v7'));
+  const sv = await pg.evaluate(() => { armadoSemana(); const d = G.armado.dia; saveGame(); const s = JSON.parse(leerSave());
     G = null; loadGame(); return { d, d2: G && G.armado && G.armado.dia, name: G && G.teamName, team: TEAMS[G.teamId] && TEAMS[G.teamId].name, fund: !!s.fundado,
       fun: Object.keys(G).filter(k => typeof G[k] === 'function').length, color: (CLUB_COLORS['atlético del puerto'] || [])[0] }; });
   chk('"pasar una semana" son 7 días', sv.d === 16, 'día ' + sv.d);

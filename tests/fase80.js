@@ -187,7 +187,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const fn = (function scan(x, d) { if (d > 7 || !x || typeof x !== 'object') return 0; let r = 0; for (const k in x) { if (typeof x[k] === 'function') r++; else if (x[k] && typeof x[k] === 'object') r += scan(x[k], d + 1); } return r; })(G, 0);
     o.fn = fn;
     // save viejo: sin los campos nuevos
-    saveGame(); const raw = JSON.parse(localStorage.getItem('dtg_v7'));
+    saveGame(); const raw = JSON.parse(leerSave());
     ['wageAmp', 'campana', 'promHist', 'arSnap', 'arCampeones'].forEach(k => delete raw[k]);
     localStorage.setItem('dtg_v7', JSON.stringify(raw)); G = null; loadGame();
     o.viejo = !!G && topeSalarial() > 0 && agendaTemporada().length > 3;

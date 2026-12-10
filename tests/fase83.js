@@ -293,7 +293,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   const t = await pg.evaluate((A) => {
     eval(A);
     saveGame();
-    const raw = JSON.parse(localStorage.getItem('dtg_v7'));
+    const raw = JSON.parse(leerSave());
     ['modo', 'presIA', 'pedidosDT', '_socAncla', '_repAncla', 'campElec', 'promesas', 'staffPres', 'agentes', 'escuelas', 'primaProx', 'seguridad', '_premTrof', '_negCortes', '_dtPoolV'].forEach(k => delete raw[k]);
     localStorage.setItem('dtg_v7', JSON.stringify(raw)); G = null;
     const o = { carga: loadGame() };

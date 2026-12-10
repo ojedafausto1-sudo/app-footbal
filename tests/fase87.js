@@ -201,7 +201,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     G.week++; r.semana = camCafeLibre();
     // y sobrevive al guardado
     G.week--; saveGame(); G = null; loadGame(); r.guarda = !camCafeLibre();
-    const sv = JSON.parse(localStorage.getItem('dtg_v7')); delete sv._cafeSem; localStorage.setItem('dtg_v7', JSON.stringify(sv)); G = null; loadGame();
+    const sv = JSON.parse(leerSave()); delete sv._cafeSem; localStorage.setItem('dtg_v7', JSON.stringify(sv)); G = null; loadGame();
     r.viejo = camCafeLibre();
     const fn = (function scan(x, d) { if (d > 7 || !x || typeof x !== 'object') return 0; let s = 0; for (const k in x) { if (typeof x[k] === 'function') s++; else if (x[k] && typeof x[k] === 'object') s += scan(x[k], d + 1); } return s; })(G, 0);
     r.fn = fn;

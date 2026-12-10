@@ -270,7 +270,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     o.guarda = JSON.stringify(suplencias()) === L && suplencias().length >= 1;
     const t2 = _jug(suplencias()[0].tit); _sanar(t2); dtPicksXI(); o.cargaVuelve = _xi().includes(t2.id);
     // un save viejo, sin el campo
-    const raw = JSON.parse(localStorage.getItem(SAVE_KEY)); delete raw.suplencias;
+    const raw = JSON.parse(leerSave()); delete raw.suplencias;
     localStorage.setItem(SAVE_KEY, JSON.stringify(raw)); G = null; loadGame();
     o.viejo = Array.isArray(suplencias()) && suplencias().length === 0;
     try { dtPicksXI(); drenar(); simMatch(true); closeMod(); o.viejoJuega = true; } catch (e) { o.viejoJuega = e.message; }
