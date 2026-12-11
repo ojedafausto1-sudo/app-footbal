@@ -27,7 +27,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129` |
 
 ## Formato de `players-db.js`
 
@@ -11250,6 +11250,148 @@ rojos en 6 corridas, en los mismos dos; con la nueva, 3 en 13.
 `tests/fase128.js`, **24 checks**: reproduce el caso (una partida vieja más
 otra cosa ocupando lugar: sin comprimir, un guardado de tamaño real no entra;
 comprimido sí, y al recargar "Seguir" es la nueva).
+
+## Fase 129: más ligas y divisiones, el formato de cada liga y el cupo al negociar
+
+El presidente: *"agregar muchas más ligas al extractor, primeras, segundas y
+hasta terceras divisiones, mejorar los formatos de campeonatos y las
+negociaciones de fichajes, ventas, préstamos y libres"*.
+
+### El extractor: 49 ligas y la 3ª división
+
+`HIST_LIGAS` pasó de 24 a **49 ligas**: las de siempre + 25 países nuevos
+(Escocia, Austria, Suiza, Dinamarca, Noruega, Suecia, Polonia, Chequia,
+Croacia, Serbia, Ucrania, Rumania, Hungría, Bulgaria, Chipre, Israel, Japón,
+Corea, China, Australia, Catar, Emiratos, Egipto, Marruecos, Sudáfrica). Cada
+fila tiene ahora `c3` (el ID de la 3ª) y `n2`/`n3`, **la etiqueta con que baja
+cada categoría**: 'Championship', 'League One', 'LaLiga 2', 'Primera RFEF',
+'Serie B', 'Serie C', '2. Bundesliga', '3. Liga', 'Ligue 2', 'National',
+'Série B', 'Série C', 'Primera B Metro'… (8 países con 3ª).
+
+- **`A+B` en un campo = las dos competiciones juntas** (`histPartes`): la 3ª
+  española son dos grupos (`E3G1+E3G2`) y la italiana tres. Se combina con `|`
+  (candidatos) adentro de cada parte.
+- La regla del empate de la Fase 43 se generaliza: un club que sale en dos
+  categorías queda en la de **abajo** (el orden de las competiciones es 1ª, 2ª,
+  3ª). Medido con TM simulado: el club repetido queda una vez, en la 3ª.
+- ⚠️ **Antes la 2ª bajaba con la etiqueta del país** ('Premier') y ahora con la
+  suya ('Championship'). `histFusionar` saca además el club que vuelve en el
+  **mismo país** (`histPaisDe`): sin eso, bajar sólo la 2ª sobre un archivo
+  viejo dejaba esos clubes dos veces.
+- 🛂 **Los IDs nuevos son de memoria y NO están verificados**: Transfermarkt
+  sigue dando 403 desde donde se programa esto. Van con `ok:false` y hay que
+  apretar **🔎 Probar los IDs** antes de la corrida larga (el resolutor y el
+  aviso de la Fase 68 ya estaban para esto).
+- El camino de SportDB (la base de hoy) sólo suma los países nuevos al mapa
+  país → etiqueta; las 3ª salen por el histórico, que con "Hasta 2026" baja el
+  plantel de hoy.
+
+### En el juego: las categorías de cada país (`LIGA_DIV`)
+
+`LIGA_DIV` dice de qué país es cada categoría (la etiqueta de su PRIMERA) y en
+qué escalón. Una categoría llega de dos maneras y el juego acepta las dos:
+
+- **con etiqueta propia** en la base (lo que baja el extractor nuevo), o
+- **la 2ª, derivada**: en `players-db.js` y en los históricos ya bajados la 2ª
+  comparte la etiqueta del país, y es lo que queda debajo de los N de primera
+  (`ligaDB` + `clubesDeLiga`, el mismo corte que la Primera Nacional). La 3ª
+  nunca se deriva.
+
+Con la base de hoy eso hace jugables **7 segundas que ya estaban adentro**:
+Championship (24), LaLiga 2 (22), Serie B, 2. Bundesliga, Ligue 2, Liga
+Portugal 2 y Série B. La Premier sigue con 20, sin un club en común con la
+Championship, y la Liga ARG y la Nacional no se movieron (30 / 20).
+
+- **Los metadatos salen del país** (`_lgMeta`, `ligaBase`): nacionalidades,
+  cupo, regla de extracomunitarios, copa nacional, federación, medios, mercado
+  de sponsors, calendario de enero, bandera. No se escriben dos veces.
+- Ninguna categoría de abajo juega copa continental (`copaIntDeLiga`,
+  `hayCopaCont`) ni Supercopa, y el objetivo de la CD es **ascender**
+  (`ascensosDe`: `ASCENSOS` o lo que baja de la de arriba).
+- `PAISES_129` / `DIVS_129`: una fila por liga en vez de tocar diez tablas.
+  Los códigos de nacionalidad son los de la base (Dinamarca DIN, Suecia SUE,
+  Japón JAP, Corea COR, Egipto EGI). Las europeas entran a la Champions y la
+  Europa League, las asiáticas a la Champions Asiática; las africanas no
+  tienen copa jugable (`CUPOS_CONT` [0,0]).
+- `ligasJugables` se cachea (cuesta ~10 ms con las derivadas) y lo limpia
+  `basePurgar`.
+
+### Ascensos y descensos en todos los países
+
+`catMovimientoGenerico` (desde `arMovimientoCategorias`, cuando no es la Liga
+ARG): la categoría que dirigís sube y baja por la **tabla**; la de al lado no
+se juega fecha a fecha, así que suben los más fuertes y bajan los más flojos
+(sorteo entre los seis), igual que la Nacional de la Fase 78. Bajan
+`DESCENSOS[arriba]` y suben los mismos. Las listas quedan en **`G.catClubs`**
+(planas, se guardan), que `clubesDeLiga` lee primero.
+
+- `G._catMov` lleva `destino`; `aplicarCategoria`, la asamblea del descenso
+  (`catDestinoBaja`, `nacJugable`) y los mensajes ya no dicen "Primera
+  Nacional" fijo. **La Liga ARG sigue por su camino** (`G.arClubs`).
+- Medido: la Championship juega 46 fechas, sube a la Premier saliendo 1º (con
+  3 que bajan), arranca la temporada siguiente en la Premier League y el último
+  de la Premier baja a la Championship con la asamblea pudiendo dejarlo.
+
+### El formato de cada liga (`FORMATO_LIGA`)
+
+Fuera de la Argentina todo era ida y vuelta. Ahora, con la **misma maquinaria
+de fases que las eras viejas de la Liga ARG** (Fase 80, `v:80`):
+
+| liga | formato |
+|---|---|
+| Liga MX, Liga de Expansión | Apertura + Clausura, liguilla de 8 |
+| Colombia | Apertura + Clausura, fase final de 8 |
+| Venezuela | Apertura + Clausura, semis y final |
+| Perú, Uruguay, Ecuador, Bolivia | Apertura + Clausura (el primero es campeón) |
+| Paraguay | Apertura + Clausura de ida y vuelta |
+| MLS | temporada regular de una rueda + playoffs de 8 (MLS Cup) |
+| Australia | ida y vuelta + finales de 4 |
+
+- `ligaBuildFormato` arma el fixture y las fases; `arStartPlayoffTabla` arma la
+  liguilla de UNA tabla (1 contra N, el mejor de local). El nombre del cruce es
+  `${ligaComp()} - ${fase} ${ronda}` (antes 'Liga Profesional - ' fijo en cuatro
+  lugares).
+- `tablaDaTitulo()` reemplaza los dos `ligaMia()==='Liga ARG'`: afuera, la
+  tabla da el título sólo si la liga NO tiene torneos con su campeón.
+  `titulosLiga` cuenta 'Apertura …', 'Clausura …', 'Campeonato …' y 'MLS Cup'.
+- Medido: América juega 53 partidos, entra a las dos liguillas y levanta
+  "Apertura Liga MX" y "Clausura Liga MX"; Miami juega 23 fechas y, 17º, queda
+  afuera de los playoffs.
+
+### Las negociaciones: medidas con un bot, y el cupo
+
+Un bot hizo compras por la vía larga, libres, préstamos de entrada, ventas y
+cesiones con Boca y el Real Madrid: **compras 34-35 de 40, préstamos y ventas
+completos, 0 errores**. Lo que fallaba era el cupo:
+
+- **La negociación larga (🤝 Fichar) recién miraba el cupo el día de la
+  firma**: con Boca (6/6) 6 de 40 compras y todos los libres extranjeros se
+  caían después de 2-4 semanas de negociar. Ahora `cupoBloquea(p,true)` avisa
+  al empezar, con la lista de extranjeros que podés vender, ceder o
+  nacionalizar.
+- **Los avisos decían "cupo lleno (6/6)" con el cupo dos veces**: el Real
+  Madrid, con 5 extracomunitarios sobre 3, leía "3/3". Las cinco puertas usan
+  `cupoBloquea` con el conteo real.
+- La pantalla de términos dice la **prima de firma** (4 semanas de sueldo por
+  año de contrato), que se cobraba sin aparecer en ningún lado.
+
+⚠️ Los 150 libres del arranque (Fase 54) salen casi todos de las segundas
+sudamericanas: para un club europeo con el cupo lleno no sirven. No se tocó.
+
+`tests/fase129.js`, **34 checks**.
+
+⚠️ `hist-lazy` ("mundo cerrado") contaba ligas jugables contra etiquetas del
+archivo; ahora que la 2ª se deriva, un año con 21 etiquetas ofrece 31 ligas.
+El chequeo pasa a afirmar que **cada liga jugable es de un país del archivo**.
+
+`fase102` (los nombres de la cantera) era flaky desde la Fase 102: con 15
+tiros al azar sobre un pool chico quedaba ~5% de repetir. `_youthName` ahora
+recorre todas las combinaciones si el azar no encuentra una libre.
+
+🔶 En la regresión de esta fase cayeron con la máquina cargada `fase114` (el
+`localStorage` al recargar, ya anotado), `fase121` (un timeout de Playwright) y
+**`fase76` "hay pases y remates"** (144 pases por 90 con tres tests a la vez,
+piso 100). Los tres pasan solos.
 
 ## Deploy
 

@@ -2576,7 +2576,7 @@ const LIGA_NAT={
 // literal que crea `G`, cuando `ligaMia()` todavía devuelve 'Liga ARG'.
 function natsLocales(lg){
   const L=lg||_ligaActual();
-  return LIGA_NAT[L]||['ARG'];
+  return _lgMeta(LIGA_NAT,L)||['ARG'];
 }
 // La liga vigente durante la CREACIÓN de la partida: misma cascada que
 // `squadFromDB`, porque `G` todavía no existe (ver el comentario de loadGame).
@@ -2614,7 +2614,7 @@ const EU_NATS=[
 ];
 // Las tres ligas donde el cupo es de extracomunitarios y no de extranjeros.
 const LIGA_UE=['España','Italia','Francia'];
-function esLigaUE(lg){ return LIGA_UE.indexOf(lg||((typeof ligaMia==='function')?ligaMia():'Liga ARG'))>=0; }
+function esLigaUE(lg){ return LIGA_UE.indexOf(ligaBase(lg||((typeof ligaMia==='function')?ligaMia():'Liga ARG')))>=0; }
 // ═══ EL TERCER PARÁMETRO ES LA LIGA, Y ES OPCIONAL ═══
 // Por defecto es la liga que DIRIGÍS, que es contra la que se cuenta el cupo.
 // ⚠️ NO uses la liga del jugador (`p.lg`): un brasileño que compra el Real
@@ -2634,6 +2634,26 @@ function isForeign(nat,nat2,league){
 function pIsForeign(p,league){ return !!p && isForeign(p.nat, p.nat2, league); }
 function isMercosur(nat){ return ['URU','PAR','BRA','BOL','CHI','ECU','PER','VEN','COL'].includes(nat); }
 function foreignCount(squad,league){ return (squad||[]).filter(p=>pIsForeign(p,league)).length; }
+// ═══ FASE 129: EL CUPO SE AVISA AL EMPEZAR, NO AL FIRMAR ═══
+// La negociación larga (🤝 Fichar) recién miraba el cupo el día de la firma:
+// medido con Boca (6/6), 6 de 40 compras y TODOS los libres extranjeros se
+// caían después de 2-4 semanas de negociar. Y los avisos decían "cupo lleno
+// (6/6)" con el cupo dos veces, así que el Real Madrid con 5 extracomunitarios
+// sobre 3 leía "3/3". Un solo portero, con el conteo real y qué hacer.
+function cupoLleno(p){ return !!(p&&G&&pIsForeign(p)&&foreignCount(G.squad)>=cupoExt()); }
+function cupoTxt(){ return labelCupo().toLowerCase()+' lleno ('+foreignCount(G.squad)+'/'+cupoExt()+')'; }
+function cupoBloquea(p,modal){
+  if(!cupoLleno(p))return false;
+  if(!modal){ flash('🛂 Cupo de '+cupoTxt()+': no se puede inscribir a '+p.name,'loss'); return true; }
+  const ext=(G.squad||[]).filter(q=>pIsForeign(q)).sort((a,b)=>a.rat-b.rat);
+  showMod(`<button class="mclose" onclick="closeMod()">✕</button>
+    <div class="mtitle">🛂 Cupo de ${labelCupo().toLowerCase()} lleno</div>
+    <div class="note" style="margin:8px 0">Tenés <b>${foreignCount(G.squad)}</b> en el plantel y la liga deja inscribir <b>${cupoExt()}</b>. ${_esc(p.name)} (${_esc(p.nat||'')}) ocuparía una plaza más, así que la operación no se podría cerrar.</div>
+    <div style="font-size:11px;color:var(--t2);margin-bottom:6px">Para hacerle lugar: vendé o cedé a uno de estos, o nacionalizá al que cumpla los años en el club.</div>
+    ${ext.slice(0,8).map(q=>`<div class="mpanel-row" style="font-size:11px"><span>${_esc(q.name)} · ${q.pos} · ${_esc(q.nat||'')}</span><span>${q.rat}</span></div>`).join('')}
+    <button class="btn bo" style="width:100%;margin-top:10px" onclick="closeMod()">Entendido</button>`);
+  return true;
+}
 // Cómo se llama la plaza en esta liga: en Europa el que sobra es el
 // extracomunitario, en América el extranjero.
 function labelCupo(lg){ return esLigaUE(lg)?'Extracomunitarios':'Extranjeros'; }
@@ -3295,7 +3315,7 @@ const SPON_REGION={
 };
 function sponRegiones(lg){
   const l=lg||((typeof ligaMia==='function')?ligaMia():'Liga ARG');
-  return SPON_REGION[l]||['GLOBAL','LATAM'];   // liga desconocida: como siempre
+  return _lgMeta(SPON_REGION,l)||['GLOBAL','LATAM'];   // liga desconocida: como siempre
 }
 // Un sponsor sin `region` es de un save/tabla vieja: se trata como LATAM, que
 // es lo que era el juego entero antes de esto.
@@ -4164,14 +4184,14 @@ const COPA_CONT={
   'Holanda':'Champions League','Bélgica':'Champions League','Grecia':'Champions League',
   'Turquía':'Champions League','Rusia':'Champions League',
   'Liga MX':'Concachampions','MLS':'Concachampions','Arabia':'Champions League Asiática'};
-function copaCont(){ return COPA_CONT[ligaMia()]||'copa internacional'; }
+function copaCont(){ return _lgMeta(COPA_CONT,ligaMia())||'copa internacional'; }
 // ⚠️ En la segunda división NO hay copa continental: el objetivo es SUBIR.
 // Sin esto la dirigencia te pedía "clasificar a la copa internacional (Top 4)"
 // dirigiendo a Chacarita — un objetivo que no se puede cumplir nunca porque
 // el torneo no existe para esa categoría.
-function hayCopaCont(){ return !esSegundaARG(ligaMia()); }
+function hayCopaCont(){ const l=ligaMia(); return !esSegundaARG(l)&&!esDivInferior(l)&&!!copaIntDeLiga(l,1); }
 function objetivoCopa(){ return hayCopaCont()?('clasificar a la '+copaCont()+' (Top 4)')
-                                             :'pelear el ascenso (Top 4)'; }
+                                             :esDivInferior(ligaMia())?'pelear el ascenso (Top 4)':'terminar entre los 4 primeros'; }
 // ═══ LA COPA NACIONAL TIENE NOMBRE EN CADA PAÍS ═══
 // Fuera de la Liga ARG se metía UNA llave llamada 'Copa Nacional R16' y nada
 // más: `resolveKO` no conocía ese nombre, así que ganarla o perderla no hacía
@@ -4189,7 +4209,7 @@ const COPA_NAC={
   'Paraguay':'Copa Paraguay','Perú':'Copa Perú','Ecuador':'Copa Ecuador',
   'Bolivia':'Copa Bolivia','Venezuela':'Copa Venezuela','Liga MX':'Copa MX',
   'MLS':'US Open Cup','Arabia':'King’s Cup'};
-function copaNacNombre(lg){ return COPA_NAC[lg||ligaMia()]||'Copa Nacional'; }
+function copaNacNombre(lg){ return _lgMeta(COPA_NAC,lg||ligaMia())||'Copa Nacional'; }
 // El prefijo que está usando ESTA partida. Se guarda en `G` como string (no
 // hay nada que serializar mal) y un save viejo cae al nombre de su liga.
 function copaNacPref(){
@@ -4262,6 +4282,52 @@ function esLigaLocal(c){ return c===ligaComp(); }
 // se perdería en la próxima extracción. Por eso la categoría se DERIVA:
 // `LIGA_DB` dice bajo qué etiqueta leer, y el corte lo hace `AR_CLUBS`.
 const LIGA_DB={'Primera Nacional':'Liga ARG'};
+// ═══════════════════════════════════════════════════════════════════════
+// FASE 129: LAS DIVISIONES DE CADA PAÍS
+// ═══════════════════════════════════════════════════════════════════════
+// La Primera Nacional era la única categoría de abajo que se podía jugar.
+// Ahora cada país puede tener 2ª y 3ª: `LIGA_DIV` dice de qué país es cada
+// una (la etiqueta de su PRIMERA en la base) y en qué escalón está.
+// ⚠️ Una categoría puede venir de dos maneras y el juego acepta las dos:
+//   · con etiqueta PROPIA en la base (el extractor nuevo baja la 2ª y la 3ª
+//     etiquetadas así: 'Championship', 'League One'…), o
+//   · sólo la 2ª, DERIVADA: en players-db.js y en los históricos ya bajados
+//     la 2ª comparte la etiqueta de su país, y es lo que queda debajo de los
+//     N de primera (el mismo corte que ya usaba la Primera Nacional).
+// Los metadatos (nacionalidades, cupo, copa nacional, federación, medios…)
+// salen de la primera del país (`_lgMeta`): no se escriben dos veces.
+const LIGA_DIV={
+  'Primera Nacional':{pais:'Liga ARG',div:2}, 'Primera B Metro':{pais:'Liga ARG',div:3},
+  'Championship':{pais:'Premier',div:2}, 'League One':{pais:'Premier',div:3},
+  'LaLiga 2':{pais:'España',div:2}, 'Primera RFEF':{pais:'España',div:3},
+  'Serie B':{pais:'Italia',div:2}, 'Serie C':{pais:'Italia',div:3},
+  '2. Bundesliga':{pais:'Alemania',div:2}, '3. Liga':{pais:'Alemania',div:3},
+  'Ligue 2':{pais:'Francia',div:2}, 'National':{pais:'Francia',div:3},
+  'Liga Portugal 2':{pais:'Portugal',div:2}, 'Liga 3':{pais:'Portugal',div:3},
+  'Eerste Divisie':{pais:'Holanda',div:2}, 'Challenger Pro':{pais:'Bélgica',div:2},
+  '1. Lig':{pais:'Turquía',div:2}, 'FNL':{pais:'Rusia',div:2}, 'Super League 2':{pais:'Grecia',div:2},
+  'Série B':{pais:'Brasil',div:2}, 'Série C':{pais:'Brasil',div:3},
+  'Liga de Expansión':{pais:'Liga MX',div:2}, 'USL Championship':{pais:'MLS',div:2},
+  'Arabia 2':{pais:'Arabia',div:2}, 'Colombia 2':{pais:'Colombia',div:2},
+  'Chile 2':{pais:'Chile',div:2}, 'Perú 2':{pais:'Perú',div:2}, 'Uruguay 2':{pais:'Uruguay',div:2},
+  'Escocia 2':{pais:'Escocia',div:2}, 'Austria 2':{pais:'Austria',div:2}, 'Suiza 2':{pais:'Suiza',div:2},
+  'Dinamarca 2':{pais:'Dinamarca',div:2}, 'Noruega 2':{pais:'Noruega',div:2}, 'Suecia 2':{pais:'Suecia',div:2},
+  'Polonia 2':{pais:'Polonia',div:2}, 'Chequia 2':{pais:'Chequia',div:2},
+  'Japón 2':{pais:'Japón',div:2}, 'Corea 2':{pais:'Corea',div:2},
+};
+function ligaBase(lg){ const d=LIGA_DIV[lg]; return d?d.pais:lg; }
+function ligaDivN(lg){ const d=LIGA_DIV[lg]; return d?d.div:1; }
+function esDivInferior(lg){ return ligaDivN(lg)>1; }
+function _lgMeta(T,lg){ return (T&&T[lg]!==undefined)?T[lg]:(T?T[ligaBase(lg)]:undefined); }
+// Las categorías de un país en orden (1ª, 2ª, 3ª), sólo las que se pueden jugar.
+function ligasDelPais(lg){
+  const b=ligaBase(lg);
+  const cands=[b].concat(Object.keys(LIGA_DIV).filter(k=>LIGA_DIV[k].pais===b));
+  let jug=[]; try{ jug=ligasJugables(); }catch(e){}
+  return cands.filter(k=>jug.indexOf(k)>=0).sort((x,y)=>ligaDivN(x)-ligaDivN(y));
+}
+function ligaArriba(lg){ const L=ligasDelPais(lg), i=L.indexOf(lg); return i>0?L[i-1]:null; }
+function ligaAbajo(lg){ const L=ligasDelPais(lg), i=L.indexOf(lg); return (i>=0&&i<L.length-1)?L[i+1]:null; }
 // ⚠️ …PERO UN ARCHIVO HISTÓRICO SÍ TRAE LA CATEGORÍA DE VERDAD.
 // El extractor baja las dos competiciones por separado, así que en
 // `players-hist-AÑO.js` la segunda división viene etiquetada `Primera
@@ -4278,7 +4344,13 @@ function tagsDB(){
   const s={}; db.forEach(r=>{ if(r[6])s[r[6]]=1; });
   return _tagsDB=s;
 }
-function ligaDB(lg){ return tagsDB()[lg]?lg:(LIGA_DB[lg]||lg); }
+function ligaDB(lg){
+  if(tagsDB()[lg])return lg;
+  if(LIGA_DB[lg])return LIGA_DB[lg];
+  // Fase 129: la 2ª sin etiqueta propia vive bajo la de su país; la 3ª no se deriva
+  const d=LIGA_DIV[lg]; if(d&&d.div===2)return d.pais;
+  return lg;
+}
 // ⚠️ EN UNA TEMPORADA VIEJA, LOS 30 DE HOY NO SON LOS DE ESE AÑO.
 // `AR_CLUBS` es la Primera de 2026. Filtrar un archivo histórico contra esa
 // lista BORRA en silencio a todo club que hoy no esté en Primera —Olimpo,
@@ -4317,6 +4389,10 @@ function esSegundaARG(lg){ return lg==='Primera Nacional'; }
 // mostraba 36 clubes argentinos, 16 de ellos de 2026 y con plantel inventado.
 function clubesDeCategoria(lg){ return lg==='Liga ARG'?clubesPrimera():clubesDeLiga(lg); }
 function clubesDeLiga(lg){
+  // Fase 129: con partida en curso, los ascensos y descensos de cada país viven
+  // en G.catClubs (la Liga ARG sigue con G.arClubs, que es lo de siempre).
+  if(typeof G==='object'&&G&&G.catClubs&&G.catClubs[lg]&&G.catClubs[lg].length&&lg!=='Liga ARG'&&lg!=='Primera Nacional')
+    return G.catClubs[lg].slice();
   const db=(typeof window!=='undefined'&&window.PLAYERS_DB)||[];
   const tag=ligaDB(lg);
   const val={};
@@ -4331,6 +4407,10 @@ function clubesDeLiga(lg){
   if(tag==='Liga ARG'){
     const pri=clubesPrimera();
     orden=orden.filter(c=>esSegundaARG(lg)?!pri.includes(c):pri.includes(c));
+  } else if(tag!==lg&&LIGA_DIV[lg]){
+    // Fase 129: 2ª derivada — lo que queda debajo de los de primera del país
+    const pri=clubesDeLiga(tag);
+    orden=orden.filter(c=>!pri.includes(c));
   }
   const n=LIGA_TAM[lg]||18;
   return orden.slice(0,n);
@@ -4711,6 +4791,9 @@ function arChequearFases(){
   });
 }
 function formatoTablaTxt(){
+  const F=formatoLiga();
+  if(F&&G&&G.arPhases) return F.tipo==='apcl'?`${F.nom}: la tabla del año no da título, cada torneo tiene su campeón. Define los descensos.`
+    :`${F.nom}: la temporada regular ordena la fase final; el título se define en los playoffs.`;
   const f=(typeof formatoARG==='function')?formatoARG():null;
   if(f==='cortos')return 'Suma el Apertura y el Clausura: no da título (cada torneo tiene su campeón). Los descensos son por promedios.';
   if(f==='largo')return 'Torneo largo de una rueda: el primero es el campeón. Los descensos son por promedios.';
@@ -4721,12 +4804,12 @@ function formatoTablaTxt(){
 // La tabla del torneo que se está jugando, cuando el campeón sale de ahí
 function faseTablaHTML(sn){
   if(!G||!G.arPhases)return '';
-  const cur=['clausura','apertura'].find(ph=>G.arPhases[ph]&&G.arPhases[ph].tipo==='tabla'&&(G.arFix||[]).some(f=>f.phase===ph&&f.played));
+  const cur=['clausura','apertura'].find(ph=>G.arPhases[ph]&&(G.arPhases[ph].tipo==='tabla'||G.arPhases[ph].tabla)&&(G.arFix||[]).some(f=>f.phase===ph&&f.played));
   if(!cur)return '';
   const t=arTablaFase(cur), tn=G.teamName, ch=G.arCampeones&&G.arCampeones.season===G.season&&G.arCampeones[cur];
   sn=sn||(c=>c);
   return `<div class="card" style="margin-bottom:9px"><div class="ctitle">🏆 ${arFaseLabel(cur)} ${G.season}${ch?' — campeón: '+sn(ch):''}</div>
-    <div style="font-size:8px;color:var(--t3);margin-bottom:3px">Una rueda; el primero es campeón, sin playoffs.</div>
+    <div style="font-size:8px;color:var(--t3);margin-bottom:3px">${G.arPhases[cur].clasif?`Clasifican los ${G.arPhases[cur].clasif} primeros a la fase final.`:'El primero es campeón, sin playoffs.'}</div>
     ${t.slice(0,10).map(r=>`<div style="display:grid;grid-template-columns:22px 1fr 26px 30px;gap:2px;font-size:10px;padding:2px 4px;${r.club===tn?'background:rgba(var(--gold-rgb),.10);color:var(--gold);font-weight:700':''}">
       <span>${r.pos}</span><span style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${sn(r.club)}</span><span>${r.pj}</span><span style="font-weight:700">${r.pts}</span></div>`).join('')}
   </div>`;
@@ -4762,6 +4845,67 @@ function promediosGuardar(t){
     G.promHist[r.club]=h.slice(-2); });
 }
 
+// ═══════════════════════════════════════════════════════════════════════
+// FASE 129: EL FORMATO DE CADA LIGA
+// ═══════════════════════════════════════════════════════════════════════
+// Fuera de la Argentina todas las ligas eran un todos contra todos de ida y
+// vuelta, también donde el torneo es otra cosa: México juega Apertura y
+// Clausura con liguilla, la MLS una temporada regular y los playoffs, y
+// buena parte de Sudamérica dos torneos cortos con su campeón cada uno.
+// Se arma con la MISMA maquinaria de fases que las eras viejas de la Liga ARG
+// (Fase 80: `v:80`, `tipo:'tabla'` o playoff con `clasif`/`rondas`), así que
+// `arChequearFases`, la tabla de cada torneo y los playoffs ya andan.
+//   apcl   dos torneos de una rueda (la vuelta da vuelta las localías)
+//   rueda  una temporada regular de una rueda
+//   playoff N  los N primeros juegan cuartos/semis/final a partido único
+const FORMATO_LIGA={
+  'Liga MX':{tipo:'apcl',playoff:8,nom:'Apertura y Clausura con liguilla'},
+  'Colombia':{tipo:'apcl',playoff:8,nom:'Apertura y Clausura con fase final'},
+  'Perú':{tipo:'apcl',nom:'Apertura y Clausura'},
+  'Uruguay':{tipo:'apcl',nom:'Apertura y Clausura'},
+  'Paraguay':{tipo:'apcl',vuelta:true,nom:'Apertura y Clausura de ida y vuelta'},
+  'Ecuador':{tipo:'apcl',nom:'Primera y segunda etapa'},
+  'Bolivia':{tipo:'apcl',nom:'Apertura y Clausura'},
+  'Venezuela':{tipo:'apcl',playoff:4,nom:'Apertura y Clausura con semis y final'},
+  'MLS':{tipo:'rueda',playoff:8,nom:'Temporada regular y playoffs de la MLS Cup'},
+  'Australia':{tipo:'ida',playoff:4,nom:'Temporada regular y finales'},
+  'Liga de Expansión':{tipo:'apcl',playoff:8,nom:'Apertura y Clausura con liguilla'},
+};
+function formatoLiga(lg){ const F=FORMATO_LIGA[lg||((typeof ligaMia==='function')?ligaMia():'')]; return F||null; }
+function _rondasDe(n){ return n>=16?['Octavos','Cuartos','Semifinal','Final']:n>=8?['Cuartos','Semifinal','Final']:['Semifinal','Final']; }
+function ligaBuildFormato(F,lg,teamName,startWeek){
+  const comp=LIGA_NOMBRE[lg]||lg;
+  let clubs=clubesDeLiga(lg);
+  if(!clubs.includes(teamName))clubs=[teamName,...clubs.slice(0,Math.max(1,clubs.length-1))];
+  const fx=[], push=(r,phase,w0,flip)=>r.forEach((par,i)=>par.forEach(([h,a])=>fx.push({
+    week:w0+i,comp,phase,fecha:i+1,home:flip?a:h,away:flip?h:a,played:false,result:null,score:null})));
+  const nPO=Math.min(F.playoff||0,clubs.length-(clubs.length%2));
+  const rondas=nPO>=4?_rondasDe(nPO):null;
+  let r=arRoundRobin(_shuf(clubs.slice()));
+  if(F.vuelta||F.tipo==='ida') r=r.concat(r.map(par=>par.map(([h,a])=>[a,h])));
+  const nR=r.length, hueco=rondas?rondas.length:0;
+  const fase=(label,ini,trof)=>{ const last=ini+nR-1;
+    return {v:80,tipo:rondas?undefined:'tabla',tabla:true,label,trofeo:trof,clasif:nPO||undefined,rondas:rondas||undefined,
+      start:ini,last,fechas:nR,playoffWeeks:rondas?rondas.map((x,i)=>last+1+i):undefined}; };
+  if(F.tipo==='apcl'){
+    push(r,'apertura',startWeek,false);
+    const A=fase('Apertura',startWeek,'Apertura '+comp);
+    const cs=A.last+1+hueco+1;
+    push(r,'clausura',cs,true);
+    const C=fase('Clausura',cs,'Clausura '+comp);
+    return {clubs,fixtures:fx,phases:{apertura:A,clausura:C}};
+  }
+  push(r,'apertura',startWeek,false);
+  const A=fase(rondas?'Temporada regular':comp,startWeek,rondas?(lg==='MLS'?'MLS Cup':'Campeonato '+comp):comp);
+  return {clubs,fixtures:fx,phases:{apertura:A}};
+}
+// ¿La tabla del año da el título? En la Liga ARG depende de la era; afuera,
+// sólo si la liga NO tiene torneos con su propio campeón.
+function tablaDaTitulo(){
+  const l=(typeof ligaMia==='function')?ligaMia():'Liga ARG';
+  if(l==='Liga ARG') return tablaDaTituloARG();
+  return !(typeof G==='object'&&G&&G.arPhases);
+}
 function buildCal(teamName, teamId){
   teamName = teamName || (G&&G.teamName) || 'Boca Juniors';
   function shuf(a){for(let i=a.length-1;i>0;i--){const j=~~(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
@@ -4843,12 +4987,14 @@ function buildCal(teamName, teamId){
   // Fase 80: cada época de la Liga ARG tiene su torneo (ver formatoARG)
   const _fmt=formatoARG(_lgMia);
   if(_lgMia!=='Liga ARG'||(_fmt==='zonas'&&!_zonasOK)){
-    const L=buildCalOtra(teamName,_lgMia,1+PRE_SEMANAS);
+    const _F=formatoLiga(_lgMia);
+    const L=(_F&&clubesDeLiga(_lgMia).length>=6)?ligaBuildFormato(_F,_lgMia,teamName,1+PRE_SEMANAS)
+           :buildCalOtra(teamName,_lgMia,1+PRE_SEMANAS);
     buildCal._league={zones:null,fixtures:L.fixtures,clubs:L.clubs,liga:_lgMia,
-      phases:null};
+      phases:L.phases||null};
     if(typeof G==='object'&&G)arAttachLeague();
     L.fixtures.filter(f=>f.home===teamName||f.away===teamName)
-      .forEach(f=>sch.push({week:f.week,comp:f.comp,fecha:f.fecha,
+      .forEach(f=>sch.push({week:f.week,comp:f.comp,fecha:f.fecha,phase:f.phase,
         home:f.home,away:f.away,played:false,result:null,score:null}));
     // ═══ COPA CONTINENTAL Y COPA NACIONAL, IGUAL QUE EN LA LIGA ARG ═══
     // Acá no había NINGUNA de las dos: sólo una llave suelta que no se
@@ -4980,12 +5126,12 @@ const INT_COPAS={
   // League). El mapa liga→copa se DERIVA de acá (`copaIntDeLiga`): escribirlo
   // dos veces es el bug que este proyecto ya se hizo cinco veces.
   ucl:{nombre:'Champions League',pref:'Champions League',emoji:'🏆',tier:1,
-    ligas:['Premier','España','Italia','Alemania','Francia','Portugal','Holanda','Bélgica','Grecia','Turquía','Rusia'],
+    ligas:['Premier','España','Italia','Alemania','Francia','Portugal','Holanda','Bélgica','Grecia','Turquía','Rusia','Escocia','Austria','Suiza','Dinamarca','Noruega','Suecia','Polonia','Chequia','Croacia','Serbia','Ucrania','Rumania','Hungría','Bulgaria','Chipre','Israel'],
     bombo:['Real Madrid','Man City','Bayern Munich','Barcelona','PSG','Liverpool','Inter',
       'Arsenal','Atlético Madrid','Borussia Dortmund','Juventus','Milan','Chelsea','Napoli',
       'Benfica','Porto','Ajax','PSV','Atalanta','RB Leipzig','Bayer Leverkusen','Sporting CP']},
   uel:{nombre:'Europa League',pref:'Europa League',emoji:'🥈',tier:2,
-    ligas:['Premier','España','Italia','Alemania','Francia','Portugal','Holanda','Bélgica','Grecia','Turquía','Rusia'],
+    ligas:['Premier','España','Italia','Alemania','Francia','Portugal','Holanda','Bélgica','Grecia','Turquía','Rusia','Escocia','Austria','Suiza','Dinamarca','Noruega','Suecia','Polonia','Chequia','Croacia','Serbia','Ucrania','Rumania','Hungría','Bulgaria','Chipre','Israel'],
     bombo:['Roma','Lazio','Villarreal','Real Betis','Tottenham','Aston Villa','West Ham',
       'Olympique Lyon','Olympique Marsella','Eintracht Frankfurt','Feyenoord','AZ Alkmaar',
       'Braga','Galatasaray','Fenerbahçe','Olympiacos','PAOK','Anderlecht','Club Brugge','Zenit']},
@@ -4995,7 +5141,7 @@ const INT_COPAS={
       'Toluca','León','Pachuca','Inter Miami','LAFC','Seattle Sounders','LA Galaxy',
       'Columbus Crew','Philadelphia Union','Portland Timbers']},
   afc:{nombre:'Champions League Asiática',pref:'Champions Asiática',emoji:'🏆',tier:1,
-    ligas:['Arabia'],
+    ligas:['Arabia','Japón','Corea','China','Australia','Catar','Emiratos'],
     bombo:['Al-Hilal','Al-Nassr','Al-Ittihad','Al-Ahli','Al-Shabab','Al-Ettifaq','Al-Taawoun',
       'Al-Fateh','Al-Khaleej','Al-Wehda']},
 };
@@ -5013,6 +5159,7 @@ Object.entries(INT_COPAS).forEach(([k,C])=>{
 // La segunda división no juega copa continental (ya lo decía `hayCopaCont`).
 function copaIntDeLiga(lg,tier){
   if(typeof esSegundaARG==='function'&&esSegundaARG(lg))return null;
+  if(typeof ligaDivN==='function'&&ligaDivN(lg)>1)return null;      // Fase 129: ninguna categoría de abajo juega copa
   const m=_COPA_INT_LG[lg]; if(!m)return null;
   return m[tier===2?2:1]||m[1]||null;
 }
@@ -5612,7 +5759,7 @@ function armarSupercopa(){
   if(!G||!G.calendar)return false;
   if(eventoActivo&&eventoActivo())return false;
   const nom=supercopaNombre(); if(!nom)return false;
-  if(G.miLiga==='Primera Nacional')return false;
+  if(G.miLiga==='Primera Nacional'||esDivInferior(G.miLiga))return false;
   if(G.calendar.some(x=>x.comp&&x.comp.startsWith(nom)))return false;
   const T=supercopaTitulos(G.season-1);
   if(!T.liga&&!T.copa)return false;
@@ -6275,8 +6422,13 @@ function buildAllTeams(liga){
 // el corte separa exactamente lo que hay que separar y **no toca ninguna de
 // las 25 ligas de la base actual**, que están todas al 100%.
 const LIGA_MIN_CLUBES=10, LIGA_MIN_PLANTEL=15;
+// Fase 129: con las categorías derivadas cuesta ~10 ms (recorre la base varias
+// veces) y la llaman los ascensos, el objetivo de la CD y la asamblea: se
+// cachea por base (la misma referencia y el mismo largo).
+var _ljCache=null,_ljDe=null,_ljN=-1;
 function ligasJugables(){
   const db=window.PLAYERS_DB||[];
+  if(_ljCache&&_ljDe===db&&_ljN===db.length) return _ljCache.slice();
   const filas={};                                   // etiqueta → club → cuántos
   db.forEach(r=>{ if(!r[6]||!r[5])return; (filas[r[6]]=filas[r[6]]||{})[r[5]]=((filas[r[6]]||{})[r[5]]||0)+1; });
   const conPlantel=(tag,clubs)=>{
@@ -6287,12 +6439,15 @@ function ligasJugables(){
   // ⚠️ La segunda división argentina NO tiene etiqueta propia en la base (se
   // deriva, ver LIGA_DB), así que este conteo no la ve: hay que sumarla a
   // mano, y sólo si de verdad quedan clubes fuera de los 30 de Primera.
-  Object.keys(LIGA_DB).forEach(l=>{
+  Object.keys(LIGA_DB).concat(Object.keys(LIGA_DIV).filter(l=>LIGA_DIV[l].div===2)).forEach(l=>{
     if(ligas.includes(l))return;
+    if(ligaDB(l)===l)return;                         // sin etiqueta propia ni país: no hay de dónde
     try{ if(conPlantel(ligaDB(l),clubesDeLiga(l))>=LIGA_MIN_CLUBES) ligas.push(l); }catch(e){}
   });
-  const ord=l=>l==='Liga ARG'?0:l==='Primera Nacional'?1:2;   // el país propio primero
-  return ligas.sort((a,b)=>(ord(a)-ord(b))||a.localeCompare(b));
+  const ord=l=>ligaBase(l)==='Liga ARG'?0:1;   // el país propio primero
+  ligas.sort((a,b)=>(ord(a)-ord(b))||ligaBase(a).localeCompare(ligaBase(b))||(ligaDivN(a)-ligaDivN(b))||a.localeCompare(b));
+  _ljCache=ligas.slice(); _ljDe=db; _ljN=db.length;
+  return ligas;
 }
 // ═══════════════════════════════════════════════════════════════════════
 // SELECTOR DE INICIO EN 3 PASOS: PAÍS → LIGA → CLUB
@@ -6321,7 +6476,7 @@ const LIGA_PAIS={
   'Turquía':{p:'Turquía',f:'🇹🇷'}, 'Arabia':{p:'Arabia Saudita',f:'🇸🇦'},
   'Rusia':{p:'Rusia',f:'🇷🇺'}, 'Grecia':{p:'Grecia',f:'🇬🇷'},
 };
-function ligaPais(lg){ return LIGA_PAIS[lg]||{p:lg,f:'🏳️'}; }
+function ligaPais(lg){ return LIGA_PAIS[lg]||LIGA_PAIS[ligaBase(lg)]||{p:lg,f:'🏳️'}; }
 // Datos de cada liga sacados de la base, no escritos: cuántos clubes juegan
 // y cuánto valen sus planteles. Se cachea porque recorre 15.000 filas.
 let _tsLigasCache=null;
@@ -6531,6 +6686,7 @@ function inflFactor(){ return getYearInflation(anioBase()); }
 // importada (`baseCom`).
 function basePurgar(){
   try{ _tagsDB=null; }catch(e){}                     // qué etiquetas de liga trae la base
+  try{ _ljCache=null; }catch(e){}                    // Fase 129: las ligas jugables
   try{ _tsValCache=null; }catch(e){}                 // valor de plantel del wizard
   try{ _tsLigasCache=null; }catch(e){}               // la LISTA de ligas del wizard
   try{ _arClubsHist=null; _arClubsHistDe=null; }catch(e){} // los clubes de Primera de ese año
@@ -8392,7 +8548,7 @@ const CUPO_LIGA={
 // El límite de la liga que se le pase; sin argumento, el de la que dirigís.
 function getLeagueQuota(league){
   const lg=league||((typeof ligaMia==='function')?ligaMia():'Liga ARG');
-  const q=CUPO_LIGA[lg];
+  const q=_lgMeta(CUPO_LIGA,lg);
   return (q===undefined)?5:q;
 }
 // Se lee como función porque la liga se elige al empezar la partida, después
@@ -9766,7 +9922,7 @@ function subNegI(id, demand){
   const plan=window._negPlan||1;
   const payNow=Math.round(offer*(plan===1?1:plan===2?1.05:1.10)/plan*10)/10;
   if(G.budget<payNow){flash('❌ No te alcanza para la primera cuota ('+fv(payNow)+')','loss');return;}
-  if(pIsForeign(p)&&foreignCount(G.squad)>=cupoExt()){flash('❌ Cupo de '+labelCupo().toLowerCase()+' lleno ('+cupoExt()+'/'+cupoExt()+')','loss');return;}
+  if(cupoBloquea(p))return;
   const nd=window._negData||{demand,agent:{name:'Agente',style:'razonable'},round:1,maxRounds:3};
   nd.lastOffer=offer;nd.plan=plan;
   nd.sellOn=window._negSellOn||0;
@@ -9847,7 +10003,7 @@ function accCounter(id, val){
   const p=G.market.find(x=>x.id===id);
   if(!p) return;
   if(G.budget<val){flash('❌ Sin presupuesto','loss');return;}
-  if(pIsForeign(p)&&foreignCount(G.squad)>=cupoExt()){flash('❌ Cupo de '+labelCupo().toLowerCase()+' lleno ('+cupoExt()+'/'+cupoExt()+')','loss');return;}
+  if(cupoBloquea(p))return;
   const nd=window._negData||{agent:{name:'Agente',wageExp:_negWageExpect(p)}};
   nd.agreedFee=val;
   window._negData=nd;
@@ -10271,7 +10427,7 @@ function submitLoanOffer(id,cost,rejectChance,buyOption){
   const p=G.market.find(x=>x.id===id);
   if(!p) return;
   if(G.budget<cost){flash('❌ Sin presupuesto ($'+cost+'M)','loss');return;}
-  if(pIsForeign(p)&&foreignCount(G.squad)>=cupoExt()){flash('❌ Cupo de '+labelCupo().toLowerCase()+' lleno ('+cupoExt()+'/'+cupoExt()+')','loss');return;}
+  if(cupoBloquea(p))return;
   // Última barrera: la chance que llega por argumento puede venir de un modal
   // viejo, así que la decisión se vuelve a tomar acá con los datos de ahora.
   const _ref2=loanRefusal(p);
@@ -10408,14 +10564,14 @@ function renderMktSafe(){
 // arrancaban en agosto. El partido se juega el domingo (día 7).
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const DIAS_C=['lun','mar','mié','jue','vie','sáb','dom'];
-const LIGAS_ENERO=['Brasil','Chile','Uruguay','Colombia','Paraguay','Perú','Ecuador','Bolivia','Venezuela','MLS'];
+const LIGAS_ENERO=['Brasil','Chile','Uruguay','Colombia','Paraguay','Perú','Ecuador','Bolivia','Venezuela','MLS','Noruega','Suecia','Japón','Corea','China'];
 function temporadaEnero(){
   const lg=(typeof ligaMia==='function')?ligaMia():'Liga ARG';
-  if(lg==='Liga ARG'||lg==='Primera Nacional'){
+  if(ligaBase(lg)==='Liga ARG'){
     const f=formatoARG('Liga ARG');
     return !(f==='cortos'||(f==='largo'&&anioBase()>=2016));
   }
-  return LIGAS_ENERO.includes(lg);
+  return LIGAS_ENERO.includes(ligaBase(lg));
 }
 // Lunes de la semana 1 de la temporada
 function inicioTemporada(){
@@ -12035,7 +12191,7 @@ const FEDERACION={
   'Perú':'la FPF','Ecuador':'la LigaPro','Bolivia':'la FBF','Venezuela':'la FVF'};
 function federacion(mayus){
   const l=(typeof ligaMia==='function')?ligaMia():'Liga ARG';
-  const f=FEDERACION[l]||'la federación';
+  const f=_lgMeta(FEDERACION,l)||'la federación';
   return mayus?f.charAt(0).toUpperCase()+f.slice(1):f;
 }
 function federacionSigla(){ return federacion().replace(/^la /,''); }
@@ -13463,6 +13619,9 @@ function _youthName(lg){
   }catch(e){ usados=null; }
   let nom=uno();
   for(let i=0;usados&&usados.has(nom)&&i<15;i++) nom=uno();
+  // Fase 129: con un pool chico 15 tiros al azar pueden no dar con el que queda
+  // libre (~5% medido en fase102): se recorren todas las combinaciones.
+  if(usados&&usados.has(nom)){ outer: for(const a of n.fn) for(const b of n.ln){ const x=a+' '+b; if(!usados.has(x)){ nom=x; break outer; } } }
   if(usados) usados.add(nom);
   return nom;
 }
@@ -15541,7 +15700,7 @@ function agendaTemporada(){
     const lab=arFaseLabel(ph);
     if(x.tipo==='tabla') add(x.last,7,'🏁','Última fecha '+delFase(lab)+' (se define el campeón)');
     else { add(x.last,7,'🏁','Termina la fase regular '+delFase(lab));
-           const pw=x.playoffWeeks||[]; if(pw.length) add(pw[pw.length-1],7,'🏆','Final '+delFase(lab),!cal.some(m=>m.comp==='Liga Profesional - '+lab+' Final')); }
+           const pw=x.playoffWeeks||[]; if(pw.length) add(pw[pw.length-1],7,'🏆','Final '+delFase(lab),!cal.some(m=>m.comp===ligaComp()+' - '+lab+' Final')); }
   });
   add(fin,7,'🏁','Última fecha de '+ligaComp());
   // Copas: la final sorteada va con fecha exacta; si no, estimada
@@ -16111,7 +16270,7 @@ function arPlayoffWeek(phase,idx){
   return Math.max(plan,(G.week||1)+1);
 }
 function arStartPlayoff(phase){
-  if(!G.arZones)return;
+  if(!G.arZones){ arStartPlayoffTabla(phase); return; }
   if(G.arPlayoff&&G.arPlayoff.phase===phase)return;
   // Fase 80: cuántos clasifican y desde qué ronda salen de la fase (la Copa
   // de la Liga arranca en cuartos con 4 por zona); por defecto 8 y octavos.
@@ -16132,10 +16291,35 @@ function arStartPlayoff(phase){
     // Se agrega la llave al calendario para que la juegues, en la semana
     // RESERVADA del hueco entre los dos torneos (ver arPlayoffWeek).
     const wk=arPlayoffWeek(phase,0);
-    if(my)G.calendar.push({week:wk,comp:`Liga Profesional - ${label} ${rondas[0]}`,home:my.home,away:my.away,played:false,result:null,score:null});
+    if(my)G.calendar.push({week:wk,comp:`${ligaComp()} - ${label} ${rondas[0]}`,home:my.home,away:my.away,played:false,result:null,score:null});
     G.calendar.sort((a,b)=>a.week-b.week);
   } else {
     addPhoneMsg('board','Comisión Directiva',`😞 No clasificamos a los playoffs ${delFase(label)}. Quedamos afuera de la pelea por el título.`,'🏛️');
+  }
+}
+// Fase 129: liguilla / playoffs de UNA tabla (Liga MX, MLS…): 1 contra N,
+// 2 contra N-1, y el mejor ubicado de local.
+function arStartPlayoffTabla(phase){
+  if(G.arPlayoff&&G.arPlayoff.phase===phase)return;
+  const _ph=(G.arPhases&&G.arPhases[phase])||{};
+  if(!_ph.tabla||!_ph.clasif)return;
+  const nC=_ph.clasif, rondas=_ph.rondas||_rondasDe(nC);
+  const T=arTablaFase(phase).slice(0,nC);
+  if(T.length<nC)return;
+  const bracket=[];
+  for(let i=0;i<nC/2;i++)bracket.push({home:T[i].club,away:T[nC-1-i].club});
+  G.arPlayoff={phase,round:rondas[0],ties:bracket,alive:T.map(r=>r.club),champion:null};
+  const label=arFaseLabel(phase);
+  const meIn=G.arPlayoff.alive.includes(G.teamName);
+  lg('🏆',`${label}: clasificaron los ${nC} primeros a la fase final`);
+  if(meIn){
+    const my=bracket.find(t=>t.home===G.teamName||t.away===G.teamName);
+    addPhoneMsg('board','Secretaría del Club',`🏆 ¡Clasificamos a la fase final ${delFase(label)}! En ${rondas[0].toLowerCase()} nos toca <b>${my?(my.home===G.teamName?my.away:my.home):'—'}</b>.`,'🏛️');
+    const wk=arPlayoffWeek(phase,0);
+    if(my)G.calendar.push({week:wk,comp:`${ligaComp()} - ${label} ${rondas[0]}`,home:my.home,away:my.away,played:false,result:null,score:null});
+    G.calendar.sort((a,b)=>a.week-b.week);
+  } else {
+    addPhoneMsg('board','Comisión Directiva',`😞 No entramos entre los ${nC} de la fase final ${delFase(label)}.`,'🏛️');
   }
 }
 function myLeaguePos(){
@@ -16268,7 +16452,7 @@ function showSeasonSummary(){
   const nClubs=(G.league&&G.league.clubs.length)||19;
   // En la Liga ARG la tabla anual no da título (salvo el torneo largo): el 1º
   // de la anual no es "campeón de la liga".
-  const _daTit=!(ligaMia()==='Liga ARG')||(typeof tablaDaTituloARG==='function'&&tablaDaTituloARG());
+  const _daTit=tablaDaTitulo();
   const resultLabel=ligaRank===1?(_daTit?'🏆 ¡CAMPEÓN DE LA LIGA!':'🥇 1º de la tabla anual'):ligaRank<=3?`🥇 ${ligaRank}º puesto — ¡Temporada excelente!`:ligaRank<=8?`✅ ${ligaRank}º puesto — Buena temporada`:ligaRank<=13?`⚽ ${ligaRank}º puesto — Temporada regular`:ligaRank<nClubs-1?`😤 ${ligaRank}º puesto — Zona de riesgo`:`💔 ${ligaRank}º puesto — Temporada para el olvido`;
   // ⚠️ Fase 102: el resumen se puede abrir varias veces (el botón "Ver resumen"
   // y cada intento de jugar sin partidos pendientes) y CADA vez sumaba +25 de
@@ -16520,7 +16704,7 @@ function rejectEndOffer(pid){
 function titulosLiga(){
   const h=(G&&G.history)||[], trs=(G&&G.trophies)||[];
   return h.filter(x=>x.champion).length
-       + trs.filter(t=>/^Torneo /.test(t.name||'')).length;
+       + trs.filter(t=>/^Torneo |^(Apertura|Clausura|Campeonato) |^MLS Cup$/.test(t.name||'')).length;   // Fase 129: los torneos de las otras ligas
 }
 // ═══ CARRERA: otros clubes te ofrecen dirigirlos según tus logros ═══
 function genCareerOffers(){
@@ -16646,7 +16830,7 @@ function setBoardTarget(){
   const nClubs=(G.league&&G.league.clubs.length)||19;
   let maxPos,desc;
   // Fase 78: en la Nacional el único objetivo que importa es volver a Primera
-  if(esSegundaARG(ligaMia())&&rep>=52){maxPos=ASC_NAC;desc=`ascender a Primera (Top ${ASC_NAC})`;}
+  if(esDivInferior(ligaMia())&&ascensosDe(ligaMia())>0&&rep>=40){const _na=ascensosDe(ligaMia());maxPos=_na;desc=`ascender a ${LIGA_NOMBRE[ligaArriba(ligaMia())]||'la categoría de arriba'} (Top ${_na})`;}
   else if(rep>=78){maxPos=Math.min(2,nClubs);desc='pelear el campeonato (terminar 1º o 2º)';}
   else if(rep>=68){maxPos=4;desc=objetivoCopa();}
   else if(rep>=58){maxPos=8;desc='terminar en la mitad de arriba (Top 8)';}
@@ -17917,7 +18101,12 @@ const ASC_NAC=2;          // ascienden de la Nacional (campeón + reducido)
 const ASAMBLEA_SIGUE=30;  // aprobación mínima para que te dejen seguir tras descender
 const DESC_REP=8;         // lo que cuesta en reputación bajar de categoría
 function arCategoriaPuede(){ const l=ligaMia(); return l==='Liga ARG'||l==='Primera Nacional'; }
-function nacJugable(){ try{ return ligasJugables().includes('Primera Nacional'); }catch(e){ return false; } }
+function nacJugable(){
+  // Fase 129: la categoría de abajo de la que dirigís (en la Argentina, la Nacional)
+  try{ if(!arCategoriaPuede()) return !!ligaAbajo(ligaMia()); return ligasJugables().includes('Primera Nacional'); }catch(e){ return false; }
+}
+function catDestinoBaja(){ return arCategoriaPuede()?'Primera Nacional':(ligaAbajo(ligaMia())||'la categoría de abajo'); }
+function catNom(l){ return (typeof LIGA_NOMBRE!=='undefined'&&LIGA_NOMBRE[l])||l; }
 // Fuerza de un club de la OTRA categoría. `clubPower` filtra por tu liga, y en
 // un año histórico la Nacional tiene etiqueta propia, así que miraría vacío.
 function _powCat(club){
@@ -17926,8 +18115,45 @@ function _powCat(club){
           .map(p=>p.rat).sort((a,b)=>b-a).slice(0,15);
   return r.length?r.reduce((a,x)=>a+x,0)/r.length:60;
 }
+// ═══ FASE 129: ASCENSOS Y DESCENSOS EN TODOS LOS PAÍSES ═══
+// Mismo criterio que la Liga ARG: la categoría que dirigís sube y baja por la
+// TABLA de verdad; la de al lado no se juega fecha a fecha, así que suben los
+// más fuertes (sorteo entre los seis de arriba) y bajan los más flojos. Las
+// listas quedan en G.catClubs, que `clubesDeLiga` lee primero.
+function _powLg(club,lgs){
+  if(club===G.teamName) return clubPower(club);
+  const set=new Set(lgs.map(l=>ligaDB(l)).concat(lgs));
+  const r=G.market.filter(p=>p.club===club&&set.has(p.lg)).map(p=>p.rat).sort((a,b)=>b-a).slice(0,15);
+  return r.length?r.reduce((a,x)=>a+x,0)/r.length:60;
+}
+function catMovimientoGenerico(t){
+  const mia=ligaMia(), L=ligasDelPais(mia);
+  if(L.length<2||!t||!t.length) return null;
+  G.catClubs=G.catClubs||{};
+  const lista={}; L.forEach(l=>{ lista[l]=(l===mia)?t.map(r=>r.club):clubesDeLiga(l).slice(); });
+  let bajan=[], suben=[], destino=null;
+  for(let i=0;i<L.length-1;i++){
+    const up=L[i], dn=L[i+1];
+    let n=Math.min(DESCENSOS[up]!==undefined?DESCENSOS[up]:2, ascensosDe(dn));
+    if(n<=0) continue;
+    const bj = up===mia ? t.slice(-n).map(r=>r.club).reverse()
+             : _shuf(lista[up].filter(c=>c!==G.teamName).sort((a,b)=>_powLg(a,[up])-_powLg(b,[up])).slice(0,Math.max(n,6))).slice(0,n);
+    const sb = dn===mia ? t.slice(0,n).map(r=>r.club)
+             : _shuf(lista[dn].filter(c=>c!==G.teamName).sort((a,b)=>_powLg(b,[dn])-_powLg(a,[dn])).slice(0,Math.max(n,6))).slice(0,n);
+    const k=Math.min(bj.length,sb.length); if(!k) continue;
+    const B=bj.slice(0,k), S=sb.slice(0,k);
+    lista[up]=lista[up].filter(c=>!B.includes(c)).concat(S);
+    lista[dn]=lista[dn].filter(c=>!S.includes(c)).concat(B);
+    if(up===mia||dn===mia){ bajan=bajan.concat(B); suben=suben.concat(S);
+      if(B.includes(G.teamName)) destino=dn; if(S.includes(G.teamName)) destino=up; }
+  }
+  L.forEach(l=>{ G.catClubs[l]=lista[l]; });
+  if(!bajan.length&&!suben.length) return null;
+  return {bajan,suben,destino,generico:true};
+}
 function arMovimientoCategorias(t){
-  if(!arCategoriaPuede()||!t||!t.length) return null;
+  if(!arCategoriaPuede()){ try{ return catMovimientoGenerico(t); }catch(e){ console.error('catMovimiento',e); return null; } }
+  if(!t||!t.length) return null;
   const prim=[...clubesPrimera()];
   let bajan=[], suben=[];
   if(ligaMia()==='Liga ARG'){
@@ -17962,9 +18188,10 @@ function aplicarCategoria(){
   if(!G||!G._catMov||G._catMov.aplicado) return;
   const m=G._catMov;
   if(m.tipo==='baja'&&!m.sigue) return;     // no aceptó quedarse: no hay temporada nueva
-  const nueva=m.tipo==='sube'?'Liga ARG':'Primera Nacional';
+  const nueva=m.destino||(m.tipo==='sube'?'Liga ARG':'Primera Nacional');
+  const _vieja=ligaMia(), _deLas=new Set(ligasDelPais(_vieja).map(l=>ligaDB(l)).concat(['Liga ARG','Primera Nacional',_vieja]));
   G.miLiga=nueva; try{ _LIGA_ELEGIDA=nueva; }catch(e){}
-  G.squad.forEach(p=>{ if(p.lg==='Liga ARG'||p.lg==='Primera Nacional') p.lg=ligaDB(nueva); });
+  G.squad.forEach(p=>{ if(_deLas.has(p.lg)) p.lg=ligaDB(nueva); });
   G._clubPow=null; G._powAny=null;
   try{ _topLiga._v=null; }catch(e){}
   if(m.tipo==='sube'){
@@ -17972,15 +18199,15 @@ function aplicarCategoria(){
     G.fanMood=Math.min(100,(G.fanMood===undefined?55:G.fanMood)+15);
     G.boardConf=Math.min(100,(G.boardConf===undefined?50:G.boardConf)+15);
     G.socios=Math.round((G.socios||sociosBase())*1.10);
-    addPhoneMsg('board','Comisión Directiva',`🎉 ¡Presidente, <b>${G.teamName}</b> vuelve a PRIMERA! La ciudad está de fiesta. El objetivo ahora es mantener la categoría.`,'🏛️');
-    newsPush({w:'S1',ic:'⬆️',type:'club',msg:`¡${G.teamName} es de Primera! El club consiguió el ascenso y vuelve a la Liga Profesional.`});
-    lg('⬆️',`${G.teamName} ascendió a Primera`);
+    addPhoneMsg('board','Comisión Directiva',`🎉 ¡Presidente, <b>${G.teamName}</b> sube a la <b>${catNom(nueva)}</b>! La ciudad está de fiesta. El objetivo ahora es mantener la categoría.`,'🏛️');
+    newsPush({w:'S1',ic:'⬆️',type:'club',msg:`¡${G.teamName} ascendió! El club consiguió el ascenso y juega la ${catNom(nueva)}.`});
+    lg('⬆️',`${G.teamName} ascendió a la ${catNom(nueva)}`);
   } else {
     G.rep=Math.max(20,Math.round(((G.rep===undefined?50:G.rep)-DESC_REP)*10)/10);
     G.boardConf=Math.max(35,Math.min(55,G.boardConf===undefined?50:G.boardConf));
     G.fanMood=Math.max(0,(G.fanMood===undefined?55:G.fanMood)-8);
-    newsPush({w:'S1',ic:'⬇️',type:'club',msg:`${G.teamName} juega la Primera Nacional: tras el descenso, el presidente se quedó para pelear la vuelta.`});
-    lg('⬇️',`${G.teamName} arranca la temporada en la Primera Nacional`);
+    newsPush({w:'S1',ic:'⬇️',type:'club',msg:`${G.teamName} juega la ${catNom(nueva)}: tras el descenso, el presidente se quedó para pelear la vuelta.`});
+    lg('⬇️',`${G.teamName} arranca la temporada en la ${catNom(nueva)}`);
   }
   m.aplicado=true;
 }
@@ -17995,19 +18222,19 @@ function descensoAsamblea(pos){
     <div style="text-align:center;margin:14px 0">
       <div style="font-size:44px;margin-bottom:8px">📉</div>
       <div style="font-size:13px;color:var(--t2);line-height:1.5">
-        <b>${G.teamName}</b> terminó <b>${pos}º</b> en la tabla anual y <b>se va a la Primera Nacional</b>.
+        <b>${G.teamName}</b> terminó <b>${pos}º</b> en la tabla y <b>se va a la ${catNom(catDestinoBaja())}</b>.
       </div>
       <div style="font-size:11px;color:var(--t3);margin-top:8px">Aprobación de la gestión: <b style="color:${aprobColor(ap)}">${ap}</b> · la asamblea pide ${ASAMBLEA_SIGUE} para darte otra chance</div>
     </div>
     ${puede?`
       <div class="mpanel" style="margin-bottom:8px;font-size:11px;color:var(--t2);line-height:1.5">
-        La asamblea vota que <b>sigas</b> si te comprometés a devolver al club a Primera.
-        Bajar cuesta <b>−${DESC_REP} de reputación</b> (menos TV, menos sponsors, menos socios) y el objetivo pasa a ser <b>ascender (Top ${ASC_NAC})</b>.
+        La asamblea vota que <b>sigas</b> si te comprometés a devolver al club a la categoría.
+        Bajar cuesta <b>−${DESC_REP} de reputación</b> (menos TV, menos sponsors, menos socios) y el objetivo pasa a ser <b>ascender (Top ${ascensosDe(catDestinoBaja())||ASC_NAC})</b>.
       </div>
       <button class="btn bg" style="width:100%;margin-bottom:6px" onclick="descensoQuedarse()">💪 Me quedo a pelear el ascenso</button>
       <button class="btn bo" style="width:100%;margin-bottom:6px" onclick="descensoRenunciar(${pos})">🚪 Presento la renuncia</button>
     `:`
-      <div class="note" style="margin-bottom:8px">${nacJugable()?'La asamblea no te banca más: te piden la renuncia.':'Ese año no hay Primera Nacional jugable en la base: el descenso termina el ciclo.'}</div>
+      <div class="note" style="margin-bottom:8px">${nacJugable()?'La asamblea no te banca más: te piden la renuncia.':'No hay una categoría de abajo jugable en la base: el descenso termina el ciclo.'}</div>
       <button class="btn bo" style="width:100%" onclick="descensoRenunciar(${pos})">Aceptar</button>
     `}
   `);
@@ -18319,7 +18546,7 @@ function archiveSeason(){
   // un tercer título fantasma, "Liga Argentina", y el palmarés de la
   // tarjeta de carrera contaba doble. En las otras 23 ligas el campeón SÍ es
   // el primero de la tabla, así que ahí champion sigue valiendo.
-  const _tablaDaTitulo = !(typeof esLigaLocal==='function'&&ligaMia()==='Liga ARG')||tablaDaTituloARG();
+  const _tablaDaTitulo = tablaDaTitulo();
   // Los títulos que se ganaron ESTE año (G.trophies es de toda la carrera)
   const _titAnio=(G.trophies||[]).filter(x=>x.season===G.season).map(x=>x.name);
   G.history.push({season:G.season,pos,clubs:t.length,pts:G.wins*3+G.draws,w:G.wins,d:G.draws,l:G.losses,
@@ -18354,7 +18581,7 @@ function archiveSeason(){
     // Fase 78: salir 1º de la Nacional te sube, no te mete en la copa
     // continental. Ganar la Copa Argentina sí, como en la realidad.
     // Fase 102: tres salidas, no dos — a la grande, a la chica o a ninguna.
-    const _lgM=ligaMia(), _seg=esSegundaARG(_lgM);
+    const _lgM=ligaMia(), _seg=esSegundaARG(_lgM)||esDivInferior(_lgM);
     const _sudam=['lib','sud'].includes(copaIntDeLiga(_lgM,1)||'');
     let _tier=_seg?0:tierPorPuesto(pos,_lgM);
     if(!_seg){
@@ -18363,7 +18590,7 @@ function archiveSeason(){
       // Salir campeón de un torneo de liga (Apertura/Clausura) o ganar una copa
       // continental te deja en la grande del año que viene
       const _intNom=Object.values(INT_COPAS).map(c=>c.nombre);
-      if(_titAño.some(n=>_intNom.indexOf(n)>=0||/^Torneo |^Copa de la Liga|^Liga Profesional$/.test(n))) _tier=1;
+      if(_titAño.some(n=>_intNom.indexOf(n)>=0||/^Torneo |^Copa de la Liga|^Liga Profesional$/.test(n)||(/^(Apertura|Clausura|Campeonato) /.test(n)&&n.indexOf(ligaComp())>=0)||n==='MLS Cup')) _tier=1;
     }
     const _clasif=_tier===1;
     if(G.tierCont!==_tier){
@@ -18389,13 +18616,15 @@ function archiveSeason(){
   try{ if(ligaMia()==='Liga ARG'&&descPromedios())promediosGuardar(t); }catch(e){}
   if(_mov){
     const _yo=G.teamName, _hist=G.history[G.history.length-1];
-    if(_mov.bajan.includes(_yo)){ G._catMov={season:G.season,tipo:'baja'}; if(_hist)_hist.descenso=true; }
-    if(_mov.suben.includes(_yo)){ G._catMov={season:G.season,tipo:'sube'}; if(_hist)_hist.ascenso=true; }
+    if(_mov.bajan.includes(_yo)){ G._catMov={season:G.season,tipo:'baja',destino:_mov.destino||undefined}; if(_hist)_hist.descenso=true; }
+    if(_mov.suben.includes(_yo)){ G._catMov={season:G.season,tipo:'sube',destino:_mov.destino||undefined}; if(_hist)_hist.ascenso=true; }
     if(_hist) _hist.cat=ligaMia();
     const _bj=_mov.bajan.filter(c=>c!==_yo), _sb=_mov.suben.filter(c=>c!==_yo);
     lg('🔻',`Descienden: ${_mov.bajan.join(' y ')} — ascienden ${_mov.suben.join(' y ')}`);
-    if(_bj.length||_sb.length)
+    if((_bj.length||_sb.length)&&!_mov.generico)
       addPhoneMsg('agent','Mercado de pases',`📉 Por la <b>tabla anual</b> se van a la Primera Nacional <b>${_mov.bajan.join('</b> y <b>')}</b>. A Primera suben <b>${_mov.suben.join('</b> y <b>')}</b>.`,'📰');
+    else if(_bj.length||_sb.length)
+      addPhoneMsg('agent','Mercado de pases',`📉 Bajan <b>${_mov.bajan.join('</b>, <b>')}</b>. Suben <b>${_mov.suben.join('</b>, <b>')}</b>.`,'📰');
   }
   const iAmLast=_iAmLast;
   if(iAmLast){
@@ -19454,7 +19683,7 @@ function arAdvancePlayoff(m,res){
   // porque entre una y otra se jugaban fechas del Clausura.
   const wk=arPlayoffWeek(P.phase,order.indexOf(next));
   const iHome=Math.random()<0.5;
-  G.calendar.push({week:wk,comp:`Liga Profesional - ${label} ${next}`,
+  G.calendar.push({week:wk,comp:`${ligaComp()} - ${label} ${next}`,
     home:iHome?G.teamName:opp,away:iHome?opp:G.teamName,played:false,result:null,score:null});
   G.calendar.sort((a,b)=>a.week-b.week);
   lg('✅',`${G.teamName} avanza a ${next.toLowerCase()} ${delFase(label)}${_penTxt}: rival ${opp}`);
@@ -19779,7 +20008,7 @@ function applyMatchResult(m, gf, ga, providedScorers){
     arChequearFases();
   }
   // Llaves de los playoffs del torneo local (Apertura, Clausura, Copa de la Liga)
-  if(/^Liga Profesional - /.test(m.comp))arAdvancePlayoff(m,res);
+  if(m.comp&&m.comp.indexOf(ligaComp()+' - ')===0)arAdvancePlayoff(m,res);
 
   // El resto del grupo juega su fecha en la misma semana que vos
   if(esFaseInt(m.comp))intGrpPlay(m.fecha||99);
@@ -21802,9 +22031,102 @@ const MEDIOS_LIGA={
   'Bolivia':['El Deber Deportes','Tigo Sports Bolivia','Página Siete Deportes'],
   'Venezuela':['Meridiano','Líder','El Universal Deportes'],
 };
+// ═══ FASE 129: LAS LIGAS NUEVAS DEL EXTRACTOR ═══
+// El extractor ahora baja más países y sus categorías de abajo. El juego no
+// necesita nada más que esto para ofrecerlas: `ligasJugables` las encuentra
+// solas en la base cargada. Una fila por país para no tocar diez tablas:
+// [etiqueta, nombre, país, bandera, clubes, nacionalidades locales, cupo,
+//  descensos, copa nacional, federación, medios, mercado de sponsors].
+// ⚠️ Los códigos de nacionalidad son los de la BASE (`mapNat` del extractor):
+// Dinamarca es DIN, Suecia SUE, Japón JAP, Corea COR, Egipto EGI.
+const PAISES_129=[
+  ["Escocia", "Scottish Premiership", "Escocia", "🏴󠁧󠁢󠁳󠁣󠁴󠁿", 12, ["ESC", "ING", "GAL", "NIR", "IRL"], 99, 1, "Scottish Cup", "la SPFL", ["Daily Record", "Sky Sports Scotland", "BBC Scotland", "The Herald"], "EU"],
+  ["Austria", "Bundesliga austríaca", "Austria", "🇦🇹", 12, ["AUT"], 99, 1, "ÖFB-Cup", "la ÖFB", ["Kronen Zeitung", "Sky Sport Austria", "Der Standard", "Kurier"], "EU"],
+  ["Suiza", "Super League suiza", "Suiza", "🇨🇭", 12, ["SUI"], 99, 1, "Copa de Suiza", "la SFL", ["Blick", "SRF Sport", "Le Matin", "Tages-Anzeiger"], "EU"],
+  ["Dinamarca", "Superliga danesa", "Dinamarca", "🇩🇰", 12, ["DIN"], 99, 2, "Copa de Dinamarca", "la DBU", ["Tipsbladet", "TV2 Sport", "Ekstra Bladet", "BT"], "EU"],
+  ["Noruega", "Eliteserien", "Noruega", "🇳🇴", 16, ["NOR"], 99, 2, "Copa de Noruega", "la NFF", ["VG Sporten", "TV2 Norge", "Dagbladet", "Nettavisen"], "EU"],
+  ["Suecia", "Allsvenskan", "Suecia", "🇸🇪", 16, ["SUE"], 99, 2, "Svenska Cupen", "la SvFF", ["Sportbladet", "Expressen Sport", "C More", "Fotbollskanalen"], "EU"],
+  ["Polonia", "Ekstraklasa", "Polonia", "🇵🇱", 18, ["POL"], 99, 3, "Puchar Polski", "la PZPN", ["Przegląd Sportowy", "Canal+ Sport", "Sport.pl", "Meczyki"], "EU"],
+  ["Chequia", "Chance Liga", "Chequia", "🇨🇿", 16, ["CZE"], 99, 2, "Copa de Chequia", "la FAČR", ["Sport.cz", "O2 TV Sport", "iSport", "Deník Sport"], "EU"],
+  ["Croacia", "HNL", "Croacia", "🇭🇷", 10, ["CRO"], 99, 1, "Copa de Croacia", "la HNS", ["Sportske novosti", "MAXSport", "Index Sport", "24sata"], "EU"],
+  ["Serbia", "Superliga serbia", "Serbia", "🇷🇸", 16, ["SER"], 99, 2, "Copa de Serbia", "la FSS", ["Sportski žurnal", "Arena Sport", "Mozzart Sport", "Blic Sport"], "EU"],
+  ["Ucrania", "Premier Liha", "Ucrania", "🇺🇦", 16, ["UCR"], 99, 2, "Copa de Ucrania", "la UAF", ["Sport Arena", "Futbol", "Tribuna", "UA Football"], "EU"],
+  ["Rumania", "SuperLiga rumana", "Rumania", "🇷🇴", 16, ["RUM"], 99, 2, "Cupa României", "la FRF", ["Gazeta Sporturilor", "Digi Sport", "ProSport", "Fanatik"], "EU"],
+  ["Hungría", "NB I", "Hungría", "🇭🇺", 12, ["HUN"], 99, 2, "Magyar Kupa", "la MLSZ", ["Nemzeti Sport", "M4 Sport", "Index Sport", "Origo Sport"], "EU"],
+  ["Bulgaria", "Efbet Liga", "Bulgaria", "🇧🇬", 16, ["BUL"], 99, 2, "Copa de Bulgaria", "la BFS", ["Sportal", "Gong", "Diema Sport", "Topsport"], "EU"],
+  ["Chipre", "Primera División chipriota", "Chipre", "🇨🇾", 14, ["CYP"], 99, 2, "Copa de Chipre", "la CFA", ["Politis Sport", "Cytavision Sports", "Philenews Sport"], "EU"],
+  ["Israel", "Ligat ha'Al", "Israel", "🇮🇱", 14, ["ISR"], 99, 2, "Copa del Estado", "la IFA", ["Sport5", "One", "Walla Sport", "Israel Hayom Sport"], "EU"],
+  ["Japón", "J1 League", "Japón", "🇯🇵", 20, ["JAP"], 5, 3, "Copa del Emperador", "la JFA", ["Nikkan Sports", "Sports Nippon", "DAZN Japón", "Football Channel"], "EU"],
+  ["Corea", "K League 1", "Corea del Sur", "🇰🇷", 12, ["COR"], 5, 1, "Korea Cup", "la KFA", ["Sports Seoul", "Yonhap Sports", "Coupang Play", "Ilgan Sports"], "EU"],
+  ["China", "Super League china", "China", "🇨🇳", 16, ["CHN"], 5, 2, "Copa de China", "la CFA", ["Titan Sports", "CCTV-5", "Sina Sports", "Dongqiudi"], "EU"],
+  ["Australia", "A-League", "Australia", "🇦🇺", 12, ["AUS"], 5, 0, "Australia Cup", "Football Australia", ["The Age Sport", "Paramount+", "KEEPUP", "Fox Sports AU"], "EU"],
+  ["Catar", "Qatar Stars League", "Catar", "🇶🇦", 12, ["QAT"], 6, 1, "Emir Cup", "la QFA", ["Al-Raya Sport", "beIN Sports", "Al Kass", "The Peninsula Sport"], "EU"],
+  ["Emiratos", "UAE Pro League", "Emiratos Árabes", "🇦🇪", 14, ["UAE"], 6, 2, "Copa del Presidente", "la UAEFA", ["Al Khaleej Sport", "Abu Dhabi Sports", "The National Sport", "Gulf News Sport"], "EU"],
+  ["Egipto", "Premier League egipcia", "Egipto", "🇪🇬", 18, ["EGI"], 5, 3, "Copa de Egipto", "la EFA", ["Al-Ahram Sport", "On Time Sports", "FilGoal", "Yallakora"], "EU"],
+  ["Marruecos", "Botola Pro", "Marruecos", "🇲🇦", 16, ["MAR"], 5, 2, "Copa del Trono", "la FRMF", ["Le Matin Sport", "Arryadia", "Hespress Sport", "Al Mountakhab"], "EU"],
+  ["Sudáfrica", "Premiership sudafricana", "Sudáfrica", "🇿🇦", 16, ["RSA"], 5, 1, "Nedbank Cup", "la PSL", ["Kick Off", "SuperSport", "Soccer Laduma", "Sowetan Sport"], "EU"]
+];
+PAISES_129.forEach(([lg,nom,pais,flag,tam,nats,cupo,desc,copa,fed,med,reg])=>{
+  LIGA_NOMBRE[lg]=nom; LIGA_PAIS[lg]={p:pais,f:flag}; LIGA_TAM[lg]=tam; LIGA_NAT[lg]=nats;
+  CUPO_LIGA[lg]=cupo; DESCENSOS[lg]=desc; COPA_NAC[lg]=copa; FEDERACION[lg]=fed; MEDIOS_LIGA[lg]=med;
+  SPON_REGION[lg]=['GLOBAL',reg];
+});
+// La copa continental de cada país nuevo (sólo el nombre: la jugable sale de INT_COPAS)
+['Escocia','Austria','Suiza','Dinamarca','Noruega','Suecia','Polonia','Chequia','Croacia','Serbia','Ucrania','Rumania','Hungría','Bulgaria','Chipre','Israel']
+  .forEach(l=>{ COPA_CONT[l]='Champions League'; CUPOS_CONT[l]=[1,2]; });
+['Japón','Corea','China','Australia','Catar','Emiratos'].forEach(l=>{ COPA_CONT[l]='Champions League Asiática'; CUPOS_CONT[l]=[2,0]; });
+['Egipto','Marruecos','Sudáfrica'].forEach(l=>{ COPA_CONT[l]='Champions League de la CAF'; CUPOS_CONT[l]=[0,0]; });
+// Las categorías de abajo: [etiqueta, nombre, clubes, descensos, ascensos]
+const DIVS_129=[
+  ["Primera B Metro", "Primera B Metropolitana", 20, 1, 2],
+  ["Championship", "EFL Championship", 24, 3, 3],
+  ["League One", "EFL League One", 24, 4, 3],
+  ["LaLiga 2", "LaLiga Hypermotion", 22, 4, 4],
+  ["Primera RFEF", "Primera Federación", 20, 4, 4],
+  ["Serie B", "Serie B", 20, 3, 3],
+  ["Serie C", "Serie C", 20, 4, 4],
+  ["2. Bundesliga", "2. Bundesliga", 18, 2, 2],
+  ["3. Liga", "3. Liga", 20, 4, 2],
+  ["Ligue 2", "Ligue 2", 18, 2, 2],
+  ["National", "National", 18, 4, 2],
+  ["Liga Portugal 2", "Liga Portugal 2", 18, 2, 2],
+  ["Liga 3", "Liga 3", 16, 2, 2],
+  ["Eerste Divisie", "Keuken Kampioen Divisie", 20, 0, 2],
+  ["Challenger Pro", "Challenger Pro League", 16, 2, 2],
+  ["1. Lig", "TFF 1. Lig", 20, 4, 3],
+  ["FNL", "Primera Liga (FNL)", 18, 2, 2],
+  ["Super League 2", "Super League 2", 14, 2, 2],
+  ["Série B", "Série B", 20, 4, 4],
+  ["Série C", "Série C", 20, 4, 4],
+  ["Liga de Expansión", "Liga de Expansión MX", 16, 0, 0],
+  ["USL Championship", "USL Championship", 24, 0, 0],
+  ["Arabia 2", "First Division saudí", 18, 3, 3],
+  ["Colombia 2", "Torneo BetPlay", 16, 0, 2],
+  ["Chile 2", "Primera B", 16, 1, 2],
+  ["Perú 2", "Liga 2", 14, 2, 2],
+  ["Uruguay 2", "Segunda División", 14, 2, 2],
+  ["Escocia 2", "Scottish Championship", 10, 1, 1],
+  ["Austria 2", "2. Liga austríaca", 16, 1, 1],
+  ["Suiza 2", "Challenge League", 10, 1, 1],
+  ["Dinamarca 2", "1. Division danesa", 12, 2, 2],
+  ["Noruega 2", "OBOS-ligaen", 16, 2, 2],
+  ["Suecia 2", "Superettan", 16, 2, 2],
+  ["Polonia 2", "I liga", 18, 3, 3],
+  ["Chequia 2", "Chance Národní Liga", 16, 2, 2],
+  ["Japón 2", "J2 League", 20, 3, 3],
+  ["Corea 2", "K League 2", 13, 1, 1]
+];
+const ASCENSOS={'Primera Nacional':2};
+DIVS_129.forEach(([lg,nom,tam,desc,asc])=>{ LIGA_NOMBRE[lg]=nom; LIGA_TAM[lg]=tam; DESCENSOS[lg]=desc; ASCENSOS[lg]=asc; });
+// ¿Cuántos suben desde esta categoría? Los que bajan de la de arriba, si no se dijo otra cosa.
+function ascensosDe(lg){
+  if(lg==='Primera Nacional')return ASC_NAC;
+  if(ASCENSOS[lg]!==undefined)return ASCENSOS[lg];
+  const up=ligaArriba(lg); return up?Math.max(1,DESCENSOS[up]||2):0;
+}
 function mediosLiga(){
   const l=(typeof ligaMia==='function')?ligaMia():'Liga ARG';
-  return MEDIOS_LIGA[l]||PRENSA_DIARIOS;
+  return _lgMeta(MEDIOS_LIGA,l)||PRENSA_DIARIOS;
 }
 function prensaCubrePartido(m,res,gf,ga,scorers,stats){
   if(!G)return;
@@ -26928,7 +27250,7 @@ function confirmClause(id){
   const cl=clauseOf(p);
   if(G.budget<cl){flash('❌ Presupuesto insuficiente ('+fv(cl)+')','loss');return;}
   if(G.squad.length>=PLANTEL_MAX){flash('❌ Plantel lleno','loss');return;}
-  if(pIsForeign(p)&&foreignCount(G.squad)>=cupoExt()){flash('❌ Cupo de '+labelCupo().toLowerCase()+' lleno ('+cupoExt()+'/'+cupoExt()+')','loss');return;}
+  if(cupoBloquea(p))return;
   // La cláusula saltea AL CLUB, no al jugador: primero tiene que firmar él.
   // Si dice que no, no se deposita un peso.
   openPlayerTerms({
@@ -27012,7 +27334,7 @@ function confirmHalfPass(id){
   const wageCost=Math.round(wageExp*3*4/1000*10)/10;    // 3 años de contrato
   if(G.budget<cost+wageCost){flash(`❌ Presupuesto insuficiente (ficha ${fv(cost)} + salarios ${fv(wageCost)})`,'loss');return;}
   if(G.squad.length>=PLANTEL_MAX){flash('❌ Plantel lleno','loss');return;}
-  if(pIsForeign(p)&&foreignCount(G.squad)>=cupoExt()){flash('❌ Cupo de '+labelCupo().toLowerCase()+' lleno ('+cupoExt()+'/'+cupoExt()+')','loss');return;}
+  if(cupoBloquea(p))return;
   // El club ya no contesta en el acto: primero arreglás con el jugador y la
   // oferta sale. pctInterest pasa a ser la chance con la que contestará dentro
   // de unas semanas, no un dado que se tira ahora.
@@ -35614,6 +35936,7 @@ function negStartPlayer(pid){
       </div>`);
     return;
   }
+  if(cupoBloquea(p,true))return;           // Fase 129: antes se caía al firmar
   const wage=negPretension(p);
   const _recRep=negRepPide();
   const months=contractMonths(p);
@@ -35628,6 +35951,7 @@ function negStartPlayer(pid){
     <div class="sr"><span class="sl">Pretensión salarial</span><span class="sv">${wage}k/sem</span></div>
     ${_recRep>1?`<div style="font-size:10px;color:var(--t3);margin:-2px 0 6px">Incluye ${Math.round((_recRep-1)*100)}% más por la reputación de ${G.teamName||'tu club'}: para venir a un club chico pide más.</div>`:''}
     <div style="font-size:10px;color:var(--t3);margin-bottom:6px">Con lo que pide, firma. Si ofrecés menos, puede aceptar o no.</div>
+    <div style="font-size:10px;color:var(--t3);margin:-2px 0 6px">Al firmar se paga una prima de 4 semanas de sueldo por año de contrato (con ${wage}k y 3 años, ${fv(Math.round(wage*3*4/1000*10)/10)}).</div>
     ${pre?`<div class="note" style="margin:8px 0;border-color:var(--gold)">📝 Le quedan <b>${months} meses</b>: podés firmar un <b>precontrato</b> y que llegue <b>gratis</b> la próxima temporada, sin pagar ficha.</div>`:''}
     ${free?`<div class="note" style="margin:8px 0;border-color:var(--green)">🆓 Está <b>libre</b>: no hay club con el que negociar. Si acepta los términos, es tuyo.</div>`:''}
     <div style="margin:10px 0">

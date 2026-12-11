@@ -93,6 +93,10 @@ const esperarCarga = pg => pg.evaluate(() => new Promise(r => {
     // misma trampa que el hash congelado de la Fase 58.
     esperado: (window.PLAYERS_DB_HIST_IDX[y] || {}).j,
     ligasIdx: Object.keys((window.PLAYERS_DB_HIST_IDX[y] || {}).lg || {}).length,
+    // Fase 129: una 2ª sin etiqueta propia se DERIVA de la de su país, así que
+    // se cuentan PAÍSES: cada jugable tiene que ser de un país del archivo.
+    paises: [...new Set(ligasJugables().map(l => ligaBase(l)))],
+    tags: Object.keys((window.PLAYERS_DB_HIST_IDX[y] || {}).lg || {}),
     ligas2026: (window.PLAYERS_DB_HIST ? 0 : 0)
   }), y1);
   chk('elegir un año lo carga y lo aplica', r.temp === y1 && r.filas === r.esperado && !r.err,
@@ -100,8 +104,9 @@ const esperarCarga = pg => pg.evaluate(() => new Promise(r => {
   chk('sólo ese año queda en memoria', r.cargados === 1, r.cargados + ' año(s)');
   // El mundo es cerrado si las ligas jugables son las que trae ESE archivo y
   // nunca más que las que declara su índice.
-  chk('mundo cerrado: las ligas son las del archivo', r.ligas.length > 0 && r.ligas.length <= r.ligasIdx,
-    `${r.ligas.length} jugables de ${r.ligasIdx} en el archivo`);
+  chk('mundo cerrado: las ligas son las del archivo (o una categoría de un país del archivo)',
+    r.ligas.length > 0 && r.paises.every(p => r.tags.includes(p)),
+    `${r.ligas.length} jugables de ${r.paises.length} países · ${r.ligasIdx} etiquetas en el archivo`);
 
   console.log('\n═══ 4) EL AÑO QUE FALTA SE AVISA ═══');
   await pg.evaluate(() => { window.PLAYERS_DB_HIST_IDX[1897] = { j: 500, lg: { 'Liga ARG': 20 } }; tsSetTemporada(1897); });
