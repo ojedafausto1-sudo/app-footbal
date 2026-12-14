@@ -11489,7 +11489,7 @@ afirmar que DLS rinde más que el clásico. El bot es tosco (en defensa corre al
 portador todo el tiempo) y por eso le va peor que al piloto automático, igual
 que a los bots de las Fases 104 y 109.
 
-`tests/fase130.js`, **43 checks**.
+`tests/fase130.js`, **42 checks**.
 
 ## Deploy
 
