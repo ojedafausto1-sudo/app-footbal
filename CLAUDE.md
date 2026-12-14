@@ -27,7 +27,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130` |
 
 ## Formato de `players-db.js`
 
@@ -11392,6 +11392,104 @@ recorre todas las combinaciones si el azar no encuentra una libre.
 `localStorage` al recargar, ya anotado), `fase121` (un timeout de Playwright) y
 **`fase76` "hay pases y remates"** (144 pases por 90 con tres tests a la vez,
 piso 100). Los tres pasan solos.
+
+## Fase 130: los controles estilo DLS 19 (A/B/C), la cámara lateral y los indicadores en el césped
+
+⚠️ **El pedido la llamaba "Fase 121" y ese número ya era el de los modos del
+Draft** (`tests/fase121.js` existe): va como 130, y el test es `tests/fase130.js`.
+
+### La regla: el partido sin nadie tocando no cambia
+
+Todo lo nuevo corre en `fmCtrl` (el jugador que manejás, que no existe en el
+modo mirar), en ramas `!f.watch` de `fmTick` o en el dibujo. **No se tocó
+`fmBall`, `fmBodyBall` ni `fmAI`.** Verificado: el arnés da **los 8 hashes
+idénticos** a la versión anterior (`c0b105f`) y las 11 métricas `0↑ 0↓`. El
+test compara byte por byte esas tres funciones contra `c0b105f` y corre el
+arnés contra esa versión; si en una fase futura el motor cambia a propósito, esa
+comparación se saltea (🔶) y queda `--det`.
+
+### Los botones (`FM130`, esquema `dt_ctrl`, del navegador)
+
+| | con la pelota | sin la pelota |
+|---|---|---|
+| **A** | remate: cargar = potencia y **altura** (`air` 0 en un toque, `10+8·carga` cargado); el stick arriba/abajo elige la altura en el arco de forma continua | mantener = **contener** (`fmContener130`: entre el portador y tu arco); soltar a distancia de duelo = **quite** (`fmQuite130`, la misma cuenta de la IA: `0,55+(DEF−REG)/90`) |
+| **B** | pase raso: primero el cono de **±38°** (`FM130.cono`), si no hay nadie el de 66° de la Fase 105; `air=0`; el PAS manda en la precisión y el ritmo | **cambiar** al compañero más cercano a donde VA la pelota (`b+v·8`), nunca al arquero ni al que ya manejás (`fmCambio130`) |
+| **C** | **filtrado** al espacio (`fmFiltrado130`, 120-180 px delante de hacia donde corre el receptor; picado `air` 8-12 de lejos o con la línea tapada) o, por la banda en el último tercio (`fmZonaCentro`: a 818 px del fondo, `y<360` o `y>1240`), **centro** (`fmCentro130`) al mejor ubicado entre el punto penal y el segundo palo, calculado para que llegue con `air≈8` (a la altura de la cabeza) | **barrida**, más larga y rápida con más DEF/FIS (`f.slide.acc`, `f.slide.r`) |
+| doble toque en la zona del stick (o **E**) | **autopase** (`fmAutopase`): lejos según VEL, preciso según REG | — |
+
+- **La carga va de 0 a 1 en 450 ms de reloj** (`fmCargaPaso`), también en 3D
+  (allá el partido va a ×0,55, así que son 26 ticks en vez de 48).
+- ⚠️ **En el duelo, si el rival está más cerca de la pelota la tiene él**
+  (`hasBall=false` con `possSide==='opp'`). Antes, a 40 px del portador el juego
+  te daba "con la pelota" y A cargaba un remate en vez del quite.
+- ⚠️ **Lo apretado en defensa no se dispara al recuperar** (`f._bloqA/B/C`): si
+  no, contener con A y ganarla era un remate, y cambiar con B era un pase.
+  ⚠️ El bloqueo NO apaga el contener (el primer intento lo hacía y contener se
+  cortaba al segundo tick).
+- ⚠️ **El cambio a mano necesita un candado** (`f._sw130`, 90 ticks): el cambio
+  automático de `fmTick` te devolvía en el tick siguiente al más cercano a la
+  pelota y el B no servía.
+- Fallar el quite te deja lento (`slideRec` 26) y puede ser falta
+  (`faltaQuite×1,6`, el doble de atrás, casi nunca en tu área).
+- **El receptor se marca antes de soltar**: `f._dlsTargetIdx` (un número en
+  `FM`, no en `G`) sale de `fmDlsTarget`, que usa las MISMAS funciones del
+  pase sin azar (`fmPaseQuien`, `fmCentroBuscar`). Lo dibujan el 3D y el 2D
+  como un aro punteado.
+- **Esquema clásico** (`fmEsquemaToggle`, botón en la pantalla de controles):
+  todo como antes, con F (filtrado / doble presión) y 🔄. En DLS esos dos
+  botones se esconden (`.fm-clasico`). Con el teclado, F (V) sigue andando.
+- Sin joystick el pase sigue eligiendo como antes (el más cercano con premio
+  por ir adelante): restringirlo a un cono hacia adelante ya se midió en la
+  Fase 105 y daba 0 victorias en 8.
+
+### La cámara y lo que se ve en la cancha (sólo `fm3DFrame` / `e3dJugadores`)
+
+- **Cámara `dls`**, la que arranca jugando (mirando sigue la de TV): lateral
+  desde la platea, inclinada, más cerca que la de TV, siguiendo a la pelota con
+  el adelanto de la Fase 109. Con el celular parado mira desde atrás (y
+  `fm3DEntrada` rota el stick, igual que la de TV parada).
+- **Zoom en las áreas**: con la pelota en los últimos 30 m la cámara se acerca
+  un 13% (`FM130.zoom`, suave, `_FM3.zk`). Vale para `dls`, `tv` y `cerca`.
+- **Arco de potencia**: medio aro del lado de la cámara bajo el que manejás, que
+  se llena verde → amarillo → rojo mientras cargás A o C (un `RingGeometry` con
+  colores por vértice; cada cuadro sólo cambia el `drawRange`). Reemplaza a la
+  barrita de HTML arriba de la cabeza (`.f3-pw`, que queda sólo con `FM130.on`
+  apagado; `fase72` se actualizó a eso).
+- **Aro punteado** bajo el receptor sugerido mientras tu equipo tiene la pelota.
+- **La sombra de la pelota** se achica y se aclara con la altura (su propio
+  material, clonado del de los jugadores): un centro se lee en el piso.
+- **El palo**: ⚠️ `fmBall` cobra el gol sólo por la `y` — **la altura no existe
+  para el motor**, así que "por arriba del travesaño" no puede pasar y no se
+  tocó. Lo que sí: si la pelota sale por el fondo a menos de 29 px de un palo
+  (entre 685 y 915) y a 2,75 m o menos, el arco vibra y suena a metal
+  (`fm3DPalo`, `fmPaloRozado`, `fmSndPalo`). Es cosmético: el motor no la hizo
+  pegar en el palo.
+- **El radar** pinta a los rivales con el color de su camiseta (el segundo si
+  se parece al tuyo, blanco si se pierde en el pasto). Se quedó donde estaba
+  (abajo al medio en la compu, arriba a la derecha en el celular: abajo tapaba
+  la jugada, Fase 105).
+- ⚠️ **Sin `backdrop-filter` en los botones del partido** (`.fm-dlsbtn` lo tenía,
+  `blur(2px)`): se redibujan con la carga cada cuadro. La barra de carga es un
+  `conic-gradient` enmascarado con `--carga`, que `fmDlsBotones` escribe sólo
+  si cambió.
+- **0 `Math.random` al dibujar** (todo lo nuevo se arma dentro de `_e3dSinAzar`).
+
+### El balance, medido con un bot (8 partidos, misma semilla, Boca)
+
+| esquema | resultado | goles | quites por partido | faltas tuyas |
+|---|---|---|---|---|
+| DLS (contiene con A y quita al soltar) | G1 E4 P3 | 1,63-2,63 | 8,0 (4,0 bien) | 1,0 |
+| clásico (presiona con B) | G1 E2 P5 | 1,63-2,88 | — | 0 |
+| sin tocar nada (piloto automático) | G2 E3 P3 | 1,00-0,88 | — | 2,9 |
+
+El quite sale bien la mitad de las veces (la misma cuenta que la IA) y cuesta
+una falta por partido: no queda un jugador invencible ni hundido. ⚠️ Son 8
+partidos y una semilla: alcanza para ver que no se rompió el balance, no para
+afirmar que DLS rinde más que el clásico. El bot es tosco (en defensa corre al
+portador todo el tiempo) y por eso le va peor que al piloto automático, igual
+que a los bots de las Fases 104 y 109.
+
+`tests/fase130.js`, **43 checks**.
 
 ## Deploy
 

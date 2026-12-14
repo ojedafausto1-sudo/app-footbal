@@ -67,15 +67,18 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   });
   chk('dibujar en 3D (y rearmar los 22) no consume Math.random()', azar2 === 0, azar2 + ' llamadas');
   const hud = await pg.evaluate(() => {
-    const c = FM.my[FM.ctrl]; FM.chargeA = 0.6; const b0 = FM.ball;
-    fm3DHudPintar([0, 0, 0]);
-    const pw = document.querySelector('.f3-pw'), bar = pw.firstElementChild;
-    const vis = pw.style.display === 'block' && bar.style.width === '60%';
-    FM.chargeA = 0; fm3DHudPintar([0, 0, 0]);
+    // ⚠️ Fase 130: la potencia es el arco en el césped (e3dJugadores), no la
+    // barrita de HTML arriba de la cabeza (que queda apagada con FM130.on).
+    const c = FM.my[FM.ctrl]; FM.chargeA = 0.6; const b0 = FM.ball; const w0 = FM.watch; FM.watch = false;
+    _FM3.J.sync(); fm3DHudPintar([0, 0, 0]);
+    const pw = document.querySelector('.f3-pw');
+    const vis = _FM3.J.arc === Math.ceil(0.6 * 24) && pw.style.display !== 'block';
+    FM.chargeA = 0; _FM3.J.sync(); fm3DHudPintar([0, 0, 0]); FM.watch = w0;
+    const apagado = _FM3.J.arc === 0;
     const sc = document.querySelector('.f3-sc').textContent === `${FM.myG} - ${FM.oppG}`;
-    return { vis, apaga: pw.style.display === 'none', sc };
+    return { vis, apaga: apagado, sc };
   });
-  chk('la barra de potencia aparece al cargar y se va al soltar', hud.vis && hud.apaga);
+  chk('el arco de potencia aparece al cargar y se va al soltar', hud.vis && hud.apaga);
   chk('el marcador del HUD es el del partido', hud.sc);
   const rel = await pg.evaluate(() => {
     const p = FM.opp.find(x => x.isGK) || FM.opp[0];
