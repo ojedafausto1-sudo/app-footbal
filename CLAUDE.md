@@ -27,7 +27,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131` |
 
 ## Formato de `players-db.js`
 
@@ -11460,7 +11460,8 @@ comparación se saltea (🔶) y queda `--det`.
   material, clonado del de los jugadores): un centro se lee en el piso.
 - **El palo**: ⚠️ `fmBall` cobra el gol sólo por la `y` — **la altura no existe
   para el motor**, así que "por arriba del travesaño" no puede pasar y no se
-  tocó. Lo que sí: si la pelota sale por el fondo a menos de 29 px de un palo
+  tocó. ⚠️ **Desde la Fase 131 sí existe** (travesaño y palos en el motor):
+  ver abajo. Lo que sí: si la pelota sale por el fondo a menos de 29 px de un palo
   (entre 685 y 915) y a 2,75 m o menos, el arco vibra y suena a metal
   (`fm3DPalo`, `fmPaloRozado`, `fmSndPalo`). Es cosmético: el motor no la hizo
   pegar en el palo.
@@ -11490,6 +11491,102 @@ portador todo el tiempo) y por eso le va peor que al piloto automático, igual
 que a los bots de las Fases 104 y 109.
 
 `tests/fase130.js`, **42 checks**.
+
+## Fase 131: el travesaño y los palos, de verdad
+
+El presidente: *"hacé que la pelota pueda pegar en el travesaño de verdad"*.
+Hasta la Fase 130 el gol se cobraba sólo por la `y`: no había travesaño (una
+pelota a 6 m que cruzaba la línea entre los palos era gol) y el palo era un
+dibujo. **Esta fase SÍ cambia el motor** (`fmBall`, `fmBodyBall`, `fmAI`): el
+arnés ya no da el hash de la Fase 130, y está medido abajo.
+
+### La altura es del vuelo de la pelota, no de la marca de remate
+
+Cada remate sale con **la altura a la que llega a la línea** (`b._hL`, metros;
+`b._hLx` de dónde salió y `b._hLg` la línea), anotada por `fmRemateAlto(f,team,h)`
+**después** de `fmPatea`, que la borra (cualquier patada nueva la borra). En el
+camino sube con `fmRemateH(b,x)` = `hL·(1,6p − 0,6p²)`.
+
+- ⚠️ **No puede depender de `b.isShot`.** Medido: de 16 goles, **14 cruzaban la
+  línea con `isShot` en null**, porque el arquero lo borra apenas interviene,
+  también cuando le ganan. La altura la borra quien cambia la trayectoria: el
+  arquero que la agarra o la saca (si le ganan, `_hL131` la devuelve), el de
+  campo que la toca o la desvía, y los toques del que manejás.
+- ⚠️ **`null>=0` es `true` en JavaScript.** La primera versión preguntaba
+  `b._hL>=0` y todo remate borrado seguía "a altura 0". Se pregunta `b._hL>0`
+  (la altura mínima es 0,05).
+- **La IA** (`fmAlturaIA`): 45% abajo (0,15-0,7 m), 25% a media altura, el resto
+  arriba (`altoMin` 1,7 a `altoMax` 2,45); de lejos sólo 30% abajo. El error
+  sale de la pegada y la distancia (`err`+`errMalo`·(1−cal)), y **hacia arriba
+  pesa ×2,3** (`errArriba`): el remate mal pegado se levanta. Medido con TIR 75:
+  mediana 1,17 m y 8% por arriba del travesaño.
+  ⚠️ Con el error simétrico y el apunte alto hasta 2,25, el travesaño **casi no
+  aparecía** (p90 1,83 m, 1 palo en 32 partidos).
+- **Tu remate** (`fmAlturaCarga`): la carga decide la altura en la línea. DLS:
+  un toque 0,15 m, media carga ~0,7, 0,8 de carga ~1,7, **a fondo 2,62: se va
+  por arriba** (como en DLS). El remate DLS ya no tiene el saltito de
+  `b.air` (la altura es `_hL`). En el clásico el tope es 2,3 (`hMaxClasico`):
+  la carga siempre fue "más potencia" y ahí por arriba se va sólo por el error.
+- Los cabezazos (los dos: `fmBodyBall` y el de `fmBall`) también llevan altura.
+
+### La línea (`fmLinea131`, desde los dos bloques de la línea de fondo)
+
+Proyecta hacia atrás dónde cruzó (`yc`) y a qué altura (`_hL`, o la parábola de
+`b.air` si no es un remate) y decide `'gol'` / `'fuera'` / `'rebote'`:
+
+| dónde | qué pasa |
+|---|---|
+| palo: a ≤ 0,17 m del palo (cilindro 6 cm + pelota 11 cm, **4 px**) y por debajo del travesaño | rebota en el plano del suelo; si le pegó de lleno vuelve a la cancha, si lo rozó sigue: por adentro **gol** ("palo y adentro"), por afuera saque de arco |
+| travesaño: entre los palos y a ±0,17 m de 2,44 | rebota en el plano largo-alto; de lleno vuelve y cae (`fmCaer131`, puede haber un cabezazo de rebote), rozando por abajo **entra**, por arriba se va |
+| por arriba del travesaño | saque de arco (o córner si la tocó el que defiende) |
+
+Coeficiente de rebote `e`=0,55; con `|s|>0,6` (roce) la pelota sigue. Deja
+`f._golpe131` (para el 3D), suena (`fmSndPalo`), relata y anota en `fmX`
+(`palo`, `trav`, `paloGol`, `travGol`, `arriba`, `arribaNoRem`).
+**`FM131.on=false` devuelve el motor de antes** (el test lo verifica).
+
+### El arquero y los de campo
+
+- Lo que va **por arriba del travesaño** el arquero lo deja ir, igual que lo que
+  va afuera (no cuenta como atajada ni al arco).
+- No toca lo que le pasa a más de `alcGK`=2,75 m; un jugador de campo, lo que le
+  pasa a más de `cabeza`=2,25 m.
+- Lo alto le cuesta: `llega −= altoAtaja·max(0, h−altoDesde)` (0,10 por metro
+  arriba de 1,2).
+
+### Medido (arnés, 4 semillas × 16 partidos, contra la versión anterior)
+
+| | antes | ahora |
+|---|---|---|
+| goles | 1,89 | 2,00 |
+| remates | 11,1 | 12,0 |
+| al arco | 8,0 | 8,5 |
+| pases | 153 | 152 |
+| palo / travesaño por partido | 0 (no existía) | **~0,3** (casi todos travesaño) |
+| por arriba del travesaño | 0 | 0,06-0,38 |
+
+Por semilla los goles van 1,94→1,81 · 2,31→2,00 · 2,13→2,81 · 1,19→1,38:
+dentro del ruido. ⚠️ Con dos semillas parecía que bajaban un 10%: hicieron
+falta las cuatro. En la realidad son ~0,5 palos por partido; acá los palos
+laterales son raros porque la IA apunta adentro del arco (`fmAim`, 0,46 del
+ancho), y no se tocó.
+
+Modo JUGAR, bot que encara y patea (6 partidos): a media carga 8 goles a favor
+con remates a 0,69 m de mediana; **a fondo**, 3 goles, mediana 2,56 m, un
+tercio por arriba y 4 travesaños.
+
+### El dibujo (no toca el partido)
+
+- `fmAltRemate131` (en `fm106Post`) pone la altura del remate en `b._hB`, que lee
+  `fmAlturaPelota` y graba la repetición. Si lo cortan, la pelota **cae desde
+  donde estaba** con el pique de la Fase 109 (`b._bote` empezado en la cima).
+  `fmAlturaPelota` ya no exige `air==0` para usar `_hB`.
+- El arquero se tira a la altura del remate (`g._dvH`).
+- `fm3DPalo` vibra con `f._golpe131` (el travesaño se sacude más para arriba). Se
+  fue la vibración "raspando" de la Fase 130: ahora sólo con un choque de verdad.
+  `fmPaloRozado` dice si pega (≤4 px, por debajo del travesaño).
+
+`tests/fase131.js`, **26 checks**. `tests/fase130.js` se actualizó al palo nuevo.
 
 ## Deploy
 

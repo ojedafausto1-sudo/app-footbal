@@ -350,12 +350,12 @@ function cuerpo(src, nombre) {
       Object.assign(b, { air: 40, _air0: 80 }); _FM3.J.sync(); const s1 = som.scale.x, o1 = som.material.opacity;
       o.sombra = { s0: +s0.toFixed(2), s1: +s1.toFixed(2), o0: +o0.toFixed(2), o1: +o1.toFixed(2) };
       b.air = 0;
-      // el palo: pasó raspando (afuera por 10 px, a 1 m) → vibra; lejos o muy alta, no
+      // el palo (Fase 131: el choque es del motor): pega si cruza a ≤4 px del palo
+      // y por debajo del travesaño; el 3D vibra con el evento que deja fmLinea131
       const mid = f.VH / 2, GM = f.GM || FM76.GM;
-      o.roza = fmPaloRozado(f, mid + GM + 10, 1.0) && fmPaloRozado(f, mid - GM - 20, 2.5) && !fmPaloRozado(f, mid + GM + 40, 1.0) && !fmPaloRozado(f, mid + GM + 10, 3.0);
+      o.roza = fmPaloRozado(f, mid + GM + 2, 1.0) && fmPaloRozado(f, mid - GM - 3, 2.4) && !fmPaloRozado(f, mid + GM + 10, 1.0) && !fmPaloRozado(f, mid + GM, 2.6);
       const pal0 = _FM3.palos || 0;
-      f.phase = 'play'; Object.assign(b, { x: gx - att * 30, y: mid + GM + 12, vx: att * 8, vy: 0, air: 0 }); fm3DFrame();
-      f.phase = 'restart'; f.restart = { type: 'goalkick', team: 'opp', x: gx, y: mid }; fm3DFrame();
+      f._golpe131 = { t: f.ticks + 0.5, i: f.myAttRight ? 1 : 0, tipo: 'palo', gol: false }; fm3DFrame(); fm3DFrame();
       o.palo = (_FM3.palos || 0) === pal0 + 1;
       const ar = _FM3.E.arcos[f.myAttRight ? 1 : 0]; let mov = 0; for (let i = 0; i < 4; i++) { fm3DFrame(); mov = Math.max(mov, Math.abs(ar.position.z)); }
       o.vibra = mov > 0;
@@ -373,8 +373,8 @@ function cuerpo(src, nombre) {
   chk('el arco de potencia aparece al cargar, crece y se va al soltar', D8.arco[0] > 0 && D8.arco[1] > D8.arco[0] && D8.arco[1] === 24 && D8.arco[2] === 0, D8.arco.join(' · '));
   chk('el aro punteado marca al receptor sugerido (y no se ve defendiendo)', D8.rx && D8.rxDef);
   chk('la sombra de la pelota se achica y se aclara con la altura', D8.sombra.s1 < D8.sombra.s0 && D8.sombra.o1 < D8.sombra.o0, JSON.stringify(D8.sombra));
-  chk('pasó raspando el palo: sí a 10-20 px y hasta 2,75 m; no a 40 px ni a 3 m', D8.roza);
-  chk('al salir por el fondo raspando, el arco vibra', D8.palo && D8.vibra);
+  chk('pega en el palo: sí a 2-3 px y hasta el travesaño; no a 10 px ni por arriba', D8.roza);
+  chk('cuando la pelota pega en el palo, el arco vibra', D8.palo && D8.vibra);
   chk('el radar pinta a los rivales con su color', !!D8.radar, D8.radar + ' (camiseta ' + D8.kitRiv + ')');
   chk('0 Math.random al dibujar en 3D', D8.azar === 0, 'llamadas ' + D8.azar);
   chk('el HUD 3D tampoco tiene backdrop-filter', D8.bf.length === 0, D8.bf.join(', '));

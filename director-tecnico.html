@@ -28350,7 +28350,12 @@ function fmBodyBall(p,b,team){
     const _gy1=f.VH/2-(f.GM||FM76.GM), _gy2=f.VH/2+(f.GM||FM76.GM);
     const _t=(Math.abs(b.vx)>0.05)?(ownGoalX-b.x)/b.vx:-1;
     const _yCruce=(_t>0)?(b.y+b.vy*_t):b.y;
-    const vaAlArco=(_t>0&&_t<70&&_yCruce>_gy1-8&&_yCruce<_gy2+8);
+    // Fase 131: lo que va por arriba del travesaño el arquero lo deja ir, como
+    // el que va afuera; y lo que le pasa más alto que su alcance no lo toca.
+    const _rem131=FM131.on&&b._hL>0&&b._hLx!=null;
+    const _arriba131=_rem131&&fmRemateH(b,ownGoalX)>FM131.trav+FM131.paloR+FM131.bolaR;
+    const _hGK131=_rem131?fmRemateH(b,p.x):0;
+    const vaAlArco=(_t>0&&_t<70&&_yCruce>_gy1-8&&_yCruce<_gy2+8)&&!_arriba131;
     // ⚠️ Fase 104: lo que se estira es hasta donde la pelota le pasa A ÉL, no
     // hasta donde cruzaría la línea. Con el arquero adelantado (achicando) la
     // cuenta vieja le pedía estirarse hasta un punto que la pelota todavía no
@@ -28363,7 +28368,7 @@ function fmBodyBall(p,b,team){
     // a cruzar la línea, así que con la pelota a 390 px (medido) ya la
     // "embolsaba" y aparecía en sus manos desde 15 metros.
     const _llego=Math.abs(b.x-p.x)<p.r+26+Math.abs(b.vx)*2.2;
-    if((vaAlArco?(estirada<reachG&&_llego):dG<p.r+26)&&b.air<=6&&(towardGoal||power<3.5)){
+    if((vaAlArco?(estirada<reachG&&_llego):dG<p.r+26)&&b.air<=6&&(towardGoal||power<3.5)&&!(_hGK131>FM131.alcGK)){
       const ref=(p.attrs&&(p.attrs.REF||p.attrs.ATA||p.rat))||70;
       const _h106=fmAlturaM(b.air||0,b._air0||0);     // Fase 106: a qué altura la agarra (sólo para el dibujo)
       // ANTES: tope 0.66 y −0.05 por cada punto de potencia. Un arquero de 75
@@ -28378,7 +28383,8 @@ function fmBodyBall(p,b,team){
       // por eso salían 116 'atajadas' en un partido con 25 tiros, y el
       // 'al arco' era mayor que el total de tiros.
       const esRemate = (b.isShot && b.isShot!==team);
-      b.isShot=null;
+      const _hL131=b._hL;           // Fase 131: si le gana, la pelota sigue con su altura
+      b.isShot=null; b._hL=null;
       if(!esRemate){
         // Pelota suelta o retrocesión: simplemente la toma, sin drama ni stat.
         b.vx=0;b.vy=0;b.air=0;p._recvTick=f.ticks;     // va a las manos deslizándose (_gkHold)
@@ -28403,9 +28409,10 @@ function fmBodyBall(p,b,team){
       // hombre parado. Se sube la base y se aflojan los castigos por potencia y
       // por lo pegado al palo que va el remate.
       const llega = Math.max(0.20,Math.min(0.92,
-                    ref/100*1.17 - power*0.022 - lejos*0.26 + (b.air>2?-0.06:0.04) + FM104.llega));
+                    ref/100*1.17 - power*0.022 - lejos*0.26 + (b.air>2?-0.06:0.04) + FM104.llega
+                    - (_rem131?FM131.altoAtaja*Math.max(0,_hGK131-FM131.altoDesde):0)));   // Fase 131: el ángulo de arriba cuesta
       if(Math.random()>=llega){
-        b.isShot=null;                                  // se le escapó: sigue de largo
+        b.isShot=null; b._hL=_hL131;                    // se le escapó: sigue de largo (con su altura)
         // ═══ Y NO SE LA PUEDE VOLVER A AGARRAR ═══
         // Sin esto, al tick siguiente la pelota seguía dentro de su alcance,
         // pero ya sin la marca de remate: entraba por la rama de "pelota
@@ -28454,6 +28461,9 @@ function fmBodyBall(p,b,team){
   // viene por arriba y pasa de largo; en los últimos frames baja a la altura
   // de la cabeza y ahí sí se disputa. (Ojo: NO sirve sin(air/60·π) — con air
   // grande da 0 y la pelota recién pateada figuraba a ras del piso.)
+  // Fase 131: el remate que le pasa por arriba de la cabeza (o del alcance
+  // del arquero) no lo toca: va por el aire, aunque b.air sea 0.
+  if(FM131.on&&b._hL>0&&b._hLx!=null&&fmRemateH(b,p.x)>(p.isGK?FM131.alcGK:FM131.cabeza))return false;
   let aereo=false;
   if(b.air>2){
     if(b.air>13)return false;   // todavía viene por encima de todos
@@ -28550,6 +28560,7 @@ function fmBodyBall(p,b,team){
       b.vy=dy4/dd4*pw4+fmErr(p,'pun',0.75);
       b.air=0;b.isShot=team;
       f4._lastTouch=team;f4._fmScorer=p;fmPatea(p);
+      fmRemateAlto(f4,team,fmAlturaIA(f4,p,cab,dGol,'cab'));   // Fase 131
       fmSndKick(0.7);fmStat(team,'shots');fmSay('shot',team,p.name);
       if(f4.learn)f4.learn.headers=(f4.learn.headers||0)+1;
       return true;
@@ -28557,7 +28568,7 @@ function fmBodyBall(p,b,team){
   }
   if(aereo){ if(!p.isGK)fmToqueAereo(p); b.air=Math.min(b.air,9); }   // la bajó: deja de volar (Fase 106: de cabeza o de pecho)
   if(b._beat&&FM&&FM.ticks-b._beat<80){b._beat=0;if(FM.learn)FM.learn.beatTocada=(FM.learn.beatTocada||0)+1;}
-  b.isShot=null;            // la tocó un jugador de campo: ya no es un remate
+  b.isShot=null; b._hL=null;   // la tocó un jugador de campo: ya no es un remate (ni va a esa altura)
   if(team&&FM){FM._lastTouch=team;FM._fmScorer=p;}   // quién la tocó: sirve para el festejo
   const nx=ddx/d,ny=ddy/d;
   // ═══════════════════════════════════════════════════════════════════════
@@ -28589,7 +28600,7 @@ function fmBodyBall(p,b,team){
       const _mer=0.62+Math.random()*0.26;            // pierde fuerza en el rebote
       b.vx=_nvx*_mer;b.vy=_nvy*_mer;
       b.x=p.x+nx*(R+1.5);b.y=p.y+ny*(R+1.5);         // la despega del cuerpo
-      b.isShot=null;b.air=Math.min(b.air,6);
+      b.isShot=null;b._hL=null;b.air=Math.min(b.air,6);
       p._recvTick=0;
       if(b._beat&&FM&&FM.ticks-b._beat<80){b._beat=0;if(FM.learn)FM.learn.beatTocada=(FM.learn.beatTocada||0)+1;}
       if(FM){FM._lastTouch=team;if(FM.learn)FM.learn.desvios=(FM.learn.desvios||0)+1;}
@@ -28741,7 +28752,7 @@ function startFullMatch(watch){
               <div style="font-family:'Rajdhani';font-size:15px;font-weight:800;color:#fff;margin-bottom:8px">⌨️ PC (TECLADO)</div>
               <div class="fm-hrow"><b>WASD / Flechas</b><span>Moverse</span></div>
               <div class="fm-hrow"><b>SHIFT</b><span>Sprint</span></div>
-              <div class="fm-hrow"><b>ESPACIO (A)</b><span>Tiro — <i>mantené = más potencia</i></span></div>
+              <div class="fm-hrow"><b>ESPACIO (A)</b><span>Tiro — <i>mantené = más potencia y más alto</i></span></div>
               <div class="fm-hrow"><b>X (B)</b><span>Pase <b>hacia donde apuntás</b> — <i>mantené = pase filtrado</i></span></div>
               <div class="fm-hrow"><b>V (F)</b><span>Pase filtrado al espacio, hacia donde apuntás</span></div>
               <div class="fm-hrow"><b>C</b><span>Pase elevado / centro — <i>mantené = más lejos</i></span></div>
@@ -29394,7 +29405,7 @@ function fmMandarAfuera(team,ownGX){
   // que cubrir todo el trayecto: si cae antes, alguien la engancha y no sale.
   // Medido: con 6-14 ticks salía el 35%; cubriendo el trayecto, el 100%.
   b.air=Math.min(52,10+dd/pwr*1.35);
-  b.isShot=null;
+  b.isShot=null;b._hL=null;
   f._lastTouch=team;                              // el que despejó: por eso será córner
 }
 // ═══════════════════════════════════════════════════════════════════════
@@ -29587,7 +29598,7 @@ function fmMandarALaBanda(team){
   // El vuelo tiene que cubrir el trayecto entero (misma cuenta que
   // fmMandarAfuera): si cae antes, alguien la engancha y no sale.
   b.air=Math.min(48,8+dd/pwr*1.30);
-  b.isShot=null;
+  b.isShot=null;b._hL=null;
   f._lastTouch=team;                              // el que la tiró afuera
   if(f.learn)f.learn.cSalida=(f.learn.cSalida||0)+1;
 }
@@ -29637,7 +29648,7 @@ function fmDespejeEmergencia(team,p){
   const pwr=Math.max(7.0,Math.min(11.5,4.2+dd*0.016));
   b.vx=dx/dd*pwr;b.vy=dy/dd*pwr;
   b.air=Math.min(34,8+dd/pwr*0.55);                // pelotazo: se va por arriba
-  b.isShot=null;
+  b.isShot=null;b._hL=null;
   f._lastTouch=team;
   if(f.learn)f.learn.despEmerg=(f.learn.despEmerg||0)+1;
 }
@@ -30508,7 +30519,7 @@ function fmAlturaM(air,air0){
   const H=T<=16?0.05*T+0.1:Math.min(11,2.2*T*T/(52*(T-13)));
   return 4*H*u*(1-u);
 }
-function fmPatea(p){ if(!p)return; p._kickT=9; const f=FM; if(f){ (f._kq||(f._kq=[])).push(p); if(f.ball)f.ball._spin=0; } }   // Fase 109: cada patada nueva borra la comba
+function fmPatea(p){ if(!p)return; p._kickT=9; const f=FM; if(f){ (f._kq||(f._kq=[])).push(p); if(f.ball){ f.ball._spin=0; f.ball._hL=null; } } }   // Fase 109: cada patada nueva borra la comba (Fase 131: y la altura del remate)   // Fase 109: cada patada nueva borra la comba
 function fmToqueAereo(p){ const f=FM; if(f&&p)(f._kqA||(f._kqA=[])).push(p); }
 function fmToqueArquero(p,h){ const f=FM; if(!f||!p)return; p._toqK=TOQ106.atrapa; p._toqT=f.ticks; if(!p._dvT0||f.ticks-p._dvT0>(p._dvTc||0)+6) p._dvH=h; }
 function _fm106Rel(f,txt,fuerte){
@@ -30562,6 +30573,7 @@ function fmEstiradaArmar(f,team){
   g._dvT0=f.ticks||0.001;                 // (0 quiere decir "no se está tirando")
   g._dvTc=tG; g._dvY=g.y+Math.max(-R*1.05,Math.min(R*1.05,yEn-g.y)); g._dvV=b.vx;
   g._dvH=fmAlturaM(Math.max(0,(b.air||0)-tG),b.air||0);
+  if(FM131.on&&b._hL>0&&b._hLx!=null) g._dvH=Math.max(g._dvH,fmRemateH(b,b.x+b.vx*tG));   // Fase 131: se tira a la altura del remate
 }
 // Al final de cada tick (y al principio, por los toques de la pelota parada).
 function fm106Post(f){
@@ -30584,6 +30596,23 @@ function fm106Post(f){
     else if(el<tc-Math.min(tc,24)&&((b.vx||0)*(g._dvV||0)<=0||Math.abs(b.vx||0)<Math.abs(g._dvV||0)*0.4)) g._dvT0=0;
   }
   fmBote109(f,pateo);
+  fmAltRemate131(f);
+}
+// ═══ FASE 131: LA ALTURA DEL REMATE, DIBUJADA (no toca el partido) ═══
+// El remate sube hasta la altura con la que llega a la línea (b._hL). Va en
+// b._hB, que lee fmAlturaPelota y graba la repetición. Si lo cortan en el
+// camino (lo atajan, lo desvían), la pelota cae desde donde estaba con el
+// pique de la Fase 109 en vez de aparecer pegada al pasto.
+function fmAltRemate131(f){
+  const b=f.ball; if(!FM131.on)return;
+  if(f.phase==='play'&&b._hL>0&&b._hLx!=null&&!(b.air>0)){
+    const h=fmRemateH(b); if(h>(b._hB||0)) b._hB=h; b._hV131=h; return;
+  }
+  const h0=b._hV131||0; b._hV131=0;
+  if(h0>0.25&&f.phase==='play'&&!(b.air>0)&&!b._bote&&FM109.on&&!f._gkHold){
+    const g=0.026, dur=2*Math.sqrt(2*h0/g), v=Math.hypot(b.vx||0,b.vy||0);
+    if(v>0.2){ b._bote={t:f.ticks-dur/2,g:g,h:h0,vx:b.vx,vy:b.vy}; b._hB=h0; }
+  }
 }
 // ═══ FASE 109: EL PIQUE (sólo dibujo) ═══
 // La pelota que caía de un pelotazo quedaba pegada al pasto en el tick en que
@@ -30679,7 +30708,7 @@ function fmAnim106(p,f){
 // de las manos y la que tiene el arquero agarrada.
 function fmAlturaPelota(f){
   const b=f.ball; let h=fmAlturaM(b.air||0,b._air0||0);
-  if(!(b.air>0)&&b._hB>0) h=Math.max(h,b._hB);       // Fase 109: el pique
+  if(b._hB>0) h=Math.max(h,b._hB);       // Fase 109: el pique (Fase 131: y la altura del remate)
   if(b._mano){ const a=f.ticks-b._mano; if(a>=0&&a<16) h=Math.max(h,2.2*(1-a/16)); }
   const H=f._gkHold; if(H&&H.gk&&Math.hypot(H.gk.x-b.x,H.gk.y-b.y)<34) h=Math.max(h,0.85);
   return h;
@@ -31191,7 +31220,7 @@ function fmAyudaCtrl(){
   v.style.display='none';
   const box=(t,rows)=>`<div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:12px"><div style="font-family:'Rajdhani';font-size:15px;font-weight:800;color:#fff;margin-bottom:8px">${t}</div>${rows.map(r=>`<div class="fm-hrow"><b>${r[0]}</b><span>${r[1]}</span></div>`).join('')}</div>`;
   h.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">`+
-    box('⚽ CON LA PELOTA',[['A','Remate. Mantené para cargar (hasta medio segundo): más fuerte y más alto. Arriba/abajo con el stick elige el palo'],
+    box('⚽ CON LA PELOTA',[['A','Remate. Mantené para cargar (hasta medio segundo): más fuerte y más alto. Un toque va abajo, a media carga al ángulo y <b>a fondo se va por arriba del travesaño</b>. Arriba/abajo con el stick elige el palo'],
       ['B','Pase raso al compañero que está para donde apuntás (se marca en la cancha antes de soltar)'],
       ['C','Pase filtrado al espacio. Por la banda cerca del área: <b>centro</b> al mejor ubicado'],
       ['2 toques','Doble toque en la zona del stick (o E): te la tirás adelante y la corrés']])+
@@ -31266,7 +31295,7 @@ function fmCentro130(fromIdx,carga){
   const pwr=Math.max(5.4,Math.min(9.4,4.6+d*0.0055))*(0.92+0.16*(carga||0));
   const n=_vuelo130(d,pwr);
   b.vx=dx/d*pwr; b.vy=dy/d*pwr; b.air=Math.min(110,Math.round(n)+8);   // llega a la altura de la cabeza (air ≈ 8)
-  b.isShot=null; f._lastTouch='my';
+  b.isShot=null;b._hL=null; f._lastTouch='my';
   fmPatea(p); p._solto=f.ticks; fmSndKick(0.6);
   f.learn.lofted++; f.learn.passes++; fmStat('my','pass');
   if(C.recv>=0){ f.ctrl=C.recv; f._pase109={i:C.recv,hasta:f.ticks+Math.min(150,n+14)}; }
@@ -31292,7 +31321,7 @@ function fmFiltrado130(fromIdx,carga,dir){
   const pwr=(4.4+d*0.011)*(air?0.95:1);
   const ang=(Math.random()*2-1)*Math.max(0.02,0.11-pas/99*0.08), c=Math.cos(ang), s=Math.sin(ang);
   const ux=dx/d, uy=dy/d;
-  b.vx=(ux*c-uy*s)*pwr; b.vy=(ux*s+uy*c)*pwr; b.air=air; b.isShot=null;
+  b.vx=(ux*c-uy*s)*pwr; b.vy=(ux*s+uy*c)*pwr; b.air=air; b.isShot=null;b._hL=null;
   f._lastTouch='my'; fmStat('my','pass'); f.learn.passes++;
   fmPatea(p); p._solto=f.ticks; fmSndKick(0.35);
   f.ctrl=best; f._pase109={i:best,hasta:f.ticks+Math.min(110,d/pwr+12)};
@@ -31309,7 +31338,7 @@ function fmAutopase(p,ix,iy){
   const G=FM130.apasMin+vel*FM130.apasVel, v=Math.hypot(p.vx||0,p.vy||0);
   const dec=(1-wFric(.9908))*(v+0.85)+0.004*wxNow().ballFric;
   const vb=v+Math.sqrt(2*dec*G);
-  b.vx=ux*vb; b.vy=uy*vb; b.air=0; b.isShot=null;
+  b.vx=ux*vb; b.vy=uy*vb; b.air=0; b.isShot=null;b._hL=null;
   p._toq109=f.ticks; p._solto=f.ticks; f._lastTouch='my';
   fmSndKick(0.25);
 }
@@ -31343,7 +31372,7 @@ function fmQuite130(f,p,car){
   const win=Math.max(0.25,Math.min(0.9,0.55+(defA-carA)/90));
   fmPatea(p);
   if(Math.random()<win){
-    b.vx=(p.x-b.x)*0.18+(p.vx||0)*0.6; b.vy=(p.y-b.y)*0.18+(p.vy||0)*0.6; b.air=0; b.isShot=null;
+    b.vx=(p.x-b.x)*0.18+(p.vx||0)*0.6; b.vy=(p.y-b.y)*0.18+(p.vy||0)*0.6; b.air=0; b.isShot=null;b._hL=null;
     f._lastTouch='my'; b._quiteT=f.ticks; b._quiteDe=car;
     if(f.learn)f.learn.tackles=(f.learn.tackles||0)+1;
     fmSndKick(0.4);
@@ -31678,7 +31707,9 @@ function fmCtrl(dt){
       b.vy=dyk*spd+fmErr(p,'pun',0.42);
       // Fase 130: la altura crece con la carga (antes 16 fijo pasando el toque):
       // un toque sale rasante y cargado a fondo, 18. A media carga, ~16 como antes.
-      if(dls) b.air=f.chargeA<0.17?0:Math.round(10+8*f.chargeA);
+      // Fase 131: con el travesaño de verdad la altura la da b._hL (abajo), así
+      // que el remate DLS va sin el saltito del vuelo.
+      if(dls) b.air=0;
       else if(pow>0.85)b.air=16; // tiro potente: la pelota se eleva
       f._lastTouch='my';
       // ⚠️ Fase 104: el remate tuyo NO se marcaba como remate (b.isShot), así
@@ -31686,6 +31717,9 @@ function fmCtrl(dt){
       // siempre. Medido con un bot: 31 remates en 6 partidos, 0 al arco, 0 goles.
       b.isShot='my'; p._solto=f.ticks;
       fmPatea(p);
+      // Fase 131: la carga decide a qué altura llega a la línea (a fondo, por arriba)
+      { const _sa=(p.attrs&&(p.attrs.TIR||p.attrs.sho))||p.rat||70, _tg=f.myAttRight?f.rightGL:f.leftGL;
+        fmRemateAlto(f,'my',fmAlturaCarga(f.chargeA,_sa,Math.abs(_tg-b.x),f,dls?undefined:FM131.hMaxClasico)); }
       f._comba109=FM109.on?{t:f.ticks,dx:dxk,dy:dyk}:null;   // Fase 109: la comba se da después
       fmSndKick(pow);
       fmStat('my','shots');   // Fase 98: lo que hace el humano también cuenta
@@ -31974,7 +32008,7 @@ function fmPass(fromIdx,through,dir){
   const dx=leadX-b.x+(Math.random()*16-8)*_e,dy=leadY-b.y+(Math.random()*14-7)*_e;
   const d=Math.hypot(dx,dy)||1;
   const _v=(3.2+d*.0115)*(_dls?(0.94+_q*0.1):1);
-  b.vx=(dx/d)*_v;b.vy=(dy/d)*_v; if(_dls){ b.air=0; b.isShot=null; }
+  b.vx=(dx/d)*_v;b.vy=(dy/d)*_v; if(_dls){ b.air=0; b.isShot=null;b._hL=null; }
   f._lastTouch='my';fmStat('my','pass');
   fmPatea(p); p._solto=f.ticks;
   fmSndKick(0.3);
@@ -32367,7 +32401,7 @@ function fmArqueroSaca(p,team,idx){
     b.air=Math.min(200,dd/v+4);                     // cae donde está él, no a mitad de camino
     t._recvTick=f.ticks+~~(dd/v);
   }
-  b.isShot=null;
+  b.isShot=null;b._hL=null;
   // la suelta de verdad y no vuelve a agarrar su propio saque
   if(f._gkHold&&f._gkHold.gk===p) f._gkHold=null;
   f._gkPass={gk:p,until:f.ticks+30};
@@ -32951,7 +32985,7 @@ function fmAI(p,team,idx,dt){
         b.vx=(ddx/dd)*pwr+fmErr(p,'pun',0.34);b.vy=(ddy/dd)*pwr+fmErr(p,'pun',0.46);
         if(pica){ b.air=9+Math.random()*5; if(f.learn)f.learn.chips=(f.learn.chips||0)+1; }
         b.isShot=team;p._solto=f.ticks;                  // es un remate, no un pase
-        f._lastTouch=team;fmPatea(p);fmSndKick(pica?0.5:0.8);fmStat(team,'shots');fmSay(pica?'chip':'shot',team,p.name);
+        f._lastTouch=team;fmPatea(p);fmRemateAlto(f,team,fmAlturaIA(f,p,shotAttr,Math.abs(tgx-b.x),pica?'pica':'area'));fmSndKick(pica?0.5:0.8);fmStat(team,'shots');fmSay(pica?'chip':'shot',team,p.name);
       } else if(canShoot&&!inBox&&Math.random()<(0.0072+prof.direct*0.0075+_pegada*0.0180)*FM100.media*dt){
         const _gk2=rivals.find(q=>q.isGK);
         const aimY=fmAim(f,p,shotAttr,_gk2,FM104.aimMid?mid:0,0.72,Math.abs(tgx-b.x));
@@ -32959,7 +32993,7 @@ function fmAI(p,team,idx,dt){
         const pwr=9.2+Math.random()*2.4+Math.max(0,shotAttr-75)/13;
         b.vx=(ddx/dd)*pwr+fmErr(p,'pun',0.52);b.vy=(ddy/dd)*pwr+fmErr(p,'pun',0.70);
         b.isShot=team;p._solto=f.ticks;
-        f._lastTouch=team;fmPatea(p);fmSndKick(0.85);fmStat(team,'shots');fmSay('longshot',team,p.name);
+        f._lastTouch=team;fmPatea(p);fmRemateAlto(f,team,fmAlturaIA(f,p,shotAttr,Math.abs(tgx-b.x),'media'));fmSndKick(0.85);fmStat(team,'shots');fmSay('longshot',team,p.name);
       } else if(longShot&&Math.random()<(0.0027+Math.max(0,shotAttr-74)/100*0.0140)*FM100.lejos*dt){
         // Cañonazo: más fuerte y con algo de dispersión (por eso a veces son rebotes/afuera)
         const _gk3=rivals.find(q=>q.isGK);
@@ -32968,7 +33002,7 @@ function fmAI(p,team,idx,dt){
         const pwr=10.8+Math.random()*1.8+Math.max(0,shotAttr-75)/11;
         b.vx=(ddx/dd)*pwr+fmErr(p,'vis',0.42);b.vy=(ddy/dd)*pwr+fmErr(p,'vis',0.42);b.air=Math.random()<0.3?4:0;
         b.isShot=team;p._solto=f.ticks;
-        f._lastTouch=team;fmPatea(p);fmSndKick(0.95);fmStat(team,'shots');fmSay('longshot',team,p.name);
+        f._lastTouch=team;fmPatea(p);fmRemateAlto(f,team,fmAlturaIA(f,p,shotAttr,Math.abs(tgx-b.x),'lejos'));fmSndKick(0.95);fmStat(team,'shots');fmSay('longshot',team,p.name);
         if(f.learn)f.learn.longShots=(f.learn.longShots||0)+1;
       } else if(!clearOnGoal&&!_mirando&&Math.random()<passBase*dt){
         // sólo pasa si NO está de cara al gol (si está solo, encara/define)
@@ -33521,7 +33555,7 @@ function fmTeamPass(team,fromIdx){
       // El pasado va con MENOS aire que el buscado: tiene que cruzar la línea
       // por arriba pero sin quedarse flotando media cancha.
       b.air=Math.min(46,dd/pwr*(_pas?0.55:0.80));
-      b.isShot=null;
+      b.isShot=null;b._hL=null;
       f._lastTouch=team; f._lastPasser={team,i:fromIdx};
       fmPatea(fromP); if(_tg)_tg._recvTick=f.ticks+~~(dd/pwr);
       fmSndKick(0.6);
@@ -33725,6 +33759,130 @@ function fmTeamPass(team,fromIdx){
 // compat
 function fmOppPass(fromIdx){fmTeamPass('opp',fromIdx);}
 
+// ═══════════════════════════════════════════════════════════════════════
+// FASE 131: EL TRAVESAÑO Y LOS PALOS, DE VERDAD
+// ═══════════════════════════════════════════════════════════════════════
+// Hasta acá fmBall cobraba el gol sólo por la y: la altura no existía para el
+// motor, así que no había travesaño (una pelota a 9 m que cruzaba la línea
+// entre los palos era gol) y el palo era un dibujo (Fase 130).
+// Ahora cada remate sale con la ALTURA a la que llega a la línea (b._hL, en
+// metros): la IA la elige (abajo, a media altura o arriba) con un error que
+// depende de su pegada y de la distancia; el tuyo, de cuánto cargaste. Al
+// cruzar la línea, fmLinea131 mira dónde y a qué altura cruzó:
+//  · contra un palo o el travesaño (cilindros de 12 cm, pelota de 22 cm):
+//    rebota con la geometría del choque. Si le pega de lleno vuelve a la
+//    cancha; si la roza, sigue: adentro ("palo y adentro", "pegó abajo del
+//    travesaño y entró") o afuera.
+//  · por arriba del travesaño: afuera (saque de arco, o córner si la tocó el
+//    que defiende).
+// La pelota que no es un remate usa la altura de su vuelo (fmAlturaM), así que
+// un pelotazo que cruzaba la línea a 6 m tampoco es gol.
+// ⚠️ Cambia el partido (lo que antes era gol por arriba ya no lo es): está
+// medido con el arnés y recalibrado. FM131.on=false devuelve el motor de antes.
+const FM131={on:true, trav:2.44, bolaR:0.11, paloR:0.06, e:0.55,
+  // el arquero: no toca lo que le pasa a más de alcGK m; ataja peor lo alto
+  alcGK:2.75, altoAtaja:0.10, altoDesde:1.2, cabeza:2.25,
+  // la altura que busca la IA: abajo / media altura / arriba (lo que sobra)
+  bajo:0.45, medio:0.25, bajoLejos:0.30, altoMin:1.7, altoMax:2.45,
+  // el error de altura (m): crack de cerca ~0,06 · torpe de lejos ~0,5
+  err:0.10, errMalo:0.40, errArriba:2.3,
+  // tu remate (DLS): la altura en la línea según la carga
+  hMin:0.15, hMax:2.62, hExp:1.6, hMaxClasico:2.3};
+function fm131PxM(f){ return (f.GM||FM76.GM)/3.66; }
+// La altura (m) de un remate en la x de la pelota: sube y llega a b._hL en la línea.
+function fmRemateH(b,x){
+  if(!(b._hL>0)||b._hLx==null)return 0;
+  const L=b._hLg-b._hLx; if(Math.abs(L)<1)return b._hL;
+  const p=Math.max(0,Math.min(1.3,((x===undefined?b.x:x)-b._hLx)/L));
+  return b._hL*(1.6*p-0.6*p*p);
+}
+// Anota el remate: de dónde sale, a qué línea va y a qué altura llega.
+// (Va DESPUÉS de fmPatea, que borra el remate anterior.)
+function fmRemateAlto(f,team,h){
+  if(!FM131.on)return;
+  const b=f.ball, atR=(team==='my')===f.myAttRight;
+  b._hLx=b.x; b._hLg=atR?f.rightGL:f.leftGL; b._hL=Math.max(0.05,h);
+}
+// La altura que elige la IA (m). tipo: 'area', 'media', 'lejos', 'cab', 'pica'.
+function fmAlturaIA(f,p,shotAttr,dist,tipo){
+  const r=Math.random(), bajo=tipo==='lejos'?FM131.bajoLejos:FM131.bajo;
+  let h;
+  if(tipo==='pica') h=1.1+Math.random()*1.0;          // la vaselina baja sobre el arco
+  else if(tipo==='cab') h=0.3+Math.random()*1.8;
+  else h=r<bajo?0.15+Math.random()*0.55:r<bajo+FM131.medio?0.7+Math.random()*0.8:FM131.altoMin+Math.random()*(FM131.altoMax-FM131.altoMin);
+  const cal=Math.max(0,Math.min(1,(shotAttr-55)/40));
+  const cerca=Math.max(0.42,Math.min(1.25,(dist||0)/(f.VW*0.20)));
+  let n=(Math.random()+Math.random()+Math.random()-1.5)*2;     // ~normal, desvío 1
+  if(n>0) n*=FM131.errArriba;     // el remate mal pegado se levanta más de lo que se clava
+  return Math.max(0.05,h+n*(FM131.err+FM131.errMalo*(1-cal))*cerca);
+}
+// Tu remate en el esquema DLS: la carga decide la altura en la línea.
+function fmAlturaCarga(c,shotAttr,dist,f,hMax){
+  const k=Math.max(0,(c-0.17)/0.83);
+  const cal=Math.max(0,Math.min(1,(shotAttr-55)/40));
+  const cerca=Math.max(0.42,Math.min(1.25,(dist||0)/(f.VW*0.20)));
+  const n=(Math.random()+Math.random()+Math.random()-1.5)*2;
+  const top=hMax===undefined?FM131.hMax:hMax;
+  return Math.max(0.05,FM131.hMin+(top-FM131.hMin)*Math.pow(k,FM131.hExp)+n*(0.05+0.16*(1-cal))*cerca);
+}
+// La pelota sale de un rebote a h metros, cayendo: el vuelo (fmAlturaM) que
+// pasa por esa altura bajando.
+function fmCaer131(b,h){
+  if(!(h>0.12)){ b.air=0; return; }
+  const T=h>2.42?18:h>2.2?20:26, H=T<=16?0.05*T+0.1:Math.min(11,2.2*T*T/(52*(T-13)));
+  const u=0.5+0.5*Math.sqrt(Math.max(0,1-Math.min(h,H)/H));
+  b._air0=T; b.air=Math.max(0.5,T*(1-u));
+}
+// ¿Qué pasó en la línea? 'gol' · 'fuera' · 'rebote' (sigue en juego) · null (apagado)
+function fmLinea131(f,izq){
+  if(!FM131.on)return null;
+  const b=f.ball, gl=izq?f.leftGL:f.rightGL, mid=f.VH/2, GM=f.GM||FM76.GM, K=fm131PxM(f), dir=izq?-1:1;
+  const vx=b.vx||0, vy=b.vy||0;
+  let back=Math.abs(vx)>0.01?(b.x-gl)/vx:0; if(!(back>=0)||back>3)back=0;
+  const yc=b.y-vy*back;
+  const remate=!!(b._hL>0&&b._hLx!=null);
+  let h,vz;
+  if(remate){ h=fmRemateH(b,gl); const L=Math.abs(b._hLg-b._hLx)||1; vz=b._hL*0.4*Math.abs(vx)/L; }
+  else { const a=(b.air||0)+back, a0=b._air0||0; h=fmAlturaM(a,a0); vz=fmAlturaM(Math.max(0,a-1),a0)-h; }
+  const off=Math.abs(yc-mid)-GM, rP=(FM131.paloR+FM131.bolaR)*K, rT=FM131.paloR+FM131.bolaR, T=FM131.trav;
+  const lado=yc>mid?1:-1;
+  const ev=(tipo,gol)=>{
+    f._golpe131={t:f.ticks,i:izq?0:1,tipo:tipo,gol:!!gol,team:f._lastTouch||null};
+    fmX(tipo+(gol?'Gol':''));
+    try{ fmSndPalo(); }catch(e){}
+    const nm=tipo==='trav'?'TRAVESAÑO':'PALO';
+    try{ fmRelato(gol?(tipo==='trav'?'¡Pegó abajo del travesaño y entró!':'¡Palo y adentro!'):'¡Dio en el '+(tipo==='trav'?'travesaño':'palo')+'!'); }catch(e){}
+    if(!gol) try{ fmMsg('¡'+nm+'!'); }catch(e){}
+  };
+  // ── el palo ──
+  if(Math.abs(off)<=rP&&h<=T){
+    const s=off/rP, nx=-dir*Math.sqrt(Math.max(0,1-s*s)), ny=lado*s;
+    const dot=vx*nx+vy*ny;
+    let vx2=vx, vy2=vy;
+    if(dot<0){ vx2=vx-(1+FM131.e)*dot*nx; vy2=vy-(1+FM131.e)*dot*ny; }
+    if(vx2*dir>0.05){                                   // la rozó y siguió
+      const adentro=off<0; ev('palo',adentro); return adentro?'gol':'fuera';
+    }
+    b.x=gl-dir*(FM131.bolaR*K+3); b.y=yc+vy2; b.vx=vx2*0.92; b.vy=vy2*0.92;
+    b.isShot=null; b._hL=null; b._spin=0; fmCaer131(b,h);
+    ev('palo',false); return 'rebote';
+  }
+  if(off<0&&Math.abs(h-T)<=rT){
+    // ── el travesaño (en el plano del largo y la altura: m por tick) ──
+    const s=(h-T)/rT, ux=vx/K, nx=-dir*Math.sqrt(Math.max(0,1-s*s)), nz=s;
+    const dot=ux*nx+vz*nz;
+    let ux2=ux, vz2=vz;
+    if(dot<0){ ux2=ux-(1+FM131.e)*dot*nx; vz2=vz-(1+FM131.e)*dot*nz; }
+    if(ux2*dir>0.002){                                  // la rozó y siguió
+      const adentro=s<0; ev('trav',adentro); return adentro?'gol':'fuera';
+    }
+    b.x=gl-dir*(FM131.bolaR*K+3); b.y=yc; b.vx=ux2*K; b.vy=vy*0.8;
+    b.isShot=null; b._hL=null; b._spin=0; fmCaer131(b,Math.min(2.9,T+Math.max(0,vz2)*8));
+    ev('trav',false); return 'rebote';
+  }
+  if(off<0&&h>T+rT){ fmX(remate?'arriba':'arribaNoRem'); if(remate) try{ fmRelato('¡Se fue por arriba del travesaño!'); }catch(e){} return 'fuera'; }
+  return off<0?'gol':'fuera';
+}
 function fmBall(dt){
   const f=FM,b=f.ball;
   if(f.phase!=='play')return;
@@ -33824,7 +33982,7 @@ function fmBall(dt){
             // la peina lejos del área
             const fuera=(ownGX<f.VW/2)?1:-1, sy=(b.y<mid2?-1:1);
             b.vx=fuera*(4.2+Math.random()*2.6);b.vy=sy*(2.4+Math.random()*2.6);
-            b.air=6+Math.random()*8;b.isShot=null;f._lastTouch=defTeam;
+            b.air=6+Math.random()*8;b.isShot=null;b._hL=null;f._lastTouch=defTeam;
           }
           return;
         }
@@ -33835,6 +33993,7 @@ function fmBall(dt){
           const pwr=5.6+Math.random()*2;
           b.vx=dx/dd*pwr;b.vy=dy/dd*pwr;b.air=0;
           b.isShot=team;
+          fmRemateAlto(f,team,fmAlturaIA(f,hd,head,Math.abs(goalX-b.x),'cab'));   // Fase 131
           f._lastTouch=team;fmStat(team,'shots');fmSay('header',team,hd.name);fmSndKick(0.7);
         }
       }
@@ -33858,7 +34017,8 @@ function fmBall(dt){
   }
   // LÍNEA DE FONDO IZQUIERDA
   if(b.x<f.leftGL){
-    if(b.y>gy1&&b.y<gy2){
+    const _r131=fmLinea131(f,true); if(_r131==='rebote')return;   // Fase 131: palo / travesaño
+    if(_r131?_r131==='gol':(b.y>gy1&&b.y<gy2)){
       _beatFin('beatGol');
       if(!f.myAttRight){f.myG++;f.phase='goal_my';fmMsg('⚽ ¡¡GOL!!\n'+G.teamName);fmStat('my','sot');}
       else{f.oppG++;f.phase='goal_opp';fmMsg('GOL DE\n'+f.oppName);fmStat('opp','sot');}
@@ -33878,7 +34038,8 @@ function fmBall(dt){
   }
   // LÍNEA DE FONDO DERECHA
   if(b.x>f.rightGL){
-    if(b.y>gy1&&b.y<gy2){
+    const _r131=fmLinea131(f,false); if(_r131==='rebote')return;   // Fase 131
+    if(_r131?_r131==='gol':(b.y>gy1&&b.y<gy2)){
       _beatFin('beatGol');
       if(f.myAttRight){f.myG++;f.phase='goal_my';fmMsg('⚽ ¡¡GOL!!\n'+G.teamName);fmStat('my','sot');}
       else{f.oppG++;f.phase='goal_opp';fmMsg('GOL DE\n'+f.oppName);fmStat('opp','sot');}
@@ -40727,32 +40888,25 @@ function fm3DFrame(){
   if(!_FM3.avisoLento&&_FM3.gaps.length>=90&&_FM3.R.getPixelRatio()<=0.5){ const g=_FM3.gaps.slice().sort((a,b)=>a-b)[45];
     if(g>60){ _FM3.avisoLento=true; try{ fmMsg('El 3D va lento en este equipo\n<span style="font-size:16px">tocá 2D arriba</span>'); }catch(e){} } }
 }
-// ═══ Fase 130: LA QUE PASÓ RASPANDO EL PALO ═══
-// Cosmético, sin tocar fmBall (que cobra el gol sólo por la y: la altura no
-// existe para el motor, así que "por arriba del travesaño" no puede pasar).
-// Si la pelota salió por el fondo a menos de 29 px de un palo (y entre
-// 685..915) y a 2,75 m o menos, el arco vibra y suena a metal. Se mira el
-// último cuadro en juego y se proyecta hasta la línea.
+// ═══ Fase 130 → 131: EL ARCO VIBRA CUANDO LA PELOTA PEGA ═══
+// En la Fase 130 era cosmético (el motor no tenía palos): vibraba si la pelota
+// salía raspando. Desde la Fase 131 el choque es del motor (fmLinea131, que
+// deja f._golpe131 y suena) y acá sólo se lo dibuja.
 function fm3DPalo(){
   const f=FM, E=_FM3.E; if(!f||!E)return;
-  const ph=f.phase, P=_FM3.pb;
-  if(ph==='play'&&!f._rpOn){ const B=f.ball; _FM3.pb={x:B.x,y:B.y,vx:B.vx||0,vy:B.vy||0,h:fmAlturaPelota(f)}; }
-  else if(ph==='restart'&&_FM3.phPrev==='play'&&P&&f.restart&&(f.restart.type==='goalkick'||f.restart.type==='corner')){
-    const izq=Math.abs(P.x-f.leftGL)<Math.abs(P.x-f.rightGL), gx=izq?f.leftGL:f.rightGL;
-    const yc=Math.abs(P.vx)>0.3?P.y+P.vy*(gx-P.x)/P.vx:P.y;
-    if(fmPaloRozado(f,yc,P.h)){ _FM3.shake={t:performance.now(),i:izq?0:1}; _FM3.palos=(_FM3.palos||0)+1; fmSndPalo(); }
-  }
-  _FM3.phPrev=ph;
+  const ev=f._golpe131;
+  if(ev&&ev.t!==_FM3.golpeT){ _FM3.golpeT=ev.t; _FM3.shake={t:performance.now(),i:ev.i,trav:ev.tipo==='trav'}; _FM3.palos=(_FM3.palos||0)+1; }
   const S=_FM3.shake, A=E.arcos; if(!A)return;
   A.forEach((g,i)=>{ let dz=0,dy=0;
     if(S&&S.i===i){ const t=(performance.now()-S.t)/1000;
-      if(t<0.6){ const a=Math.exp(-t*7)*0.07; dz=Math.sin(t*95)*a; dy=Math.abs(Math.sin(t*120))*a*0.4; } else _FM3.shake=null; }
+      if(t<0.6){ const a=Math.exp(-t*7)*0.07; dz=Math.sin(t*95)*a; dy=Math.abs(Math.sin(t*120))*a*(S.trav?1.2:0.4); } else _FM3.shake=null; }
     g.position.y=dy; g.position.z=dz; });
 }
-// ¿La pelota que cruzó la línea en `yc` y a `h` m pasó raspando el arco?
+// ¿Pega en el palo una pelota que cruza la línea en `yc` a `h` m? (la misma
+// cuenta que fmLinea131: cilindro de 6 cm + pelota de 11 cm, hasta el travesaño)
 function fmPaloRozado(f,yc,h){
-  const mid=f.VH/2, GM=f.GM||FM76.GM, off=Math.abs(yc-mid);
-  return off<=GM+29&&h<=2.75;
+  const mid=f.VH/2, GM=f.GM||FM76.GM, off=Math.abs(yc-mid), r=(FM131.paloR+FM131.bolaR)*fm131PxM(f);
+  return Math.abs(off-GM)<=r&&h<=FM131.trav;
 }
 function fmSndPalo(){
   if(!FMS.ac||FMS.muted)return;
