@@ -230,6 +230,8 @@ const ARRANCAR = (watch) => {
     // mientras cargás B se marca, y si soltás deja de marcarse
     const c = 6, p = f.my[c]; f.ctrl = c; Object.assign(b, { x: p.x + 3, y: p.y, vx: 0, vy: 0, air: 0 }); p.vx = p.vy = 0;
     f.keys = { up: 0, dn: 0, lf: 0, rt: 0, z: 0, x: 1, c: 0, f: 0, tab: 0, sprint: 0 }; f.joyVec = null; const w0 = f.watch; f.watch = false;
+    // (Fase 130: con el rival más cerca de la pelota B no es pase; la posesión se fija)
+    f.possSide = 'my'; f.poss = p; f._bloqB = 0; f.opp.forEach(q => { if (Math.hypot(q.x - p.x, q.y - p.y) < 120) { q.x = 60; q.y = 60; } });
     fmCtrl(1); o.marca = !!fmPaseVista(f);
     f.ticks += 10; o.vence = !fmPaseVista(f); f.watch = w0; f.keys.x = 0; f.xHold = 0;
     return o;

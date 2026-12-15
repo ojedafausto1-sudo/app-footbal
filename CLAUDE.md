@@ -11536,9 +11536,14 @@ Proyecta hacia atrás dónde cruzó (`yc`) y a qué altura (`_hL`, o la parábol
 
 | dónde | qué pasa |
 |---|---|
-| palo: a ≤ 0,17 m del palo (cilindro 6 cm + pelota 11 cm, **4 px**) y por debajo del travesaño | rebota en el plano del suelo; si le pegó de lleno vuelve a la cancha, si lo rozó sigue: por adentro **gol** ("palo y adentro"), por afuera saque de arco |
+| palo: a ≤ 0,17 m del centro del palo (cilindro 6 cm + pelota 11 cm, **4 px**) y por debajo del travesaño | rebota en el plano del suelo; si le pegó de lleno vuelve a la cancha, si lo rozó sigue: por adentro **gol** ("palo y adentro"), por afuera saque de arco |
 | travesaño: entre los palos y a ±0,17 m de 2,44 | rebota en el plano largo-alto; de lleno vuelve y cae (`fmCaer131`, puede haber un cabezazo de rebote), rozando por abajo **entra**, por arriba se va |
 | por arriba del travesaño | saque de arco (o córner si la tocó el que defiende) |
+
+⚠️ **`GM` (86 px = 3,66 m) es el borde de ADENTRO del palo**: el centro del palo
+está 1,4 px más afuera. Una pelota a 82 px entra limpia; a 85 px roza el palo
+(y por adentro, entra). `fase76` decía "a 85 px, contra el palo, entra" sin
+que hubiera palo; ahora pide el choque.
 
 Coeficiente de rebote `e`=0,55; con `|s|>0,6` (roce) la pelota sigue. Deja
 `f._golpe131` (para el 3D), suena (`fmSndPalo`), relata y anota en `fmX`
@@ -11587,6 +11592,11 @@ tercio por arriba y 4 travesaños.
   `fmPaloRozado` dice si pega (≤4 px, por debajo del travesaño).
 
 `tests/fase131.js`, **26 checks**. `tests/fase130.js` se actualizó al palo nuevo.
+
+⚠️ **`fase106` "mientras cargás se marca" era flaky desde la Fase 130** (falló
+2 de 3): desde ahí B no es pase si el rival está más cerca de la pelota, y el
+test no fijaba la posesión. Ahora la fija. En la regresión de esta fase cayeron
+con la máquina cargada `fase120` (timeout) y `fase121`; los dos pasan solos.
 
 ## Deploy
 

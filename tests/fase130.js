@@ -353,7 +353,7 @@ function cuerpo(src, nombre) {
       // el palo (Fase 131: el choque es del motor): pega si cruza a ≤4 px del palo
       // y por debajo del travesaño; el 3D vibra con el evento que deja fmLinea131
       const mid = f.VH / 2, GM = f.GM || FM76.GM;
-      o.roza = fmPaloRozado(f, mid + GM + 2, 1.0) && fmPaloRozado(f, mid - GM - 3, 2.4) && !fmPaloRozado(f, mid + GM + 10, 1.0) && !fmPaloRozado(f, mid + GM, 2.6);
+      o.roza = fmPaloRozado(f, mid + GM + 3, 1.0) && fmPaloRozado(f, mid - GM - 4, 2.4) && !fmPaloRozado(f, mid + GM + 12, 1.0) && !fmPaloRozado(f, mid + GM + 1, 2.6);
       const pal0 = _FM3.palos || 0;
       f._golpe131 = { t: f.ticks + 0.5, i: f.myAttRight ? 1 : 0, tipo: 'palo', gol: false }; fm3DFrame(); fm3DFrame();
       o.palo = (_FM3.palos || 0) === pal0 + 1;

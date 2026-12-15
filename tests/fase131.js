@@ -44,7 +44,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const f = FM; cancelAnimationFrame(f.raf); f.raf = 0; window.matchWeather = 'soleado';
     const o = {};
     const dir = f.myAttRight ? 1 : -1, gl = f.myAttRight ? f.rightGL : f.leftGL, mid = f.VH / 2, GM = f.GM || FM76.GM;
-    const K = fm131PxM(f), rP = (FM131.paloR + FM131.bolaR) * K, T = FM131.trav, rT = FM131.paloR + FM131.bolaR;
+    const K = fm131PxM(f), PC = GM + FM131.paloR * K, rP = (FM131.paloR + FM131.bolaR) * K, T = FM131.trav, rT = FM131.paloR + FM131.bolaR;
     // la pelota a 5 px de la línea, yendo derecho al arco, cruza en `y` a `h` m
     const tiro = (y, h, remate = true) => {
       f.phase = 'play'; f.restart = null; f._gkHold = null; f._golpe131 = null; f._lastTouch = 'my';
@@ -60,9 +60,9 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     o.travArriba = tiro(mid - 20, T + 0.8 * rT);
     o.arriba = tiro(mid, 2.9);
     o.abajo = tiro(mid + 30, 1.0);
-    o.paloLleno = tiro(mid + GM, 1.0);
-    o.paloAdentro = tiro(mid + GM - 0.8 * rP, 1.0);
-    o.paloAfuera = tiro(mid - GM - 0.8 * rP, 1.0);
+    o.paloLleno = tiro(mid + PC, 1.0);
+    o.paloAdentro = tiro(mid + PC - 0.8 * rP, 1.0);
+    o.paloAfuera = tiro(mid - PC - 0.8 * rP, 1.0);
     o.afuera = tiro(mid + GM + 30, 1.0);
     // un pelotazo (no es remate) que cruza entre los palos en lo alto del vuelo
     f.phase = 'play'; f.restart = null; f._lastTouch = 'my';
@@ -71,7 +71,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     // apagado: el motor de antes
     (0, eval)('FM131.on=false');
     o.apagado = tiro(mid, 2.9);
-    o.apagadoPalo = tiro(mid + GM - 0.8 * rP, 1.0);
+    o.apagadoPalo = tiro(mid + PC - 0.8 * rP, 1.0);
     (0, eval)('FM131.on=true');
     // las alturas
     const p = f.my.find(q => !q.isGK);

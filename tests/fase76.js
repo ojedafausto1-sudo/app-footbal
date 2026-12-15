@@ -78,14 +78,15 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
       Object.assign(f.ball, { x: f.rightGL + 4, y: mid + dy, vx: 4, vy: 0, air: 0 }); f._lastTouch = f.myAttRight ? 'my' : 'opp';
       fmBall(1); const gol = f.myG + f.oppG > g0; f.myG = 0; f.oppG = 0; return { gol, fase: f.phase };
     };
-    res.adentro = prueba(40); res.afuera = prueba(120); res.palo = prueba(85);
+    res.adentro = prueba(40); res.afuera = prueba(120); res.justo = prueba(82); res.palo = prueba(85); res.golpe = f._golpe131 && f._golpe131.tipo;
     try { fmClean(); } catch (e) {}
     return res;
   });
   chk('el motor usa el arco real (GM 86)', arco.GM === 86, arco.GM);
   chk('a 40 px del centro es gol', arco.adentro.gol);
   chk('a 120 px (adentro del arco viejo de ±180) NO es gol', !arco.afuera.gol, arco.afuera.fase);
-  chk('a 85 px, contra el palo, entra', arco.palo.gol);
+  chk('a 82 px, pegada al palo por adentro, entra', arco.justo.gol);
+  chk('a 85 px toca el palo (Fase 131: el palo existe; rozando por adentro entra)', arco.golpe === 'palo', arco.palo.fase);
 
   console.log('\n═══ DOS PARTIDOS TICK A TICK ═══');
   const m11 = await pg.evaluate(() => {
