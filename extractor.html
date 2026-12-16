@@ -27,6 +27,9 @@ button.secondary{background:#1a3a6a;color:#e8edf5}
 .api-select{display:flex;gap:12px;margin-bottom:12px}
 .api-select label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:14px;color:#e8edf5}
 .api-select input[type=radio]{accent-color:#F6D318}
+.xr-f{font-size:12px;color:#d8e4f5;line-height:1.5}
+.xr-f + .xr-f{margin-top:10px;padding-top:10px;border-top:1px solid #1d3356}
+.xr-f button{margin-top:6px}
 </style>
 <!-- La base actual, SÓLO para sugerir nombres de club (histSugerencia).
      Es opcional a propósito: el extractor se abre desde Netlify y ahí no
@@ -36,6 +39,9 @@ button.secondary{background:#1a3a6a;color:#e8edf5}
 </head>
 <body>
 <h1>&#9917; SportDB Player Extractor v3</h1>
+
+<!-- Fase 132: lo que quedó a medias (se guarda en el navegador mientras baja) -->
+<div class="panel" id="retomarBox" style="display:none;border-color:#f6d318"></div>
 
 <div class="panel">
   <label>API Key (SportDB)</label>
@@ -62,6 +68,9 @@ button.secondary{background:#1a3a6a;color:#e8edf5}
   <br>
   <button onclick="extractAll()">3. Extraer jugadores de ligas seleccionadas</button>
   <button class="secondary" onclick="extractAll(true)">3b. Extraer SÓLO los DTs (rápido, sin planteles)</button>
+  <button class="secondary btnPausa" style="display:none" onclick="xPausar()">⏸ Pausar</button>
+  <div style="font-size:10px;color:#5a7aaa;margin-top:6px">💾 Lo que se baja queda guardado en este navegador club por club:
+    si se cierra la pestaña, al volver a abrir aparece <b>▶ Retomar</b> arriba de todo.</div>
 </div>
 
 <div class="panel">
@@ -99,6 +108,7 @@ button.secondary{background:#1a3a6a;color:#e8edf5}
        max-height:260px;overflow:auto;padding:8px;background:#0b1626;border:1px solid #1d3356;border-radius:8px"></div>
   <div style="margin-top:10px">
   <button onclick="extraerHistorico()">🕰️ Extraer temporadas</button>
+  <button class="secondary btnPausa" style="display:none" onclick="xPausar()">⏸ Pausar</button>
   <button class="secondary" onclick="histProbarIDs()">🔎 Probar los IDs</button>
   <button class="secondary" onclick="diagHistorico()">🩺 Diagnosticar una temporada</button>
   <button class="secondary" onclick="probarWorker()">🔌 ¿Mi Worker está actualizado?</button>
@@ -288,6 +298,7 @@ window.addEventListener('DOMContentLoaded', () => {
   // La grilla de ligas sale de HIST_LIGAS, no del HTML: agregar una liga a la
   // tabla la hace aparecer acá sola, igual que el selector del juego.
   try { histLigasRender(); histIdxEstado(); histBaseEstado(); } catch (e) {}
+  try { xRetomarPinta(); } catch (e) {}
   ['histDesde', 'histHasta'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('input', () => { try { histContar(); } catch (e) {} });
@@ -295,6 +306,209 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ═══════════════════════════════════════════════════════════════════════
+// FASE 132: LA EXTRACCIÓN SE RETOMA
+// ═══════════════════════════════════════════════════════════════════════
+// Una corrida larga (49 ligas × 26 años son horas) vivía sólo en la memoria
+// de la pestaña: si el celular apagaba la pantalla y el navegador la mataba,
+// se perdía todo. Ahora cada club que se baja queda guardado en IndexedDB
+// (es del navegador, no se sube a ningún lado) y al volver a abrir el
+// extractor aparece "▶ Retomar", que sigue desde el club donde quedó: lo ya
+// bajado sale de lo guardado, sin un solo pedido.
+// ⚠️ Una página web NO puede seguir bajando con la pestaña cerrada: eso no
+// existe en un navegador. Lo que sí se hace es (1) no perder nada, (2) pedirle
+// al celular que no apague la pantalla mientras corre (Wake Lock) y (3)
+// avisar antes de cerrar la pestaña con una corrida en marcha.
+// ⚠️ IndexedDB y no localStorage: son decenas de MB y localStorage da 5.
+const XDB_NOM = 'dt_extractor', XDB_ST = 'kv';
+let _xdbP = null;
+function xdbAbrir() {
+  if (_xdbP) return _xdbP;
+  _xdbP = new Promise(ok => {
+    try {
+      const rq = indexedDB.open(XDB_NOM, 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore(XDB_ST);
+      rq.onsuccess = () => ok(rq.result);
+      rq.onerror = () => ok(null);
+    } catch (e) { ok(null); }
+  });
+  return _xdbP;
+}
+// Devuelve el resultado del pedido, o `undefined` si la base no está / falló.
+async function xdbOp(modo, fn) {
+  const db = await xdbAbrir();
+  if (!db) return undefined;
+  return new Promise(ok => {
+    let res, falla = false;
+    try {
+      const tx = db.transaction(XDB_ST, modo);
+      const rq = fn(tx.objectStore(XDB_ST));
+      if (rq) rq.onsuccess = () => { res = rq.result; };
+      tx.oncomplete = () => ok(falla ? undefined : (res === undefined ? null : res));
+      tx.onerror = tx.onabort = () => { falla = true; ok(undefined); };
+    } catch (e) { ok(undefined); }
+  });
+}
+const xdbGet = k => xdbOp('readonly', st => st.get(k));
+const xdbClaves = pre => xdbOp('readonly', st => st.getAllKeys(IDBKeyRange.bound(pre, pre + '￿')));
+const xdbBorrar = pre => xdbOp('readwrite', st => st.delete(IDBKeyRange.bound(pre, pre + '￿')));
+let _xdbAvisoLleno = false;
+async function xdbPut(k, v) {
+  const r = await xdbOp('readwrite', st => st.put(v, k));
+  if (r === undefined && !_xdbAvisoLleno) {
+    _xdbAvisoLleno = true;
+    log('  ⚠️ No se pudo guardar el avance en el navegador (¿sin espacio o en modo incógnito?).'
+      + '\n     La extracción sigue, pero si se cierra la pestaña no se va a poder retomar.');
+  }
+  return r !== undefined;
+}
+
+// ─── Mientras corre: pantalla prendida y aviso antes de cerrar ───
+let _xCorre = null, _xWake = null, _xPausa = false;
+async function xWakePedir() {
+  try { if (_xCorre && navigator.wakeLock && document.visibilityState === 'visible') _xWake = await navigator.wakeLock.request('screen'); } catch (e) { _xWake = null; }
+}
+function xCorriendo(que) {
+  _xCorre = que || null;
+  _xPausa = false;
+  if (que) xWakePedir();
+  else { try { _xWake && _xWake.release(); } catch (e) {} _xWake = null; }
+  document.querySelectorAll('.btnPausa').forEach(b => { b.style.display = que ? '' : 'none'; b.disabled = false; b.textContent = '⏸ Pausar'; });
+  xRetomarPinta();
+}
+// El sistema suelta el Wake Lock cuando la pestaña se va al fondo: al volver
+// se pide de nuevo.
+document.addEventListener('visibilitychange', () => { if (_xCorre && !_xWake) xWakePedir(); });
+window.addEventListener('beforeunload', e => {
+  if (!_xCorre) return;
+  e.preventDefault(); e.returnValue = 'La extracción sigue corriendo';
+  return e.returnValue;
+});
+function xPausar() {
+  if (!_xCorre) return;
+  _xPausa = true;
+  document.querySelectorAll('.btnPausa').forEach(b => { b.disabled = true; b.textContent = '⏸ Pausando… (termina el club en curso)'; });
+}
+function xFecha(t) { try { return new Date(t).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+
+// ─── El cartel de arriba: qué quedó a medias y qué se puede hacer ───
+async function xRetomarPinta() {
+  const box = document.getElementById('retomarBox');
+  if (!box) return;
+  const h = await xdbGet('hist.run'), t = await xdbGet('tm.run');
+  const filas = [];
+  if (h) {
+    const tot = h.h - h.d + 1, n = (h.hechos || []).length;
+    const pct = Math.round(n / tot * 100);
+    const lg = (h.ligas || []).length;
+    if (h.fin) filas.push(`<div class="xr-f"><b>🕰️ Histórico ${h.d}-${h.h} terminado</b> (${lg} liga${lg === 1 ? '' : 's'}, ${xFecha(h.t1 || h.t0)}).
+      Si se te perdió algún archivo, bajalos de nuevo.
+      <div><button class="secondary" onclick="histRebajar()">💾 Bajar de nuevo los ${n} años</button>
+      <button class="secondary" onclick="xDescartar('hist')">🗑 Borrar lo guardado</button></div></div>`);
+    else filas.push(`<div class="xr-f"><b>🕰️ Histórico ${h.d}-${h.h} a medias: ${n} de ${tot} años (${pct}%)</b>,
+      ${lg} liga${lg === 1 ? '' : 's'}${h.actual ? `, iba por ${h.actual}${h.clubsAct ? ` (${h.clubsAct} clubes de ese año ya guardados)` : ''}` : ''}.
+      Empezó ${xFecha(h.t0)}.${h.conBase ? '<br>⚠️ Esa corrida se fusionaba con tus archivos: volvé a cargarlos con ➕ Sumar a mis archivos antes de retomar.' : ''}
+      <div>${_xCorre ? '<i>corriendo…</i>' : `<button onclick="histRetomar()">▶ Retomar</button>
+      ${n ? `<button class="secondary" onclick="histRebajar()">💾 Bajar los ${n} años terminados</button>` : ''}
+      <button class="secondary" onclick="xDescartar('hist')">🗑 Descartar</button>`}</div></div>`);
+  }
+  if (t) {
+    const nl = (t.selected || []).length, hl = (t.ligasHechas || []).length;
+    if (t.fin) filas.push(`<div class="xr-f"><b>⚽ Extracción de ${nl} ligas terminada</b> (${xFecha(t.t1 || t.t0)}).
+      <div><button class="secondary" onclick="tmRetomar()">📄 Volver a armar el resultado</button>
+      <button class="secondary" onclick="xDescartar('tm')">🗑 Borrar lo guardado</button></div></div>`);
+    else filas.push(`<div class="xr-f"><b>⚽ Extracción de jugadores a medias: ${hl} de ${nl} ligas (${Math.round(hl / Math.max(1, nl) * 100)}%)</b>.
+      Empezó ${xFecha(t.t0)}.
+      <div>${_xCorre ? '<i>corriendo…</i>' : `<button onclick="tmRetomar()">▶ Retomar</button>
+      <button class="secondary" onclick="xDescartar('tm')">🗑 Descartar</button>`}</div></div>`);
+  }
+  box.innerHTML = filas.join('');
+  box.style.display = filas.length ? '' : 'none';
+}
+async function xDescartar(que) {
+  if (_xCorre) { alert('Primero pausá la extracción que está corriendo.'); return; }
+  if (!confirm('¿Borrar lo guardado? No se puede deshacer.')) return;
+  await xdbBorrar(que === 'hist' ? 'h|' : 't|');
+  await xdbOp('readwrite', st => st.delete(que === 'hist' ? 'hist.run' : 'tm.run'));
+  log(que === 'hist' ? '🗑 Se borró la extracción histórica guardada.' : '🗑 Se borró la extracción de jugadores guardada.');
+  xRetomarPinta();
+}
+
+// ─── Histórico ───
+// Claves: 'hist.run' = la corrida; 'h|<id>|c|<año>|<comp>' = lista de clubes;
+// 'h|<id>|p|<año>|<club>' = plantel crudo; 'h|<id>|y|<año>' = el año terminado.
+// Los planteles de un año se borran al terminar ese año (queda el año entero).
+async function histClubesX(run, cid, y) {
+  const k = `h|${run.id}|c|${y}|${cid}`;
+  const c = await xdbGet(k);
+  if (c && c.length) return c;
+  const r = await histClubes(cid, y);
+  if (r && r.length) await xdbPut(k, r);
+  return r;
+}
+async function histPlantelX(run, clubId, y) {
+  const k = `h|${run.id}|p|${y}|${clubId}`;
+  const c = await xdbGet(k);
+  if (c && c.players && c.players.length) { run._deCache = (run._deCache || 0) + 1; return c; }
+  const r = await histPlantel(clubId, y);
+  // Un club que no bajó NO se guarda: al retomar se vuelve a intentar.
+  if (r && (r.players || []).length) { await xdbPut(k, { players: r.players, diag: r.diag || null }); run.clubsAct = (run.clubsAct || 0) + 1; }
+  return r;
+}
+async function histRunGuardar(run) {
+  const o = Object.assign({}, run); delete o._deCache;
+  await xdbPut('hist.run', o);
+}
+async function histRetomar() {
+  if (_xCorre) return;
+  const run = await xdbGet('hist.run');
+  if (!run) { alert('No hay ninguna extracción guardada.'); xRetomarPinta(); return; }
+  if (run.conBase && !Object.keys(window._histBase || {}).length
+      && !confirm('Esa corrida se fusionaba con tus archivos (➕ Sumar a mis archivos) y ahora no están cargados.\n\n'
+        + 'Los años que faltan se van a bajar SÓLO con las ligas marcadas. ¿Seguir igual?\n'
+        + '(Cancelá, cargalos con ➕ y volvé a tocar Retomar.)')) return;
+  // La corrida se rearma desde los campos, así que se dejan como estaban:
+  // los años, las ligas marcadas y los IDs ya resueltos.
+  document.getElementById('histDesde').value = run.d;
+  document.getElementById('histHasta').value = run.h;
+  HIST_LIGAS.forEach((L, i) => { const el = document.getElementById('hl' + i); if (el) el.checked = false; });
+  (run.ligas || []).forEach(L => {
+    const el = document.getElementById('hl' + L.i); if (el) el.checked = true;
+    [['c1', 1], ['c2', 2], ['c3', 3]].forEach(([c, n]) => { const f = document.getElementById('hc' + n + L.i); if (f) f.value = L[c] || ''; });
+  });
+  try { histContar(); } catch (e) {}
+  run.fin = false;
+  return extraerHistorico({ retomar: run });
+}
+async function histRebajar() {
+  const run = await xdbGet('hist.run');
+  if (!run || !(run.hechos || []).length) { alert('No hay años terminados guardados.'); return; }
+  log(`\n💾 Bajando de nuevo ${run.hechos.length} año(s) guardados…`);
+  for (const y of run.hechos.slice().sort((a, b) => b - a)) {
+    const a = await xdbGet(`h|${run.id}|y|${y}`);
+    if (!a) { log(`  ✗ ${y}: no está guardado`); continue; }
+    histDescargar(y, a.filas, a.clubes, a.porLiga);
+    histIdxGuardar(y, a.filas, a.porLiga);
+    log(`  ✓ players-hist-${y}.js (${a.filas.length} jugadores)`);
+    await sleep(600);    // el navegador frena varias descargas juntas
+  }
+  histIdxDescargar();
+  log('  ✓ players-hist-index.js');
+}
+
+// ─── Extracción de jugadores (SportDB / TransferMarkt) ───
+// Claves: 'tm.run' = la corrida (las ligas elegidas y las opciones);
+// 't|<id>|L|<liga>' = sus clubes; 't|<id>|c|<liga>|<club>' = lo que dio ese club.
+async function tmRetomar() {
+  if (_xCorre) return;
+  const run = await xdbGet('tm.run');
+  if (!run) { alert('No hay ninguna extracción guardada.'); xRetomarPinta(); return; }
+  const key = (document.getElementById('apiKey').value || '').trim();
+  if (!key && !run.fin) { alert('Pegá tu API key arriba y volvé a tocar ▶ Retomar (no se guarda en ningún lado).'); return; }
+  ['fillNats', 'extractDTs', 'deepNats'].forEach(id => { const el = document.getElementById(id); if (el && run.opts && id in run.opts) el.checked = !!run.opts[id]; });
+  return extractAll(false, { retomar: run });
+}
 
 // ========== TEST CONNECTION ==========
 async function testAPI() {
@@ -658,12 +872,14 @@ async function discoverFS() {
 }
 
 // ========== EXTRACT PLAYERS ==========
-async function extractAll(soloDTs) {
+async function extractAll(soloDTs, opt) {
+  const ret = opt && opt.retomar;
+  if (_xCorre) { alert('Ya hay una extracción corriendo.'); return; }
   API_KEY = document.getElementById('apiKey').value.trim();
   allPlayers = [];
 
   const checks = document.querySelectorAll('#leagueChecks input:checked');
-  const selected = Array.from(checks).map(c => discoveredLeagues[parseInt(c.value)]);
+  const selected = ret ? ret.selected : Array.from(checks).map(c => discoveredLeagues[parseInt(c.value)]);
   if (selected.length === 0) { alert('Seleccioná al menos una liga'); return; }
 
   const api = selected[0].api || getApiChoice();
@@ -679,7 +895,25 @@ async function extractAll(soloDTs) {
   log(`\nExtrayendo ${selected.length} ligas via ${api}...`);
 
   if (api === 'transfermarkt') {
-    await extractTM(selected);
+    // Fase 132: la extracción por TransferMarkt queda guardada club por club.
+    let run;
+    if (ret) { run = ret; log(`▶ Retomando: lo ya bajado sale de lo guardado, sin pedidos.`); }
+    else {
+      const vieja = await xdbGet('tm.run');
+      if (vieja && !vieja.fin && !confirm(`Hay una extracción de jugadores a medias (${(vieja.ligasHechas || []).length} de ${(vieja.selected || []).length} ligas).\n\n`
+          + 'Si empezás una nueva se pierde. Para seguirla, cancelá y tocá ▶ Retomar arriba de todo.\n\n¿Empezar de cero igual?')) return;
+      await xdbBorrar('t|');
+      const op = {}; ['fillNats', 'extractDTs', 'deepNats'].forEach(id => { const el = document.getElementById(id); op[id] = !!(el && el.checked); });
+      run = { id: Date.now().toString(36), t0: Date.now(), selected: JSON.parse(JSON.stringify(selected)), opts: op, ligasHechas: [], fin: false };
+    }
+    await xdbPut('tm.run', run);
+    xCorriendo('tm');
+    let corto = false;
+    try { corto = (await extractTM(selected, run)) === 'pausa'; } finally { xCorriendo(null); }
+    if (corto) { log(`\n⏸ PAUSADO (${run.ligasHechas.length} de ${selected.length} ligas). Tocá ▶ Retomar arriba de todo para seguir.`); return; }
+    run.fin = true; run.t1 = Date.now();
+    await xdbPut('tm.run', run);
+    xRetomarPinta();
   } else {
     await extractFS(selected);
   }
@@ -861,8 +1095,8 @@ async function extractDTsOnly(selected) {
 }
 
 // TransferMarkt extraction: /competitions/{id} → seasons → standings → clubs → /clubs/{id}/players
-async function extractTM(selected) {
-  let totalTeams = 0, totalPlayers = 0;
+async function extractTM(selected, run) {
+  let totalTeams = 0, totalPlayers = 0, deCache = 0;
   if(!Object.keys(window._tmCountries||{}).length){
     const cs=await apiGet('/countries','transfermarkt');
     if(cs)storeCountries(Array.isArray(cs)?cs:Object.values(cs).find(v=>Array.isArray(v))||[]);
@@ -883,8 +1117,12 @@ async function extractTM(selected) {
     setProgress((li / selected.length) * 95);
     log(`\n[${li+1}/${selected.length}] ${lg.country} - ${lg.name} (${lg.id})...`);
 
-    const clubs = await clubsDeLiga(lg, li);
-    if (!clubs.length) continue;
+    let clubs = run ? await xdbGet(`t|${run.id}|L|${li}`) : null;
+    if (!clubs || !clubs.length) {
+      clubs = await clubsDeLiga(lg, li);
+      if (run && clubs.length) await xdbPut(`t|${run.id}|L|${li}`, clubs);
+    }
+    if (!clubs.length) continue;           // sin clubes: al retomar se vuelve a probar
     log(`  ${clubs.length} clubs reales encontrados`);
     totalTeams += clubs.length;
 
@@ -895,7 +1133,19 @@ async function extractTM(selected) {
       const clubId = club.id || club.clubId || club.ID || '';
 
       if (!clubId) continue;
+      // Fase 132: lo guardado no se vuelve a pedir.
+      const ckKey = run ? `t|${run.id}|c|${li}|${ci}` : '';
+      const ck = run ? await xdbGet(ckKey) : null;
+      if (ck && ck.p) {
+        ck.p.forEach(x => allPlayers.push(x));
+        if (ck.dt) allCoaches.push(ck.dt);
+        totalPlayers += ck.p.length; deCache++;
+        updateStats(li + 1, totalTeams, totalPlayers);
+        continue;
+      }
+      if (run && _xPausa) { await xdbPut('tm.run', run); return 'pausa'; }
       log(`  [${ci+1}/${clubs.length}] ${clubName} (${clubId})...`);
+      const p0 = allPlayers.length, dt0 = allCoaches.length;
 
       let playersData = await apiGet(`/clubs/${clubId}/players`, 'transfermarkt');
       if (!playersData) {
@@ -1041,8 +1291,11 @@ async function extractTM(selected) {
       }
       log(`    ✓ ${added} jugadores`);
       updateStats(li + 1, totalTeams, totalPlayers);
+      if (run) await xdbPut(ckKey, { p: allPlayers.slice(p0), dt: allCoaches.length > dt0 ? allCoaches[allCoaches.length - 1] : null });
     }
+    if (run && !run.ligasHechas.includes(li)) { run.ligasHechas.push(li); await xdbPut('tm.run', run); xRetomarPinta(); }
   }
+  if (deCache) log(`\n💾 ${deCache} club(es) salieron de lo guardado, sin pedidos.`);
 }
 
 // Flashscore extraction: /team/{slug}/{id} includes squad
@@ -1903,7 +2156,9 @@ async function histProbarIDs() {
   log('   el problema es el proxy, no los IDs → 🔌 ¿Mi Worker está actualizado?');
 }
 
-async function extraerHistorico() {
+async function extraerHistorico(opt) {
+  const ret = opt && opt.retomar;
+  if (_xCorre) { alert('Ya hay una extracción corriendo.'); return; }
   API_KEY = (document.getElementById('apiKey').value || '').trim();
   const d = parseInt(document.getElementById('histDesde').value, 10);
   const h = parseInt(document.getElementById('histHasta').value, 10);
@@ -1912,6 +2167,12 @@ async function extraerHistorico() {
   if (!ligas.length) { alert('Marcá al menos una liga'); return; }
   if (h - d > 40) { alert('Máximo 40 temporadas por corrida'); return; }
   const c1 = histCandidatos(ligas[0].c1)[0];
+  // Fase 132: empezar de cero tira lo que quedó a medias, así que se pregunta.
+  if (!ret) {
+    const vieja = await xdbGet('hist.run');
+    if (vieja && !vieja.fin && !confirm(`Hay una extracción histórica a medias (${vieja.d}-${vieja.h}, ${(vieja.hechos || []).length} años hechos).\n\n`
+        + 'Si empezás una nueva se pierde. Para seguirla, cancelá y tocá ▶ Retomar arriba de todo.\n\n¿Empezar de cero igual?')) return;
+  }
 
   // ═══ PREFLIGHT: ¿el proxy conoce las fuentes históricas? ═══
   // ⚠️ Sin esto la corrida seguía igual año por año: 12 temporadas × 2
@@ -1988,9 +2249,30 @@ async function extraerHistorico() {
 
   window._histVacias = [];
   window._histSinTabla = [];
+  // ═══ FASE 132: LA CORRIDA QUEDA GUARDADA ═══
+  let run;
+  if (ret) {
+    run = ret;
+    log(`\n▶ Retomando: ${(run.hechos || []).length} año(s) ya estaban, lo bajado de ${run.actual || 'este año'} sale de lo guardado.`);
+  } else {
+    await xdbBorrar('h|');
+    run = { id: Date.now().toString(36), t0: Date.now(), d, h, ligas: ligas.map(L => Object.assign({}, L)),
+            conBase: Object.keys(base).length > 0, hechos: [], actual: 0, clubsAct: 0, fin: false };
+  }
+  await histRunGuardar(run);
+  xCorriendo('hist');
+  window._histRun = {};
+  try {
   for (let y = h; y >= d; y--) {                    // de 2026 para atrás, como se pidió
     setProgress(((h - y) / (h - d + 1)) * 100);
+    if ((run.hechos || []).includes(y)) {
+      const a = await xdbGet(`h|${run.id}|y|${y}`);
+      if (a) { window._histRun[y] = a.filas; log(`\n═══ TEMPORADA ${y} ═══ ✓ ya estaba (${a.filas.length} jugadores, se bajó antes)`); continue; }
+      run.hechos = run.hechos.filter(x => x !== y);
+    }
     log(`\n═══ TEMPORADA ${y} ═══`);
+    if (run.actual !== y) { run.actual = y; run.clubsAct = 0; await histRunGuardar(run); }
+    run._deCache = 0;
     const filas = [];
     // ⚠️ `yaBajado` es POR AÑO y es compartido por TODAS las ligas, no por
     // competición: un club puede aparecer en dos competiciones (el caso
@@ -2009,7 +2291,7 @@ async function extraerHistorico() {
     const porLiga = {};
 
     for (const [cid, liga] of comps) {
-      const clubs = await histClubes(cid, y);
+      const clubs = await histClubesX(run, cid, y);
       // ⚠️ El id de competición va en el log. Sin él, la 1ª y la 2ª de un
       // país se leen IGUAL —las dos dicen "Premier", porque la 2ª comparte
       // la etiqueta del país igual que en players-db.js— y no hay forma de
@@ -2036,7 +2318,13 @@ async function extraerHistorico() {
           continue;
         }
         yaBajado[cl.id] = 1;
-        const r = await histPlantel(cl.id, y);
+        if (_xPausa) {
+          await histRunGuardar(run);
+          log(`\n⏸ PAUSADO en ${y} (${run.clubsAct} clubes de ese año guardados). Tocá ▶ Retomar arriba de todo para seguir.`);
+          return;
+        }
+        const r = await histPlantelX(run, cl.id, y);
+        if (run.clubsAct % 5 === 0) histRunGuardar(run);
         const ps = (r && r.players) || [];
         if (!ps.length) {
           log(`    ✗ ${cl.name}: sin plantel${r && r.diag ? ' — ' + JSON.stringify(r.diag) : ''}`);
@@ -2094,7 +2382,17 @@ async function extraerHistorico() {
     if (ref.sinValor) log(`  🧮 ${ref.conRef} de ${ref.sinValor} sin tasar tienen tasación en otro club o en un año vecino`);
     histDescargar(y, fus.filas, fus.clubes, fus.porLiga);
     histIdxGuardar(y, fus.filas, fus.porLiga);
+    if (run._deCache) log(`  💾 ${run._deCache} club(es) salieron de lo guardado, sin pedidos`);
+    // El año entero queda guardado (para volver a bajarlo) y se borran sus
+    // planteles sueltos: no hace falta tenerlos dos veces.
+    await xdbPut(`h|${run.id}|y|${y}`, { filas: fus.filas, clubes: fus.clubes, porLiga: fus.porLiga });
+    run.hechos.push(y); run.actual = 0; run.clubsAct = 0;
+    await histRunGuardar(run);
+    await xdbBorrar(`h|${run.id}|p|${y}|`); await xdbBorrar(`h|${run.id}|c|${y}|`);
   }
+  run.fin = true; run.t1 = Date.now();
+  await histRunGuardar(run);
+  } finally { xCorriendo(null); }
   setProgress(100);
   if (window._histVacias.length) {
     log(`\n⚠️ Temporadas vacías: ${window._histVacias.join(', ')}`);

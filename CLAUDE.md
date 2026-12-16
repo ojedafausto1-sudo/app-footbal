@@ -27,7 +27,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132` |
 
 ## Formato de `players-db.js`
 
@@ -11597,6 +11597,38 @@ tercio por arriba y 4 travesaños.
 2 de 3): desde ahí B no es pase si el rival está más cerca de la pelota, y el
 test no fijaba la posesión. Ahora la fija. En la regresión de esta fase cayeron
 con la máquina cargada `fase120` (timeout) y `fase121`; los dos pasan solos.
+
+## Fase 132: la extracción se retoma
+
+El presidente: *"ayer se me cerró la pestaña y perdí toda la extracción, estaba
+al 68%"*. La corrida vivía sólo en la memoria de la pestaña.
+
+- **Cada club que se baja queda guardado en IndexedDB** del navegador
+  (`dt_extractor`, store `kv`; `xdbGet`/`xdbPut`/`xdbBorrar`/`xdbClaves`).
+  ⚠️ IndexedDB y no localStorage: son decenas de MB.
+- **Histórico** (`extraerHistorico(opt)`): `'hist.run'` = la corrida (años, ligas
+  con los IDs ya resueltos, `hechos`, `actual`, `clubsAct`, `conBase`, `fin`);
+  `h|<id>|c|<año>|<comp>` = lista de clubes, `h|<id>|p|<año>|<club>` = plantel
+  crudo, `h|<id>|y|<año>` = el año terminado (se borran sus planteles sueltos).
+  `histClubesX` / `histPlantelX` leen lo guardado antes de pedir. Un club que no
+  bajó no se guarda: al retomar se reintenta.
+- **Jugadores de hoy** (TransferMarkt por SportDB, `extractAll(soloDTs,opt)`):
+  `'tm.run'` (ligas elegidas y las tres casillas), `t|<id>|L|<liga>` y
+  `t|<id>|c|<liga>|<club>` = `{p, dt}`. ⚠️ La API key **no se guarda**: al
+  retomar hay que pegarla de nuevo (lo avisa). Flashscore no se retoma.
+- **Al abrir el extractor**, arriba de todo (`#retomarBox`, `xRetomarPinta`):
+  ▶ Retomar, 💾 bajar de nuevo los años terminados (`histRebajar`, también el
+  índice), 🗑 descartar. Empezar una corrida nueva con una a medias pregunta.
+- **Mientras corre**: ⏸ Pausar (termina el club en curso, `_xPausa`), Wake Lock
+  para que el celular no apague la pantalla (se vuelve a pedir al volver a la
+  pestaña) y aviso de `beforeunload` antes de cerrar.
+- ⚠️ **Una página web no puede seguir bajando con la pestaña cerrada.** Lo que se
+  garantiza es no perder nada y seguir desde el club donde quedó.
+- Retomar da **exactamente** el mismo archivo que de un tirón (el test compara).
+- Si la corrida original se fusionaba con tus archivos (➕), hay que volver a
+  cargarlos antes de retomar: no se guardan (son 50 MB).
+
+`tests/fase132.js`, **19 checks** (TM simulado, pausa, recarga y retomar).
 
 ## Deploy
 
