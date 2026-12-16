@@ -27,7 +27,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133` |
 
 ## Formato de `players-db.js`
 
@@ -11629,6 +11629,39 @@ al 68%"*. La corrida vivía sólo en la memoria de la pestaña.
   cargarlos antes de retomar: no se guardan (son 50 MB).
 
 `tests/fase132.js`, **19 checks** (TM simulado, pausa, recarga y retomar).
+
+## Fase 133: el extractor sube los archivos solo al repo
+
+El presidente: *"¿no puedo tener el extractor ligado a vos, así cuando se
+descargan los archivos te los va pasando, y no te tengo que pasar los 20?"*.
+El extractor no puede hablar con Claude, pero sí con GitHub.
+
+- **Panel 📤 en el extractor**: un token *fine-grained* de GitHub con acceso SÓLO
+  al repo del juego y SÓLO `Contents: Read and write` (los pasos están en el
+  panel). Queda en `localStorage` del navegador (`gh_token`, `gh_repo`, `gh_on`)
+  y se manda sólo a `api.github.com`. 🔑 Olvidar el token lo borra.
+- **Cada año que termina** (`histGhAnio`, desde `extraerHistorico`) se sube a la
+  rama **`datos-extractor`**, carpeta **`datos/`**: `players-hist-AÑO.js` y
+  `players-hist-index.js` en el MISMO commit. La extracción de hoy sube
+  `players_sportdb.js` y `dts-extraidos.json` (los DTs crudos: hay que
+  fusionarlos con `dts-db.js`, que es curada a mano).
+- ⚠️ **API de Git, no la de "contents"** (`ghSubir`: blob → árbol → commit →
+  mover la rama, con 3 intentos): un año con 49 ligas pesa varios MB y así no
+  hace falta el sha del archivo viejo. La rama sale de la principal la primera
+  vez (`ghRama`).
+- ⚠️ **Que falle la subida no frena la extracción**: el archivo se descarga
+  igual, queda guardado (Fase 132) y `run.subidos` dice qué falta. Al terminar
+  se reintenta lo pendiente (salvo un token sin permiso, `_ghPermMal`), y
+  **📤 Subir lo que falta** lo hace a mano. Los errores dicen el motivo (token
+  vencido, sin permiso, sin conexión).
+- **🔌 Probar GitHub** escribe `datos/LEEME.txt`: prueba de verdad que el token
+  puede escribir.
+- **Para Claude**: `git fetch origin datos-extractor` y leer `datos/` de
+  `FETCH_HEAD` (`git show FETCH_HEAD:datos/players-hist-2015.js`).
+- 🛑 Probado con un GitHub simulado en memoria, no contra el de verdad (desde acá
+  no hay token).
+
+`tests/fase133.js`, **15 checks**.
 
 ## Deploy
 

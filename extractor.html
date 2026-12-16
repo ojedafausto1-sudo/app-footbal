@@ -62,6 +62,33 @@ button.secondary{background:#1a3a6a;color:#e8edf5}
   <button class="secondary" onclick="testExtras()">🩺 Probar nacionalidades y DTs</button>
 </div>
 
+<!-- Fase 133: los archivos van solos al repo -->
+<div class="panel">
+  <label>📤 Mandar los archivos directo al repo (GitHub) — opcional</label>
+  <div style="font-size:11px;color:#8faed4;margin:-4px 0 8px;line-height:1.5">
+    Cada año que termina se sube solo a la rama <code>datos-extractor</code> del juego, y Claude los agarra de ahí:
+    no hay que pasar los archivos a mano. Igual se siguen descargando.
+    <details style="margin-top:4px"><summary style="cursor:pointer;color:#f6d318">Cómo sacar el token (una sola vez, 2 minutos)</summary>
+    <ol style="margin:6px 0 0 18px;padding:0">
+      <li>En GitHub: tu foto → <b>Settings</b> → abajo de todo <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b>.</li>
+      <li>Nombre: <i>extractor</i>. Expiración: 90 días.</li>
+      <li><b>Repository access</b>: <i>Only select repositories</i> → elegí <b>app-footbal</b> (sólo ese).</li>
+      <li><b>Permissions → Repository permissions → Contents</b>: <i>Read and write</i>. Nada más.</li>
+      <li><b>Generate token</b>, copialo (empieza con <code>github_pat_</code>) y pegalo acá abajo.</li>
+    </ol>
+    El token queda guardado <b>sólo en este navegador</b> y se manda sólo a api.github.com. Como sólo puede tocar
+    ese repo, si alguna vez se filtra lo borrás en GitHub y listo.</details>
+  </div>
+  <input type="password" id="ghToken" placeholder="github_pat_…" autocomplete="off" onchange="ghGuardarCampos()">
+  <label style="font-size:11px">Repositorio</label>
+  <input type="text" id="ghRepo" placeholder="usuario/repo" onchange="ghGuardarCampos()">
+  <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#8faed4;margin-bottom:8px"><input type="checkbox" id="ghOn" checked style="width:auto;margin:0" onchange="ghGuardarCampos()"> Subir cada año apenas termina</label>
+  <div id="ghEstado" style="font-size:11px;color:#8faed4;margin-bottom:8px"></div>
+  <button class="secondary" onclick="ghProbar()">🔌 Probar GitHub</button>
+  <button class="secondary" onclick="ghSubirPendientes()">📤 Subir lo que falta</button>
+  <button class="secondary" onclick="ghOlvidar()">🔑 Olvidar el token</button>
+</div>
+
 <div class="panel" id="leaguePanel" style="display:none">
   <label>Ligas encontradas — seleccioná las que querés extraer:</label>
   <div id="leagueChecks" class="check-group"></div>
@@ -299,6 +326,7 @@ window.addEventListener('DOMContentLoaded', () => {
   // tabla la hace aparecer acá sola, igual que el selector del juego.
   try { histLigasRender(); histIdxEstado(); histBaseEstado(); } catch (e) {}
   try { xRetomarPinta(); } catch (e) {}
+  try { ghPinta(); } catch (e) {}
   ['histDesde', 'histHasta'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('input', () => { try { histContar(); } catch (e) {} });
@@ -404,13 +432,16 @@ async function xRetomarPinta() {
     const lg = (h.ligas || []).length;
     if (h.fin) filas.push(`<div class="xr-f"><b>🕰️ Histórico ${h.d}-${h.h} terminado</b> (${lg} liga${lg === 1 ? '' : 's'}, ${xFecha(h.t1 || h.t0)}).
       Si se te perdió algún archivo, bajalos de nuevo.
+      ${ghCfg().token && (h.subidos || []).length < n ? `<br>📤 ${n - (h.subidos || []).length} año(s) sin subir a GitHub.` : ''}
       <div><button class="secondary" onclick="histRebajar()">💾 Bajar de nuevo los ${n} años</button>
+      ${ghCfg().token && (h.subidos || []).length < n ? '<button class="secondary" onclick="ghSubirPendientes()">📤 Subir lo que falta</button>' : ''}
       <button class="secondary" onclick="xDescartar('hist')">🗑 Borrar lo guardado</button></div></div>`);
     else filas.push(`<div class="xr-f"><b>🕰️ Histórico ${h.d}-${h.h} a medias: ${n} de ${tot} años (${pct}%)</b>,
       ${lg} liga${lg === 1 ? '' : 's'}${h.actual ? `, iba por ${h.actual}${h.clubsAct ? ` (${h.clubsAct} clubes de ese año ya guardados)` : ''}` : ''}.
-      Empezó ${xFecha(h.t0)}.${h.conBase ? '<br>⚠️ Esa corrida se fusionaba con tus archivos: volvé a cargarlos con ➕ Sumar a mis archivos antes de retomar.' : ''}
+      Empezó: ${xFecha(h.t0)}${h.conBase ? '<br>⚠️ Esa corrida se fusionaba con tus archivos: volvé a cargarlos con ➕ Sumar a mis archivos antes de retomar.' : ''}
       <div>${_xCorre ? '<i>corriendo…</i>' : `<button onclick="histRetomar()">▶ Retomar</button>
       ${n ? `<button class="secondary" onclick="histRebajar()">💾 Bajar los ${n} años terminados</button>` : ''}
+      ${n && ghCfg().token && (h.subidos || []).length < n ? `<button class="secondary" onclick="ghSubirPendientes()">📤 Subir a GitHub los ${n - (h.subidos || []).length} sin subir</button>` : ''}
       <button class="secondary" onclick="xDescartar('hist')">🗑 Descartar</button>`}</div></div>`);
   }
   if (t) {
@@ -419,7 +450,7 @@ async function xRetomarPinta() {
       <div><button class="secondary" onclick="tmRetomar()">📄 Volver a armar el resultado</button>
       <button class="secondary" onclick="xDescartar('tm')">🗑 Borrar lo guardado</button></div></div>`);
     else filas.push(`<div class="xr-f"><b>⚽ Extracción de jugadores a medias: ${hl} de ${nl} ligas (${Math.round(hl / Math.max(1, nl) * 100)}%)</b>.
-      Empezó ${xFecha(t.t0)}.
+      Empezó: ${xFecha(t.t0)}
       <div>${_xCorre ? '<i>corriendo…</i>' : `<button onclick="tmRetomar()">▶ Retomar</button>
       <button class="secondary" onclick="xDescartar('tm')">🗑 Descartar</button>`}</div></div>`);
   }
@@ -495,6 +526,159 @@ async function histRebajar() {
   }
   histIdxDescargar();
   log('  ✓ players-hist-index.js');
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// FASE 133: LOS ARCHIVOS VAN SOLOS AL REPO (GitHub)
+// ═══════════════════════════════════════════════════════════════════════
+// Cada año que termina se sube a la rama `datos-extractor` del repo del juego
+// (carpeta `datos/`), así no hay que pasar los archivos a mano. Va con un
+// token de GitHub que el presidente crea con permiso SÓLO para ese repo y SÓLO
+// sobre el contenido; queda guardado únicamente en este navegador
+// (localStorage) y se manda sólo a api.github.com.
+// ⚠️ Se usa la API de Git (blob → árbol → commit → mover la rama) y no la de
+// "contents": un año con 49 ligas pesa varios MB y así no hace falta pedir el
+// sha del archivo viejo, y el año y el índice van en el MISMO commit.
+// ⚠️ Que falle la subida NO frena la extracción: el archivo igual se descarga
+// y queda guardado (Fase 132), y "📤 Subir lo que falta" lo vuelve a intentar.
+const GH_DEF = { repo: 'ojedafausto1-sudo/app-footbal', rama: 'datos-extractor', dir: 'datos' };
+function ghCfg() {
+  let t = '', r = '', on = true;
+  try { t = localStorage.getItem('gh_token') || ''; r = localStorage.getItem('gh_repo') || ''; on = localStorage.getItem('gh_on') !== '0'; } catch (e) {}
+  return { token: t.trim(), repo: (r.trim() || GH_DEF.repo), rama: GH_DEF.rama, on };
+}
+function ghActivo() { const c = ghCfg(); return !!(c.token && c.on); }
+function ghGuardarCampos() {
+  try {
+    const t = document.getElementById('ghToken'), r = document.getElementById('ghRepo'), o = document.getElementById('ghOn');
+    if (t && t.value.trim()) localStorage.setItem('gh_token', t.value.trim());
+    if (r) localStorage.setItem('gh_repo', r.value.trim());
+    if (o) localStorage.setItem('gh_on', o.checked ? '1' : '0');
+  } catch (e) {}
+  ghPinta();
+}
+function ghOlvidar() {
+  try { localStorage.removeItem('gh_token'); } catch (e) {}
+  const t = document.getElementById('ghToken'); if (t) t.value = '';
+  log('🔑 Se borró el token de GitHub de este navegador.');
+  ghPinta();
+}
+function ghPinta() {
+  const c = ghCfg();
+  const r = document.getElementById('ghRepo'); if (r && !r.value) r.value = c.repo;
+  const o = document.getElementById('ghOn'); if (o) o.checked = c.on;
+  const t = document.getElementById('ghToken'); if (t) t.placeholder = c.token ? 'token guardado (••••' + c.token.slice(-4) + ') — pegá otro para cambiarlo' : 'github_pat_…';
+  const e = document.getElementById('ghEstado');
+  if (e) e.innerHTML = !c.token ? '⚪ Sin token: los archivos sólo se descargan.'
+    : c.on ? `🟢 Cada año que termina se sube a <b>${c.repo}</b>, rama <b>${c.rama}</b>, carpeta <b>${GH_DEF.dir}/</b>.`
+    : '⏸ Token guardado, pero la subida automática está apagada.';
+}
+function ghError(e, c) {
+  const st = e && e.status;
+  if (st === 401) return 'el token no sirve (mal copiado o vencido). Generá uno nuevo.';
+  if (st === 403 || st === 404) return `el token no tiene permiso para escribir en ${c.repo}. Tiene que tener ese repo elegido y "Contents: Read and write".`;
+  if (st === 422) return 'GitHub rechazó el cambio (' + ((e && e.message) || '422') + ').';
+  if (!st) return 'no hay conexión con api.github.com.';
+  return (e && e.message) || ('HTTP ' + st);
+}
+async function ghApi(c, met, ruta, cuerpo) {
+  const h = { Authorization: 'Bearer ' + c.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  if (cuerpo) h['Content-Type'] = 'application/json';
+  let r;
+  try { r = await fetch('https://api.github.com/repos/' + c.repo + ruta, { method: met, headers: h, body: cuerpo ? JSON.stringify(cuerpo) : undefined }); }
+  catch (e) { const x = new Error('sin conexión'); x.status = 0; throw x; }
+  let j = null; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) { const x = new Error((j && j.message) || ('HTTP ' + r.status)); x.status = r.status; throw x; }
+  return j;
+}
+// La rama de los datos sale de la principal la primera vez.
+async function ghRama(c) {
+  try { return (await ghApi(c, 'GET', '/git/ref/heads/' + c.rama)).object.sha; }
+  catch (e) { if (e.status !== 404) throw e; }
+  const repo = await ghApi(c, 'GET', '');
+  const base = (await ghApi(c, 'GET', '/git/ref/heads/' + repo.default_branch)).object.sha;
+  await ghApi(c, 'POST', '/git/refs', { ref: 'refs/heads/' + c.rama, sha: base });
+  return base;
+}
+function ghB64(txt) {
+  const u = new TextEncoder().encode(txt);
+  let s = '';
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+// archivos = [{nombre, texto}] → un commit con todos.
+async function ghSubir(archivos, mensaje) {
+  const c = ghCfg();
+  if (!c.token) { const x = new Error('sin token'); x.status = 401; throw x; }
+  let ultimo;
+  for (let intento = 0; intento < 3; intento++) {
+    try {
+      const padre = await ghRama(c);
+      const arbol = (await ghApi(c, 'GET', '/git/commits/' + padre)).tree.sha;
+      const items = [];
+      for (const a of archivos) {
+        const b = await ghApi(c, 'POST', '/git/blobs', { content: ghB64(a.texto), encoding: 'base64' });
+        items.push({ path: GH_DEF.dir + '/' + a.nombre, mode: '100644', type: 'blob', sha: b.sha });
+      }
+      const t = await ghApi(c, 'POST', '/git/trees', { base_tree: arbol, tree: items });
+      const cm = await ghApi(c, 'POST', '/git/commits', { message: mensaje, tree: t.sha, parents: [padre] });
+      await ghApi(c, 'PATCH', '/git/refs/heads/' + c.rama, { sha: cm.sha });
+      return cm.sha;
+    } catch (e) {
+      ultimo = e;
+      if (e.status === 401 || e.status === 403 || e.status === 404) break;   // no lo arregla reintentar
+      await sleep(2000 * (intento + 1));
+    }
+  }
+  throw ultimo;
+}
+async function ghProbar() {
+  ghGuardarCampos();
+  const c = ghCfg();
+  if (!c.token) { alert('Pegá primero el token de GitHub.'); return; }
+  log(`\n🔌 Probando GitHub: ${c.repo}, rama ${c.rama}…`);
+  try {
+    const sha = await ghSubir([{ nombre: 'LEEME.txt', texto:
+      'Archivos que sube solo el extractor (extractor.html → 📤 GitHub).\n'
+      + 'players-hist-AÑO.js y players-hist-index.js del histórico; players_sportdb.js y dts-extraidos.json de la extracción de hoy.\n'
+      + 'Última prueba de conexión: ' + new Date().toISOString() + '\n' }], 'Extractor: prueba de conexión');
+    log(`  ✅ Anda: se escribió ${GH_DEF.dir}/LEEME.txt en la rama ${c.rama} (commit ${String(sha).slice(0, 7)}).`);
+    log('     Desde ahora cada año que termina se sube solo. Avisale a Claude cuando estén.');
+  } catch (e) { log('  ✗ No anda: ' + ghError(e, c)); }
+}
+// El año recién terminado (y el índice, que lo hace visible en el juego).
+let _ghPermMal = false;   // un token sin permiso no se arregla reintentando al final
+async function histGhAnio(run, y, filas, clubes, porLiga) {
+  if (!ghActivo()) return false;
+  const c = ghCfg();
+  try {
+    const sha = await ghSubir([{ nombre: `players-hist-${y}.js`, texto: histJS(y, filas, clubes, porLiga) },
+      { nombre: 'players-hist-index.js', texto: histIdxJS(histIdxLeer()) }],
+      `Extractor: temporada ${y} (${filas.length} jugadores)`);
+    log(`  📤 ${y} subida a GitHub (${String(sha).slice(0, 7)})`);
+    run.subidos = (run.subidos || []).filter(x => x !== y).concat(y);
+    return true;
+  } catch (e) {
+    if (e && [401, 403, 404].includes(e.status)) _ghPermMal = true;
+    log(`  ⚠️ ${y} no se pudo subir a GitHub: ${ghError(e, c)} Quedó guardada: después tocá 📤 Subir lo que falta.`);
+    return false;
+  }
+}
+async function ghSubirPendientes(silencioso) {
+  ghGuardarCampos();
+  _ghPermMal = false;
+  if (!ghCfg().token) { if (!silencioso) alert('Pegá primero el token de GitHub.'); return; }
+  const run = await xdbGet('hist.run');
+  const faltan = run ? (run.hechos || []).filter(y => !(run.subidos || []).includes(y)) : [];
+  if (!faltan.length) { if (!silencioso) log('📤 No hay años sin subir.'); return; }
+  log(`\n📤 Subiendo a GitHub ${faltan.length} año(s) que faltaban…`);
+  for (const y of faltan.sort((a, b) => b - a)) {
+    const a = await xdbGet(`h|${run.id}|y|${y}`);
+    if (!a) { log(`  ✗ ${y}: no está guardado`); continue; }
+    if (!(await histGhAnio(run, y, a.filas, a.clubes, a.porLiga))) break;
+    await histRunGuardar(run);
+  }
+  xRetomarPinta();
 }
 
 // ─── Extracción de jugadores (SportDB / TransferMarkt) ───
@@ -938,6 +1122,16 @@ async function extractAll(soloDTs, opt) {
   Object.entries(porLiga).sort((a,b)=>b[1].size-a[1].size)
     .forEach(([l,set]) => log(`   ${l}: ${set.size} clubes`));
   generateOutput();
+  // Fase 133: el resultado va solo al repo (los DTs crudos, Claude los fusiona con dts-db.js).
+  if (ghActivo() && allPlayers.length) {
+    const c = ghCfg();
+    try {
+      const sha = await ghSubir([{ nombre: 'players_sportdb.js', texto: window._jsData || document.getElementById('output').value },
+        { nombre: 'dts-extraidos.json', texto: JSON.stringify(allCoaches) }],
+        `Extractor: ${allPlayers.length} jugadores de ${selected.length} ligas`);
+      log(`📤 Resultado subido a GitHub (${String(sha).slice(0, 7)}): ${GH_DEF.dir}/players_sportdb.js y dts-extraidos.json.`);
+    } catch (e) { log('⚠️ No se pudo subir a GitHub: ' + ghError(e, c) + ' Bajalo con "Descargar .js".'); }
+  }
 }
 
 // ═══ DE UNA LIGA A SU LISTA DE CLUBES ═══
@@ -2387,11 +2581,13 @@ async function extraerHistorico(opt) {
     // planteles sueltos: no hace falta tenerlos dos veces.
     await xdbPut(`h|${run.id}|y|${y}`, { filas: fus.filas, clubes: fus.clubes, porLiga: fus.porLiga });
     run.hechos.push(y); run.actual = 0; run.clubsAct = 0;
+    await histGhAnio(run, y, fus.filas, fus.clubes, fus.porLiga);   // Fase 133
     await histRunGuardar(run);
     await xdbBorrar(`h|${run.id}|p|${y}|`); await xdbBorrar(`h|${run.id}|c|${y}|`);
   }
   run.fin = true; run.t1 = Date.now();
   await histRunGuardar(run);
+  if (ghActivo() && !_ghPermMal) await ghSubirPendientes(true);   // los que fallaron en el camino (corte de red)
   } finally { xCorriendo(null); }
   setProgress(100);
   if (window._histVacias.length) {
@@ -3193,6 +3389,15 @@ function histFila(p, club, liga) {
   return fila;
 }
 
+function histJS(year, filas, clubes, porLiga) {
+  const lgs = Object.keys(porLiga || {}).sort();
+  return `// Planteles históricos — temporada ${year}\n`
+    + (lgs.length ? `// ${lgs.map(l => l + ' (' + Object.keys(porLiga[l]).length + ')').join(' · ')}\n` : '')
+    + `// ${filas.length} jugadores · ${clubes} clubes · generado por extractor.html\n`
+    + `(window.PLAYERS_DB_HIST=window.PLAYERS_DB_HIST||{})[${year}]=[\n`
+    + filas.map(r => JSON.stringify(r)).join(',\n')
+    + `\n];\n`;
+}
 function histDescargar(year, filas, clubes, porLiga) {
   // El archivo se ENCHUFA solo: declara su temporada dentro de PLAYERS_DB_HIST
   // sin pisar PLAYERS_DB. El juego lo carga con un <script> y, si no está, no
@@ -3200,13 +3405,7 @@ function histDescargar(year, filas, clubes, porLiga) {
   // ⚠️ El encabezado dice QUÉ LIGAS trae. Decía "fútbol argentino" fijo, y
   // con 25 ligas eso es mentira y además es el único lugar donde se puede
   // mirar qué hay adentro sin abrir 1,3 MB de filas.
-  const lgs = Object.keys(porLiga || {}).sort();
-  const js = `// Planteles históricos — temporada ${year}\n`
-    + (lgs.length ? `// ${lgs.map(l => l + ' (' + Object.keys(porLiga[l]).length + ')').join(' · ')}\n` : '')
-    + `// ${filas.length} jugadores · ${clubes} clubes · generado por extractor.html\n`
-    + `(window.PLAYERS_DB_HIST=window.PLAYERS_DB_HIST||{})[${year}]=[\n`
-    + filas.map(r => JSON.stringify(r)).join(',\n')
-    + `\n];\n`;
+  const js = histJS(year, filas, clubes, porLiga);
   const blob = new Blob([js], { type: 'text/javascript' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
