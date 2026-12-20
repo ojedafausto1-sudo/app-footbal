@@ -291,7 +291,7 @@ for (const y of anios) for (const r of H[y]) {
 }
 // filas sin nada al final: se recortan, como las escribe el extractor
 for (const y of anios) for (const r of H[y]) {
-  if (r.length > 19 && !(r[19] > 0) && !r[20]) r.length = 19;
+  if (r.length > 19 && !(r[19] > 0) && !r[20] && !(r[21] > 0)) r.length = 19;   // r[21] = minutos (Fase 138)
   if (r.length === 19 && !(r[17] > 0) && !(r[18] > 0)) r.length = 17;
 }
 

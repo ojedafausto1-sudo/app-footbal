@@ -20,7 +20,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `extractor.html` | Herramienta para bajar datos de SportDB/Transfermarkt |
 | `netlify/functions/sportdb.js` | Proxy (soporta transfermarkt, flashscore, tmapi, tmcoach) |
 | `netlify/functions/kit.js` | Dibuja camisetas y escudos en PNG para cargarlos en otro juego (Fase 108). `/kit/<c1>-<c2>-<tipo>.png` |
-| `cloudflare-worker/sportdb-cache.js` | Mismo proxy + caché KV, y desde la Fase 116 las **salas online** del Draft (`api=sala`). El usuario lo tiene desplegado |
+| `cloudflare-worker/sportdb-cache.js` | Mismo proxy + caché KV, desde la Fase 116 las **salas online** del Draft (`api=sala`) y desde la 138 las estadísticas por temporada (`api=tmleist`). El usuario lo tiene desplegado: **hay que volver a pegarlo en Cloudflare** para tener la 138 |
 | `tools/worker-local.js` | Corre el Worker REAL en la compu con un KV en memoria (Fase 116): `node tools/worker-local.js 8787`. Lo usa `tests/fase116.js` |
 | `draft-cartas.js` + `tools/draft-cartas.js` | Las 9.104 cartas del modo Draft (Fase 113, regeneradas en la 135 con `v:3`), **generadas**: `node tools/draft-cartas.js` las saca con las medias del juego de cada temporada. No se editan a mano (los índices son el código de un equipo) |
 | `trayectorias.js` + `tools/trayectorias.js` | Los ex clubes de los 12.721 jugadores de la base de hoy que pasaron por 2+ clubes o salieron de una cantera (Fase 136), **generados** cruzando las temporadas históricas: `node --max-old-space-size=4096 tools/trayectorias.js`. Se carga a demanda al arrancar una partida (0,9 MB) |
@@ -28,7 +28,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138` |
 
 ## Formato de `players-db.js`
 
@@ -36,8 +36,13 @@ Las columnas nuevas van **siempre al final** para no romper bases viejas:
 
 ```
 [num, nombre, pos, edad, nac, club, liga, valorM, pie,
- contratoHasta, alturaCm, pos2, clausulaM, goles, asistencias, partidos, nac2]
+ contratoHasta, alturaCm, pos2, clausulaM, goles, asistencias, partidos, nac2,
+ valorRef, añoRef, traspaso, estimado, minutos]
 ```
+
+Goles, asistencias, partidos (13-15) y minutos (21) son de la **temporada
+anterior** y las baja el extractor con la casilla 📊 (Fase 138); hoy vienen
+en 0 en todas las bases.
 
 ## Reglas de diseño que el usuario pidió explícitamente
 
@@ -11831,6 +11836,50 @@ se retiren puedan hacerse DT"*.
   técnico" y llega un mensaje con los nombres.
 
 `tests/fase137.js`, **21 checks**.
+
+## Fase 138: las estadísticas por temporada y la media que las usa
+
+*"Que el extractor también tenga en cuenta la posición, la nacionalidad y las
+estadísticas, y con esos datos crear un nuevo sistema de valoraciones."* La
+posición y la nacionalidad ya se bajaban (y la media ya usa el puesto: el
+arquero +3, `ratPosMod`); lo que no había eran estadísticas: **las columnas
+13-15 existían y venían en 0 en todas las bases** (medido: 0 de 17.388 hoy, 0
+de 22.501 en 2017).
+
+- **Worker** (`2026.12-stats`, `?api=ping` dice `estadisticas:true`):
+  `api=tmleist&path=/verein/{id}/saison/{año}` baja la página de rendimiento
+  del club ("Leistungsdaten") y `parseLeist` saca de cada fila el link al
+  perfil, los enteros después de la última bandera (convocado, partidos,
+  goles, asistencias, amarillas…) y los minutos (la celda con apóstrofo). El
+  caché lleva la versión del parser (`LEIST_PARSER`). 🛑 **Ni las URLs ni el
+  parser están verificados contra el sitio** (403 desde acá): se probaron con
+  filas armadas como las de Transfermarkt, y la respuesta trae `diag` (y
+  `muestraHTML` con `&debug=1`) para arreglarlo en una vuelta.
+- **Extractor**: casilla **📊 Bajar también las estadísticas** (duplica los
+  pedidos; queda en la corrida, así que se respeta al retomar). Se pegan al
+  plantel por id de TM o por nombre y van a 13-15 y a **r[21]** (minutos).
+  Sin la casilla la fila es la de siempre. El Worker viejo no las tiene y
+  🔌 Probar lo dice.
+- `tools/hist-valores.js` ya no recorta la fila si trae minutos.
+- **La media** (`statsAdj`, dentro de `P()`): producción
+  ((goles + 0,6·asist) por partido contra lo normal del puesto, `STATS_BENCH`:
+  un 9 hace 0,45, un central 0,03) pesada por puesto (`STATS_PESO`, el arquero
+  0) y regularidad (28+ partidos +1, menos de 12 −0,5), por la muestra
+  (completo con 20 partidos), entre −2,5 y +3. Con menos de 8 partidos no
+  toca nada. Medido: un 9 con 25 goles y 7 asistencias en 34 suma **+2,4**;
+  uno con 2 en 30, **−1**.
+- ⚠️ **`P()` metía esas columnas como partidos y goles de la temporada EN
+  CURSO** (`goals:gls, apps:aps`): con estadísticas reales habría roto
+  leyendas, debuts y el rendimiento semanal. Ahora la temporada arranca en 0 y
+  lo bajado queda en **`p.statsPrev`** `{g,a,pj}` (la ficha lo muestra).
+- **Hoy no mueve una sola media** (el test lo verifica fila por fila): se
+  activa cuando se vuelva a extraer con la casilla. La base de hoy
+  (`players-db.js`) sale de SportDB y no la trae; las temporadas históricas
+  (incluida la "2026" del histórico) sí.
+
+`tests/fase138.js`, **21 checks**. `fase103` y `fase116` buscaban textos
+exactos del extractor y del Worker que cambiaron (la fila con minutos, la
+versión `2026.12-stats`): ahora aceptan las dos formas.
 
 ## Deploy
 

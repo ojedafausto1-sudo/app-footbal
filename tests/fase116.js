@@ -39,7 +39,8 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   console.log('\n═══ EL WORKER ═══');
   const P = (op, b) => fetch(W.url + '/?api=sala&op=' + op, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(async r => ({ st: r.status, j: await r.json() }));
   const ping = await fetch(W.url + '/?api=ping').then(r => r.json());
-  chk('el ping dice salas:true y la versión nueva', ping.salas === true && /salas/.test(ping.version), ping.version);
+  // la versión cambia con cada fase del Worker (Fase 138: 2026.12-stats): lo que lee el juego es `salas:true`
+  chk('el ping dice salas:true y una versión 2026.12 o posterior', ping.salas === true && /^2026\.12/.test(ping.version), ping.version);
   const c1 = await P('crear', { nombre: 'Los <b>pibes</b> de la cuadra con un nombre larguísimo', cupo: 4 });
   chk('crear devuelve una sala de 6 letras, el nombre limpio y una clave', /^[A-Z2-9]{6}$/.test(c1.j.sala.id) && !/[<>]/.test(c1.j.sala.nombre) && c1.j.sala.nombre.length <= 30 && /^[A-Z2-9]{12}$/.test(c1.j.clave), c1.j.sala.nombre);
   chk('la sala pública no muestra la clave', !('clave' in c1.j.sala));

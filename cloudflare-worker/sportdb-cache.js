@@ -42,12 +42,13 @@
 
 // Se sube cada vez que cambia algo que el extractor necesita saber.
 // `?api=ping` la devuelve: es la forma de verificar que el deploy tomó.
-const WORKER_VERSION = '2026.12-salas';
+const WORKER_VERSION = '2026.12-stats';
 // Fase 103: el parser de planteles cambió (el valor de mercado ya no es el
 // traspaso). La clave del caché de tmkader lleva esta marca para que un
 // plantel parseado con el código viejo NO vuelva a salir del KV durante 30
 // días: con la misma clave, actualizar el Worker no habría cambiado nada.
 const KADER_PARSER = 'v2';
+const LEIST_PARSER = 'v1';     // Fase 138: el caché de tmleist lleva la versión del parser
 
 const DEFAULT_TTL = 60 * 60 * 24 * 30; // 30 días — los valores TM cambian pocas veces por temporada
 
@@ -83,26 +84,28 @@ export default {
         ok: true,
         worker: 'sportdb-cache',
         version: WORKER_VERSION,
-        apis: ['transfermarkt', 'flashscore', 'tmapi', 'tmcoach', 'tmkader', 'tmclubs'],
+        apis: ['transfermarkt', 'flashscore', 'tmapi', 'tmcoach', 'tmkader', 'tmclubs', 'tmleist'],
         historicos: true,
         // Fase 103: el valor de mercado sale de la celda, no del traspaso
         valorDeMercado: true,
         cacheKV: !!env.CACHE,
         // Fase 116: salas de torneos online del Draft
         salas: true,
+        // Fase 138: estadísticas por temporada (partidos, goles, asistencias, minutos)
+        estadisticas: true,
       });
     }
     if (api === 'sala') return salaApi(request, env, u);
-    if (!key && api !== 'tmapi' && api !== 'tmcoach' && api !== 'tmkader' && api !== 'tmclubs') {
+    if (!key && api !== 'tmapi' && api !== 'tmcoach' && api !== 'tmkader' && api !== 'tmclubs' && api !== 'tmleist') {
       return json({ error: 'Missing API key' }, 400);
     }
-    if (!['transfermarkt', 'flashscore', 'tmapi', 'tmcoach', 'tmkader', 'tmclubs'].includes(api)) {
-      return json({ error: 'api debe ser transfermarkt, flashscore, tmapi, tmcoach, tmkader o tmclubs' }, 400);
+    if (!['transfermarkt', 'flashscore', 'tmapi', 'tmcoach', 'tmkader', 'tmclubs', 'tmleist'].includes(api)) {
+      return json({ error: 'api debe ser transfermarkt, flashscore, tmapi, tmcoach, tmkader, tmclubs o tmleist' }, 400);
     }
 
     // La clave de caché NO incluye la API key: si cambiás de cuenta
     // de SportDB, el caché acumulado se sigue aprovechando.
-    const cacheKey = api === 'tmkader' ? `${api}:${KADER_PARSER}:${path}` : `${api}:${path}`;
+    const cacheKey = api === 'tmkader' ? `${api}:${KADER_PARSER}:${path}` : api === 'tmleist' ? `${api}:${LEIST_PARSER}:${path}` : `${api}:${path}`;
 
     // 1. ¿Está en KV?
     if (!fresh && env.CACHE) {
@@ -174,7 +177,7 @@ export default {
       }
       text = JSON.stringify({ coach, url: usedUrl });
 
-    } else if (api === 'tmkader' || api === 'tmclubs') {
+    } else if (api === 'tmkader' || api === 'tmclubs' || api === 'tmleist') {
       // ═══════════════════════════════════════════════════════════════
       // PLANTELES HISTÓRICOS — Transfermarkt guarda todas las temporadas
       //
@@ -199,7 +202,17 @@ export default {
       if (!m) return json({ error: 'path: /verein/{id}/saison/{año} o /wettbewerb/{id}/saison/{año}' }, 400);
       const id = m[1], year = m[2] || '';
 
-      const urls = api === 'tmkader'
+      // Fase 138: la página de RENDIMIENTO del club en esa temporada
+      // ("Leistungsdaten"): partidos, goles, asistencias y minutos de cada uno.
+      // ⚠️ Las URLs y el parser NO están verificados contra el sitio real (403
+      // desde donde se programó): si `diag.parseados` da 0, mirá `muestraHTML`.
+      const urls = api === 'tmleist'
+        ? [
+            `https://www.transfermarkt.com/-/leistungsdaten/verein/${id}/plus/1?reldata=%26${year || ''}`,
+            `https://www.transfermarkt.com/-/leistungsdaten/verein/${id}/reldata/%26${year || ''}/plus/1`,
+            `https://www.transfermarkt.es/-/leistungsdaten/verein/${id}/plus/1?reldata=%26${year || ''}`,
+          ]
+        : api === 'tmkader'
         ? [
             `https://www.transfermarkt.com/-/kader/verein/${id}${year ? '/saison_id/' + year : ''}/plus/1`,
             `https://www.transfermarkt.es/-/kader/verein/${id}${year ? '/saison_id/' + year : ''}/plus/1`,
@@ -227,7 +240,7 @@ export default {
         return json({ error: 'TM no respondió en ninguna URL', status, urls }, 502);
       }
 
-      const out = api === 'tmkader' ? parseKader(html, year) : parseClubes(html);
+      const out = api === 'tmkader' ? parseKader(html, year) : api === 'tmleist' ? parseLeist(html, year) : parseClubes(html);
       out.club = id; out.season = year || null;
       out.diag = Object.assign({ url: usedUrl, htmlLen: html.length }, out.diag || {});
       if (debug) out.diag.muestraHTML = (out._rawFirst || '').slice(0, 2500);
@@ -398,6 +411,47 @@ function parseKader(html, year) {
       conTraspaso: players.filter(p => p.fee > 0).length,
       conNac: players.filter(p => p.nat).length,
       conPos: players.filter(p => p.pos).length,
+      temporada: year || null } };
+}
+
+// ═══ FASE 138: LA PÁGINA DE RENDIMIENTO DEL CLUB ═══
+// Una fila por jugador. Se busca lo que es estable: el link al perfil (nombre
+// e id), las banderas (después de la última empiezan los números) y la celda
+// de minutos (la única con un apóstrofo: "2.345'"). En la vista detallada
+// ("plus/1") los enteros después de la bandera son: convocado, partidos,
+// goles, asistencias, amarillas, doble amarilla, rojas, entró, salió. Un "-"
+// es 0. Si hay menos columnas (vista compacta), se toman partidos y minutos.
+function parseLeist(html, year) {
+  const filas = rowsDe(html);
+  const players = [];
+  let raw = '';
+  for (const f of filas) {
+    if (!raw) raw = f;
+    const nm = f.match(/\/profil\/spieler\/(\d+)"[^>]*(?:title="([^"]*)")?[^>]*>([^<]{2,60})</i)
+            || f.match(/\/profil\/spieler\/(\d+)"[^>]*>\s*([^<]{2,60})</i);
+    if (!nm) continue;
+    const name = txt(nm[3] || nm[2] || '');
+    if (!name || /^\d+$/.test(name)) continue;
+    const corte = f.lastIndexOf('flaggenrahmen');
+    const resto = corte >= 0 ? f.slice(f.indexOf('</td>', corte)) : f;
+    const celdas = resto.split(/<td\b/i).slice(1).map(c => txt(c.replace(/^[^>]*>/, '')));
+    const ints = [];
+    let minutos = 0;
+    for (const c of celdas) {
+      if (/'\s*$/.test(c)) { minutos = +c.replace(/[^\d]/g, '') || 0; continue; }
+      if (/^\d{1,4}$/.test(c)) ints.push(+c);
+      else if (/^-$/.test(c)) ints.push(0);
+    }
+    let apps = 0, goals = 0, assists = 0, amarillas = 0, rojas = 0;
+    if (ints.length >= 9) { apps = ints[1]; goals = ints[2]; assists = ints[3]; amarillas = ints[4]; rojas = ints[5] + ints[6]; }
+    else if (ints.length >= 4) { apps = ints[0]; goals = ints[1]; assists = ints[2]; }
+    else if (ints.length >= 1) apps = ints[ints.length >= 2 ? 1 : 0];
+    players.push({ id: nm[1], name, apps, goals, assists, amarillas, rojas, minutos });
+  }
+  return { players, _rawFirst: raw,
+    diag: { filas: filas.length, parseados: players.length,
+      conPartidos: players.filter(p => p.apps > 0).length,
+      conMinutos: players.filter(p => p.minutos > 0).length,
       temporada: year || null } };
 }
 

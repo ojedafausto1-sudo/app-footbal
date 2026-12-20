@@ -97,7 +97,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   const HH = { 2000: [fl('Crack', 23, 0.1, 7), fl('Real', 25, 3, 12)], 2001: [fl('Crack', 24, 4)] };
   histRefValores(HH); histRefValores(HH);
   chk('la tasación de otro año no borra el traspaso', HH[2000][0][19] === 7 && HH[2000][0][17] === 4 && HH[2000][1][19] === 12, JSON.stringify(HH[2000][0].slice(17)));
-  chk('el extractor avisa si el Worker no separa el valor', /valorDeMercado/.test(ex) && /if \(p\.fee > 0\) fila\.push\(0, 0, p\.fee\)/.test(ex));
+  chk('el extractor avisa si el Worker no separa el valor', /valorDeMercado/.test(ex) && /if \(p\.fee > 0( \|\| p\.minutos > 0)?\) fila\.push\(0, 0, p\.fee( \|\| 0)?\)/.test(ex)   /* Fase 138: también con minutos */);
 
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
   const pg = await b.newPage({ viewport: { width: 1280, height: 760 } });

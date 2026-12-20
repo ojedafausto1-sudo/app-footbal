@@ -115,6 +115,8 @@ button.secondary{background:#1a3a6a;color:#e8edf5}
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
     <div><label style="font-size:11px">Desde</label><input id="histDesde" value="2024" style="width:90px"></div>
     <div><label style="font-size:11px">Hasta</label><input id="histHasta" value="2026" style="width:90px"></div>
+    <label style="font-size:11px;display:flex;gap:6px;align-items:center;cursor:pointer" title="Una página más por club: el doble de pedidos">
+      <input type="checkbox" id="histStats"> 📊 Bajar también las estadísticas (partidos, goles, asistencias, minutos) — duplica los pedidos</label>
   </div>
   <div style="font-size:10px;color:#5a7aaa;margin:8px 0 6px">
     Los IDs son los de la URL de Transfermarkt: <code>/wettbewerb/<b>AR1N</b></code>. Si cambiaron,
@@ -482,7 +484,7 @@ async function histPlantelX(run, clubId, y) {
   const k = `h|${run.id}|p|${y}|${clubId}`;
   const c = await xdbGet(k);
   if (c && c.players && c.players.length) { run._deCache = (run._deCache || 0) + 1; return c; }
-  const r = await histPlantel(clubId, y);
+  const r = await histPlantel(clubId, y, run.stats);
   // Un club que no bajó NO se guarda: al retomar se vuelve a intentar.
   if (r && (r.players || []).length) { await xdbPut(k, { players: r.players, diag: r.diag || null }); run.clubsAct = (run.clubsAct || 0) + 1; }
   return r;
@@ -503,6 +505,7 @@ async function histRetomar() {
   // los años, las ligas marcadas y los IDs ya resueltos.
   document.getElementById('histDesde').value = run.d;
   document.getElementById('histHasta').value = run.h;
+  { const st = document.getElementById('histStats'); if (st) st.checked = !!run.stats; }
   HIST_LIGAS.forEach((L, i) => { const el = document.getElementById('hl' + i); if (el) el.checked = false; });
   (run.ligas || []).forEach(L => {
     const el = document.getElementById('hl' + L.i); if (el) el.checked = true;
@@ -2105,7 +2108,7 @@ async function histClubes(compId, year) {
   return r.clubs || [];
 }
 
-async function histPlantel(clubId, year) {
+async function histPlantel(clubId, year, conStats) {
   let r = await apiGet(`/verein/${clubId}/saison/${year}`, 'tmkader');
   if (!r || !(r.players || []).length) {
     // Segunda oportunidad con pausa larga: el mismo patrón que ya salvó a
@@ -2113,6 +2116,21 @@ async function histPlantel(clubId, year) {
     // se saltea desaparece de esa temporada sin que nadie se entere.
     await sleep(5000);
     r = await apiGet(`/verein/${clubId}/saison/${year}`, 'tmkader');
+  }
+  // Fase 138: la página de rendimiento del club (partidos, goles, asistencias,
+  // minutos). Se pega a cada jugador por el id de TM, y si no, por nombre.
+  // Si falla, el plantel sirve igual: sólo quedan sin estadísticas.
+  if (conStats && r && (r.players || []).length) {
+    try {
+      const st = await apiGet(`/verein/${clubId}/saison/${year}`, 'tmleist');
+      const L = (st && st.players) || [];
+      const porId = {}, porNom = {};
+      L.forEach(q => { if (q.id) porId[q.id] = q; porNom[histNorm(q.name)] = q; });
+      let n = 0;
+      r.players.forEach(p => { const q = porId[p.id] || porNom[histNorm(p.name)]; if (!q) return;
+        p.apps = q.apps || 0; p.goals = q.goals || 0; p.assists = q.assists || 0; p.minutos = q.minutos || 0; n++; });
+      r.diag = Object.assign({}, r.diag || {}, { conStats: n, statsDiag: st && st.diag ? st.diag : null });
+    } catch (e) {}
   }
   return r;
 }
@@ -2149,6 +2167,8 @@ async function probarWorker() {
   }
   if (j && j.ok && j.historicos) {
     log(`   ✅ ACTUALIZADO — versión ${j.version}`);
+    log(j.estadisticas ? '   📊 Puede bajar estadísticas (partidos, goles, asistencias, minutos).'
+      : '   ⚠️ Esta versión NO baja estadísticas: para la casilla 📊, actualizalo con el archivo del repo.');
     log(`   Fuentes: ${(j.apis || []).join(', ')}`);
     log(j.cacheKV
       ? '   Caché KV conectado: re-bajar una temporada sale gratis.'
@@ -2451,7 +2471,8 @@ async function extraerHistorico(opt) {
   } else {
     await xdbBorrar('h|');
     run = { id: Date.now().toString(36), t0: Date.now(), d, h, ligas: ligas.map(L => Object.assign({}, L)),
-            conBase: Object.keys(base).length > 0, hechos: [], actual: 0, clubsAct: 0, fin: false };
+            conBase: Object.keys(base).length > 0, hechos: [], actual: 0, clubsAct: 0, fin: false,
+            stats: !!(document.getElementById('histStats') || {}).checked };
   }
   await histRunGuardar(run);
   xCorriendo('hist');
@@ -3379,13 +3400,16 @@ function histFila(p, club, liga) {
   const pie = /left|links/.test(p.foot || '') ? 'izq' : /both|beid/.test(p.foot || '') ? 'amb' : 'der';
   const num = parseInt(p.num, 10) || (pos === 'ARQ' ? 1 : pos.indexOf('DF') === 0 ? 4 : pos.indexOf('MC') === 0 ? 8 : 9);
   const cUntil = parseContractYear(p.contract) || 0;
+  // Fase 138: goles, asistencias y partidos van en las columnas 13-15 (que
+  // ya existían y venían siempre en 0) y los minutos en r[21].
   const fila = [num, String(p.name || ''), pos, p.age || 25, nat, club, liga,
-    p.value || 0.1, pie, cUntil, p.height || 0, '', 0, 0, 0, 0, nat2];
+    p.value || 0.1, pie, cUntil, p.height || 0, '', 0, p.goals || 0, p.assists || 0, p.apps || 0, nat2];
   // Fase 103: lo que se pagó por él al llegar va APARTE, en r[19] (r[17] y
   // r[18] son la tasación de otro año). El Worker viejo mandaba el traspaso
   // COMO valor; el nuevo (2026.11-valor) los separa. Sin valor de mercado y
   // con traspaso, tools/hist-valores.js lo estima desde el traspaso.
-  if (p.fee > 0) fila.push(0, 0, p.fee);
+  if (p.fee > 0 || p.minutos > 0) fila.push(0, 0, p.fee || 0);
+  if (p.minutos > 0) fila.push(0, p.minutos);
   return fila;
 }
 

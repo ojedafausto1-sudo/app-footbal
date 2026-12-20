@@ -2402,6 +2402,34 @@ const PERF_ADJ = {
 // NOMBRE: en la base de 2014 hay otros dos Enzo Pérez, uruguayos de 24
 // años, que también se llevaban el +5. Sólo vale en la base de hoy (ni en un
 // año viejo ni en un evento de leyendas) y para el veterano de 28+.
+// ═══ FASE 138: LA MEDIA TAMBIÉN MIRA LO QUE HIZO EN LA CANCHA ═══
+// La media sale del VALOR de mercado (valToRat), que ya trae el puesto (el
+// arquero +3), la edad y la liga (un jugador de una liga chica vale menos). Lo
+// que no trae es la temporada: el delantero que hizo 25 goles y el que no hizo
+// ninguno valen parecido si cuestan parecido. Cuando la base trae las
+// estadísticas (columnas 13-15: goles, asistencias, partidos — las baja el
+// extractor con la casilla 📊 y el Worker 2026.12-stats), se corrige:
+//   · producción: (goles + 0,6·asistencias) por partido contra lo normal del
+//     puesto (un 9 hace 0,45 por partido, un central 0,03), en escala log;
+//   · regularidad: 28+ partidos suma 1; menos de 12, resta medio.
+// Pesa según cuántos partidos jugó (completo con 20) y queda entre −2,5 y +3.
+// ⚠️ Con menos de 8 partidos no hay muestra y no toca nada. Hoy NINGUNA base
+// trae estadísticas (todo en 0), así que esto no mueve una sola media hasta
+// que se vuelva a extraer con la casilla puesta.
+const STATS_BENCH={DC:0.45,SD:0.40,EI:0.32,ED:0.32,MCO:0.28,MI:0.20,MD:0.20,MC:0.12,MCD:0.06,DFI:0.06,DFD:0.06,DFC:0.03};
+const STATS_PESO={DC:1,SD:1,EI:1,ED:1,MCO:1,MI:0.8,MD:0.8,MC:0.6,MCD:0.35,DFI:0.35,DFD:0.35,DFC:0.25,ARQ:0};
+function statsAdj(pos,gls,ast,aps){
+  aps=+aps||0; if(aps<8) return 0;
+  const b=STATS_BENCH[pos], w=STATS_PESO[pos]===undefined?0.5:STATS_PESO[pos];
+  let prod=0;
+  if(b!==undefined&&w>0){
+    const c=((+gls||0)+0.6*(+ast||0))/aps;
+    prod=Math.max(-2,Math.min(2.5,2.2*Math.log((c+0.02)/(b+0.02))))*w;
+  }
+  const reg=aps>=28?1:aps<12?-0.5:0;
+  const v=(prod+reg)*Math.min(1,aps/20);
+  return Math.round(Math.max(-2.5,Math.min(3,v))*10)/10;
+}
 function perfAdj(name,age){
   const v=PERF_ADJ[name]||0;
   if(!v)return 0;
@@ -2426,7 +2454,7 @@ function wageDeRat(rat){
 }
 function P(n,name,pos,age,nat,club,lg,val,rat_override,wage,_potIgnored,contractUntil,heightCm,pos2,clauseM,gls,ast,aps,nat2) {
   const rat = (rat_override > 0) ? Math.min(91,rat_override)
-    : Math.min(91, Math.max(55, valToRat(val, age, pos) + perfAdj(name, age)));
+    : Math.min(91, Math.max(55, Math.round(valToRat(val, age, pos) + perfAdj(name, age) + statsAdj(pos, gls, ast, aps))));
   const pot = Math.max(rat, valToPot(val, age, pos));
   // El vencimiento de contrato viene de la base real cuando está disponible
   // (lo usa todo el mercado: precontratos, libres, descuentos por poco vínculo).
@@ -2454,7 +2482,11 @@ function P(n,name,pos,age,nat,club,lg,val,rat_override,wage,_potIgnored,contract
     clause:clauseM||0,             // cláusula real (0 = se genera después)
     // Estadísticas reales de la temporada en curso: el jugador arranca con su
     // rendimiento de la vida real en vez de todo en cero.
-    goals:gls||0, assists:ast||0, apps:aps||0,
+    // Fase 138: las columnas 13-15 son la TEMPORADA ANTERIOR (lo que bajó el
+    // extractor), no la que se juega: arrancaban como partidos y goles de la
+    // temporada en curso y habrían roto leyendas, debuts y el rendimiento.
+    goals:0, assists:0, apps:0,
+    statsPrev:((+aps||0)>0)?{g:+gls||0,a:+ast||0,pj:+aps||0}:undefined,
     attrs:genA(pos,rat), injured:false
   };
 }
@@ -9505,6 +9537,7 @@ function openP(id, inSquad){
     <div style="display:none">
     </div>
     ${trayHTML(p)}
+    ${p.statsPrev?`<div class="mpanel" style="margin-bottom:10px;font-size:11px">📊 <b>Temporada anterior</b>: ${p.statsPrev.pj} partidos · ${p.statsPrev.g} goles · ${p.statsPrev.a} asistencias${statsAdj(p.pos,p.statsPrev.g,p.statsPrev.a,p.statsPrev.pj)?` <span style="color:var(--t3)">(a la media: ${statsAdj(p.pos,p.statsPrev.g,p.statsPrev.a,p.statsPrev.pj)>0?'+':''}${statsAdj(p.pos,p.statsPrev.g,p.statsPrev.a,p.statsPrev.pj)})</span>`:''}</div>`:''}
     <div style="margin-bottom:11px">${attrs}</div>
     <div style="display:flex;gap:5px;flex-wrap:wrap">
       ${sq ? `
