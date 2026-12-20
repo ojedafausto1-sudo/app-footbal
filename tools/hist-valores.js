@@ -109,6 +109,7 @@ const E_ADEL = [0.20, 0.30, 0.45, 0.56, 0.65, 0.70, 0.75, 0.80, 0.84];
 const E_ATRAS = [0.20, 0.32, 0.51, 0.64, 0.72, 0.76, 0.77, 0.79, 0.80];
 const eTraspaso = t => Math.min(0.70, 0.36 + 0.08 * t);
 const UNA_TEMPORADA = 0.10;   // una fila suelta puede ser un traspaso: pesa menos
+const ANCLA_MAX = 4;          // Fase 135: anclas a más de 4 años no cuentan (medido: 3 y 4 dan |err| 0,43; 6 y 8, 0,44)
 
 // ── carga ──
 const H = {}, CAB = {};
@@ -209,6 +210,15 @@ function estimar(J, e, con2026) {
   for (const q of [antes, despues]) {
     if (!q) continue;
     const d = e.y - q.y, k = Math.min(8, Math.abs(d));
+    // ⚠️ Fase 135: un ancla LEJANA no es una medición, es ruido. Suárez 2017
+    // se estimaba con sus €0,8M del Groningen de 2006 (20 años) proyectados 11
+    // años: la curva no sabe que fue un crack, el ancla pesaba casi lo mismo
+    // que el traspaso de €81,7M y lo bajaba de €40M a €16M (abajo de
+    // Arnautovic). Ni más de ANCLA_MAX (4) años, ni el valor de un pibe (≤21)
+    // proyectado más de 2 años hacia adelante: a esa edad el precio es pura
+    // proyección y no dice cuánto va a valer de grande.
+    if (Math.abs(d) > ANCLA_MAX) continue;
+    if (d > 2 && q.a <= 21) continue;
     // d>0: el ancla es de antes y se proyecta hacia adelante
     const err = (d >= 0 ? E_ADEL[k] : E_ATRAS[k]) + (q.suelta ? UNA_TEMPORADA : 0);
     ws.push(1 / (err * err)); ls.push(lnProyectar(q.v, q.a, q.y, e.r[3]));

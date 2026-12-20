@@ -155,15 +155,16 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const v = ventanasPases ? null : null;
     const _w = isTransferWindowOpen; window.isTransferWindowOpen = () => false;
     const p = G.market.find(x => !esLibre(x) && x.club !== G.teamName);
-    negStartPlayer(p.id); o.cerrado = /Libro de pases cerrado/.test(document.getElementById('modBody').textContent);
-    o.seguir = /Seguirlo/.test(document.getElementById('modBody').textContent); closeMod();
+    negStartPlayer(p.id); o.cerrado = /mercado está cerrado/.test(document.getElementById('modBody').textContent);
+    // Fase 134: ya no frena; se puede cerrar igual y llega cuando abra
+    o.seguir = /llega cuando abra/.test(document.getElementById('modBody').textContent); closeMod();
     window.isTransferWindowOpen = _w;
     o.kit = kitFor('Ind. Rivadavia').c1; o.kitDist = _kitDist(o.kit, KIT_PASTO);
     flash('✅ prueba', 'win'); const fl = [...document.querySelectorAll('.flash')].pop(); o.flash = fl ? fl.textContent : '';
     o.rep = document.getElementById('repTop').textContent;
     return o;
   });
-  chk('con el mercado cerrado, Fichar lo dice y ofrece seguirlo', K.cerrado && K.seguir);
+  chk('con el mercado cerrado, Fichar lo dice y deja cerrar el acuerdo para cuando abra', K.cerrado && K.seguir);
   chk('una camiseta verde no se pierde en el pasto', K.kitDist >= 90, K.kit);
   chk('el aviso no repite el emoji', (K.flash.match(/✅/g) || []).length === 1, K.flash);
   chk('la reputación se muestra sin decimales', /^\d+$/.test(K.rep), K.rep);

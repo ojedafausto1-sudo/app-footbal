@@ -22,12 +22,12 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `netlify/functions/kit.js` | Dibuja camisetas y escudos en PNG para cargarlos en otro juego (Fase 108). `/kit/<c1>-<c2>-<tipo>.png` |
 | `cloudflare-worker/sportdb-cache.js` | Mismo proxy + caché KV, y desde la Fase 116 las **salas online** del Draft (`api=sala`). El usuario lo tiene desplegado |
 | `tools/worker-local.js` | Corre el Worker REAL en la compu con un KV en memoria (Fase 116): `node tools/worker-local.js 8787`. Lo usa `tests/fase116.js` |
-| `draft-cartas.js` + `tools/draft-cartas.js` | Las 8.945 cartas del modo Draft (Fase 113), **generadas**: `node tools/draft-cartas.js` las saca con las medias del juego de cada temporada. No se editan a mano (los índices son el código de un equipo) |
+| `draft-cartas.js` + `tools/draft-cartas.js` | Las 9.104 cartas del modo Draft (Fase 113, regeneradas en la 135 con `v:3`), **generadas**: `node tools/draft-cartas.js` las saca con las medias del juego de cada temporada. No se editan a mano (los índices son el código de un equipo) |
 | `three.min.js` | three.js r160, **local** (el juego no pide nada por red). Se carga recién cuando hace falta 3D (Fase 71) |
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135` |
 
 ## Formato de `players-db.js`
 
@@ -11662,6 +11662,85 @@ El extractor no puede hablar con Claude, pero sí con GitHub.
   no hay token).
 
 `tests/fase133.js`, **15 checks**.
+
+## Fase 134: el precontrato y las compras con el mercado cerrado
+
+El presidente: *"cuando se le está por vencer el contrato a un jugador no se le
+puede firmar un precontrato, te manda a negociar directamente; y estaría bueno
+poder comprar con el mercado cerrado y que llegue cuando abra"*. Medido, tres
+cosas: la ficha de un jugador con 6 meses o menos sólo ofrecía **"Negociar
+ficha"** con el club; el precontrato se bloqueaba con el mercado cerrado (y a
+alguien le quedan 6 meses justo cuando el mercado está cerrado: semana 20+); y
+cuando salía, **el jugador llegaba en 2-5 días**, aunque el mensaje decía "me
+sumo cuando termine mi vínculo".
+
+- **`puedePrecontrato(p)`** (no libre, 1-6 meses): la ficha muestra
+  **📝 Precontrato (llega gratis)** primero, el mercado cambia "Fichar" por
+  "Precontrato" con el mercado cerrado, y "Negociar ficha" (`openNeg`) avisa y
+  ofrece ir al precontrato. Los términos (`negStartPlayer`) dan dos botones:
+  **precontrato** (llega en `contrato+1`) o **comprarlo ahora** con su club.
+- **El precontrato llega la temporada siguiente**: `firmaProgramar` pone
+  `f.llega = contrato+1` y `firmasTick` lo espera. Mientras tanto sale del
+  mercado y vive en `G.firmas` (`f.jug`); al llegar cumple los años que
+  pasaron (`f.temp0`).
+- **Comprar con el mercado cerrado**: se sacaron las siete porteras
+  (`openNeg`, `subNegI`, `negLoanOffer`, `payClause`, `buyHalfPass`,
+  `openSwap`, `negStartPlayer`) y los botones apagados del mercado.
+  - Por el embudo de firmas (cláusula, términos, la negociación larga):
+    `f.ventana=1` y `firmasTick` espera a `isTransferWindowOpen()`. Se cobra
+    al llegar, salvo los caminos que ya pagaron (`pagado:true`); si al llegar
+    el plantel está lleno, **se devuelve la ficha pagada**.
+  - Por `negExecDeal` (compra con el club, préstamo, canje, % del pase): la
+    negociación queda en **`espera_ventana`** y `weeklyNegotiations` la
+    ejecuta (y cobra) apenas abre. No entran rivales.
+  - El libre sigue llegando en el acto: no hay pase que inscribir.
+- `ventanaCerradaNota()` / `ventanaAbreTxt()` dicen cuándo abre. "📋 Mis
+  negociaciones" muestra **"Firmados que todavía no llegaron"**
+  (`firmasEsperaHTML`) y los cuenta.
+- Retro-compatible: una firma vieja sin `llega`/`ventana` llega como antes.
+
+`tests/fase134.js`, **25 checks**. `fase98` buscaba el cartel "Libro de pases
+cerrado", que ya no existe: ahora pide el aviso de que llega cuando abra.
+
+## Fase 135: el ancla lejana de los valores reconstruidos
+
+*"Luis Suárez en 2017 tenía 86 y Arnautovic 88."* Los dos valores eran
+reconstrucciones de la Fase 103 (el archivo traía los traspasos). La de Suárez
+promediaba lo que salía de su traspaso (€40M) con un **ancla** absurda: sus
+€0,8M del Groningen de 2006, a los 20 años, proyectados **11 años** con la
+curva, que pesaba casi lo mismo. Quedaba en **€16M**, abajo de Arnautovic.
+
+- `tools/hist-valores.js`: un ancla a más de **`ANCLA_MAX`=4 años** no cuenta,
+  y el valor de un pibe (≤21) tampoco se proyecta más de 2 años hacia
+  adelante. Medido contra el valor real de 2026: **|err| 0,45 → 0,43** y sesgo
+  −0,12 → −0,09 (3 y 4 dan 0,43; 6 y 8, 0,44).
+- Antes de tocar se midió la curva de edad **de las figuras** con los valores
+  reales del archivo (no los reconstruidos): plana hasta los 28 y después
+  0,82 · 0,71 · 0,68 por año, parecida a la del modelo. No era la curva.
+- Los 26 archivos se reescribieron (`--escribir`, idempotente). Suárez 2017
+  queda **€40,4M → 90**, Arnautovic **€21,6M → 85**. Figuras de 91 por año:
+  2000 9, 2008 18, 2014 11, 2017 10, 2020 8, 2025 4.
+- **Las cartas del Draft se regeneraron** (`v:3`, 9.104 cartas): un draft o
+  un código de la versión 2 se descarta, como prevé la Fase 113.
+- ⚠️ Sigue siendo una estimación: el arreglo de verdad es volver a extraer con
+  el Worker de la Fase 103, que separa valor y traspaso.
+
+- ⚠️ **El sorteo del Mundial repetía confederación** (lo destapó `fase114`
+  con las selecciones de 2006 recalculadas): eran 200 mezclas al azar y, si
+  ninguna cumplía, se quedaba con la última. `mdSorteo` ahora es una búsqueda
+  con vuelta atrás (orden de bombos y grupos de la semilla, sin
+  `Math.random`): si existe un sorteo válido lo encuentra; si no existe (más
+  de 16 europeos), se queda con el que menos repite.
+
+`tests/fase135.js`, **9 checks**. `fase113` pedía que el once "mezclado"
+tuviera química ≤45, un número que depende de qué cartas hay (con las nuevas
+daba 52): ahora pide la diferencia (≥35). `fase102` probaba un préstamo con
+el mercado cerrado: lo cierra con el mercado abierto (desde la Fase 134 el
+otro caso espera la ventana).
+
+🔶 `fase119` volvió a fallar en dos chequeos distintos ("la seguidilla frena
+en el banco" y "25 partidos sin trabarse"): con la versión anterior, 1 rojo en
+2 corridas; con la nueva, 2 en 6. Es el inestable de la Fase 128.
 
 ## Deploy
 

@@ -9505,7 +9505,8 @@ function openP(id, inSquad){
         <button class="btn bg bs" onclick="negStartPlayer('${p.id}')">🆓 Arreglar contrato (llega sin ficha)</button>
         <button class="btn bo bs" data-sigue="1" onclick="seguirToggle('${p.id}')">${sigo(p.id)?'★ Siguiendo':'☆ Seguir'}</button>
         ` : `
-        <button class="btn bg bs" onclick="openNeg('${p.id}')">🤝 Negociar ficha</button>
+        ${puedePrecontrato(p)?`<button class="btn bg bs" onclick="negStartPlayer('${p.id}')">📝 Precontrato (llega gratis)</button>`:''}
+        <button class="btn ${puedePrecontrato(p)?'bo':'bg'} bs" onclick="openNeg('${p.id}')">🤝 Negociar ficha</button>
         <button class="btn bo bs" data-sigue="1" onclick="seguirToggle('${p.id}')">${sigo(p.id)?'★ Siguiendo':'☆ Seguir'}</button>
         ${clauseOf(p)>0?`<button class="btn bo bs" onclick="payClause('${p.id}')">💥 Cláusula</button>`:''}
         <button class="btn bo bs" onclick="buyHalfPass('${p.id}')">➗ % del pase</button>
@@ -9729,7 +9730,6 @@ function openNeg(id){
   if(!G) return;
   const p=G.market.find(x=>x.id===id);
   if(!p){flash('Jugador no disponible','draw');return;}
-  if(!isTransferWindowOpen()){flash('🔒 Mercado cerrado — esperá la próxima ventana','loss');return;}
   if(libreBloquea(p,'club'))return;
   if(jerarquiaBloquea(p))return;
   if(negCortado(p.club)){ flash('📵 '+p.club+' no te atiende: la última oferta los ofendió. Probá en unas semanas','loss'); return; }
@@ -9773,6 +9773,8 @@ function openNeg(id){
       </div>
     </div>
     ${isTop?`<div class="note R" style="margin-bottom:8px">⭐ Jugador de alto perfil — negociación complicada</div>`:''}
+    ${puedePrecontrato(p)?`<div class="note" style="margin-bottom:8px;border-color:var(--gold)">📝 Le quedan <b>${contractMonths(p)} meses</b> de contrato: no hace falta pagarle a ${_esc(p.club)}. Con un <b>precontrato</b> llega gratis la temporada que viene. <button class="btn bg bs" style="margin-top:6px" onclick="closeMod();negStartPlayer('${id}')">📝 Ir al precontrato</button></div>`:''}
+    ${ventanaCerradaNota()}
     <div class="note">Contactá al agente para iniciar la negociación. Tenés hasta 3 rondas para acordar el traspaso.</div>
     <div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap">
       <button class="btn bg" onclick="negStep2()">📞 Contactar agente</button>
@@ -9921,7 +9923,6 @@ function ffpOk(){
 function subNegI(id, demand){
   const inp=document.getElementById('negInp');
   if(!inp||!G){flash('Error','loss');return;}
-  if(!isTransferWindowOpen()){flash('🔒 Mercado cerrado','loss');return;}
   if(!ffpOk())return;
   const offer=Math.round(parseFloat(inp.value)*10)/10;
   const p=G.market.find(x=>x.id===id);
@@ -10364,7 +10365,6 @@ function negLoanOffer(id){
   if(!G) return;
   const p=G.market.find(x=>x.id===id);
   if(!p){flash('Jugador no disponible','draw');return;}
-  if(!isTransferWindowOpen()){flash('🔒 Mercado cerrado','loss');return;}
   if(libreBloquea(p,'prestamo'))return;
   if(jerarquiaBloquea(p))return;
   const agent=_negAgent(p);
@@ -10643,6 +10643,20 @@ function getWindowStatus(){
   return `🔒 Mercado cerrado — abre el ${fechaTxt(prox.ini,1,false)} (en ${prox.ini-w} sem)`;
 }
 
+// Fase 134: con el mercado cerrado ya se puede comprar. El acuerdo se cierra
+// igual y el jugador llega cuando abre la ventana (`firmaProgramar` marca
+// `f.ventana`, `negExecDeal` deja la negociación en 'espera_ventana').
+function ventanaAbreTxt(){
+  if(!G)return '';
+  const w=G.week||1, prox=ventanasPases().find(x=>x.ini>w);
+  return prox?`el ${fechaTxt(prox.ini,1,false)} (en ${prox.ini-w} sem)`:'con la pretemporada que viene';
+}
+function puedePrecontrato(p){ if(!p||esLibre(p))return false; const m=contractMonths(p); return m>0&&m<=6; }
+function ventanaCerradaNota(soloCompra){
+  if(!G||isTransferWindowOpen())return '';
+  return `<div class="note" style="margin:8px 0;border-color:var(--ora)">🔒 El mercado está cerrado. ${soloCompra?'Si lo comprás ahora, el acuerdo':'Podés cerrar el acuerdo igual:'} ${soloCompra?'se cierra igual y ':''}el jugador <b>llega cuando abra la ventana</b>, ${ventanaAbreTxt()}.</div>`;
+}
+
 // Estado del filtro de libres: es de la PANTALLA, no de la partida, así que
 // vive fuera de `G` igual que `_PT`, `_SPN` y `_DIL_FX`.
 let _mkLibres=false;
@@ -10757,7 +10771,7 @@ function renderMkt(){
   ${_mkLibres&&!totalFound?`<div style="padding:9px 11px;border-radius:6px;margin-bottom:8px;font-size:11px;background:rgba(255,255,255,.03);border:1px solid var(--bdr);color:var(--t2)">🆓 <b style="color:var(--green)">No hay agentes libres todavía.</b><br><span style="font-size:10px;color:var(--t3)">Los jugadores quedan libres cuando se les vence el contrato, y eso pasa <b>al cerrar la temporada</b>. Medido: la primera temporada arranca con 0 y después del cierre aparecen ~950. Mientras tanto, al que le quedan 6 meses o menos podés hacerle un <b>precontrato</b> y que llegue gratis.</span></div>`:''}
   ${(G._cmp||[]).length?`<button class="btn bg bs" style="width:100%;margin-bottom:8px" onclick="openCompare()">⚖️ Comparar (${G._cmp.length}/2)</button>`:''}
   <button class="btn bo bs" style="width:100%;margin-bottom:8px" onclick="openTransferLog()">📰 Últimos pases del mercado${(G.transferLog||[]).length?` <span style="color:var(--gold)">(${G.transferLog.length})</span>`:''}</button>
-  <button class="btn bo bs" style="width:100%;margin-bottom:8px" onclick="openNegsPanel()">📋 Mis negociaciones abiertas${(()=>{const n=(G.negs||[]).filter(x=>x.stage!=='cerrada').length;return n?` <span style="color:var(--gold)">(${n})</span>`:'';})()}</button>`;
+  <button class="btn bo bs" style="width:100%;margin-bottom:8px" onclick="openNegsPanel()">📋 Mis negociaciones abiertas${(()=>{const n=(G.negs||[]).filter(x=>x.stage!=='cerrada').length+(G.firmas||[]).filter(f=>f.llega||f.ventana).length;return n?` <span style="color:var(--gold)">(${n})</span>`:'';})()}</button>`;
   el.innerHTML = winBanner+oportunidadesHTML()+pl.map(p=>{
     // NIEBLA DE GUERRA: la chapa (⭐/🌟/💡) sale del rating real, así que sin
     // informe se reemplaza por 🔎 SIN INFORME, y las insignias no se muestran.
@@ -10778,8 +10792,8 @@ function renderMkt(){
         return '';})()}${p.forceSale?'<div style="font-size:8px;color:var(--red)">🔥 QUIERE SALIR</div>':''}</div>
       <div>${potK(p)}</div>
       <div style="display:flex;gap:3px">
-        <button class="btn bg bs" onclick="event.stopPropagation();negStartPlayer('${p.id}')" ${winOpen?'':'disabled style="opacity:.4"'} title="Arreglar primero con el jugador, después con el club">🤝 Fichar</button>
-        <button class="btn bo bs" onclick="event.stopPropagation();loanIn('${p.id}')" ${winOpen?'':'disabled style="opacity:.4"'}>📥</button>
+        <button class="btn bg bs" onclick="event.stopPropagation();negStartPlayer('${p.id}')" title="${winOpen?'Arreglar primero con el jugador, después con el club':'Mercado cerrado: si cerrás el acuerdo, llega cuando abra'}">${(!winOpen&&puedePrecontrato(p))?'📝 Precontrato':'🤝 Fichar'}</button>
+        <button class="btn bo bs" onclick="event.stopPropagation();loanIn('${p.id}')" title="${winOpen?'Préstamo':'Préstamo (llega cuando abra el mercado)'}">📥</button>
       </div>
     </div>`;
   }).join('')+((totalFound>pl.length&&pl.length<150)?`<button class="btn bo bs" style="width:100%;margin:6px 0 10px" onclick="mkVerMas()">⬇️ Mostrar ${Math.min(MK_PAGINA,Math.min(150,totalFound)-pl.length)} más (de ${totalFound})</button>`:'');
@@ -27233,7 +27247,6 @@ function payClause(id){
   if(!G)return;
   const p=G.market.find(x=>x.id===id);
   if(!p){flash('Jugador no disponible','draw');return;}
-  if(!isTransferWindowOpen()){flash('🔒 Mercado cerrado','loss');return;}
   if(libreBloquea(p,'clausula'))return;
   if(jerarquiaBloquea(p,true))return; // la cláusula saltea al club, no al jugador
   const cl=clauseOf(p);
@@ -27287,7 +27300,6 @@ function buyHalfPass(id){
   if(!G)return;
   const p=G.market.find(x=>x.id===id);
   if(!p){flash('Jugador no disponible','draw');return;}
-  if(!isTransferWindowOpen()){flash('🔒 Mercado cerrado','loss');return;}
   if(libreBloquea(p,'pase'))return;
   window._pctSel=0.5;
   const btn=pc=>{const cost=Math.round(p.val*pc*1.1*10)/10;return `<button class="btn ${pc===0.5?'bg':'bo'} bs pctBtn" data-p="${pc}" onclick="selPct('${p.id}',${pc})" style="flex:1">${Math.round(pc*100)}%<br><span style="font-size:9px">${fv(cost)}</span></button>`;};
@@ -27373,7 +27385,6 @@ function openSwap(id){
   if(!G)return;
   const p=G.market.find(x=>x.id===id);
   if(!p){flash('Jugador no disponible','draw');return;}
-  if(!isTransferWindowOpen()){flash('🔒 Mercado cerrado','loss');return;}
   if(libreBloquea(p,'canje'))return;
   if(jerarquiaBloquea(p))return;
   const opts=G.squad.filter(q=>!q.injured).sort((a,b)=>b.val-a.val).slice(0,25);
@@ -36395,21 +36406,10 @@ function negStartPlayer(pid){
   if(!G)return;
   const p=G.market.find(x=>x.id===pid); if(!p)return;
   if(negFind(pid)){flash('Ya tenés una negociación abierta por este jugador','draw');return;}
-  // Fase 98: con el libro de pases cerrado el botón no hacía nada. Ahora lo
-  // dice, cuándo abre, y deja seguirlo para que el ojeador avise.
-  if(typeof isTransferWindowOpen==='function'&&!isTransferWindowOpen()&&!esLibre(p)&&!(G.armado&&!G.armado.cerrado)){
-    const st=(typeof getWindowStatus==='function')?getWindowStatus():'';
-    const yaSigo=(typeof sigo==='function')&&sigo(pid);
-    showMod(`<button class="mclose" onclick="closeMod()">✕</button>
-      <div class="mtitle">🔒 Libro de pases cerrado</div>
-      <div class="note" style="margin:8px 0">No se puede fichar a <b>${p.name}</b> hasta que abra el mercado. ${st?'<br><span style="color:var(--t3)">'+String(st).replace(/<[^>]+>/g,'')+'</span>':''}</div>
-      <div style="font-size:11px;color:var(--t2);margin-bottom:10px">Si lo seguís, el ojeador te avisa si lo compra otro club, si queda libre o si entra en zona de precontrato.</div>
-      <div style="display:flex;gap:6px">
-        <button class="btn bg" style="flex:1" ${yaSigo?'disabled':''} onclick="seguirToggle('${pid}');closeMod()">${yaSigo?'★ Ya lo seguís':'⭐ Seguirlo para cuando abra'}</button>
-        <button class="btn bo" style="flex:1" onclick="closeMod()">Cerrar</button>
-      </div>`);
-    return;
-  }
+  // Fase 98 cortaba acá con el libro de pases cerrado. Fase 134: ya no. El
+  // precontrato (6 meses o menos) se firma en cualquier momento, como en la
+  // realidad, y una compra cerrada con el mercado cerrado queda esperando: el
+  // jugador llega cuando abre la ventana (`firmaProgramar` / `negExecDeal`).
   if(cupoBloquea(p,true))return;           // Fase 129: antes se caía al firmar
   const wage=negPretension(p);
   const _recRep=negRepPide();
@@ -36426,8 +36426,9 @@ function negStartPlayer(pid){
     ${_recRep>1?`<div style="font-size:10px;color:var(--t3);margin:-2px 0 6px">Incluye ${Math.round((_recRep-1)*100)}% más por la reputación de ${G.teamName||'tu club'}: para venir a un club chico pide más.</div>`:''}
     <div style="font-size:10px;color:var(--t3);margin-bottom:6px">Con lo que pide, firma. Si ofrecés menos, puede aceptar o no.</div>
     <div style="font-size:10px;color:var(--t3);margin:-2px 0 6px">Al firmar se paga una prima de 4 semanas de sueldo por año de contrato (con ${wage}k y 3 años, ${fv(Math.round(wage*3*4/1000*10)/10)}).</div>
-    ${pre?`<div class="note" style="margin:8px 0;border-color:var(--gold)">📝 Le quedan <b>${months} meses</b>: podés firmar un <b>precontrato</b> y que llegue <b>gratis</b> la próxima temporada, sin pagar ficha.</div>`:''}
+    ${pre?`<div class="note" style="margin:8px 0;border-color:var(--gold)">📝 Le quedan <b>${months} meses</b>: podés firmar un <b>precontrato</b> y que llegue <b>gratis</b> la próxima temporada (${(p.contract||G.season)+1}), sin pagar ficha. Hasta entonces sigue en ${_esc(p.club)}. El precontrato se firma aunque el mercado esté cerrado.</div>`:''}
     ${free?`<div class="note" style="margin:8px 0;border-color:var(--green)">🆓 Está <b>libre</b>: no hay club con el que negociar. Si acepta los términos, es tuyo.</div>`:''}
+    ${(!free&&!pre)?ventanaCerradaNota():''}
     <div style="margin:10px 0">
       <div style="font-size:11px;color:var(--t3);margin-bottom:3px">Sueldo semanal</div>
       ${nPair('negWg',Math.round(wage*0.6),Math.round(wage*1.8),wage,1,'','k')}
@@ -36436,7 +36437,10 @@ function negStartPlayer(pid){
       <div style="font-size:11px;color:var(--t3);margin-bottom:3px">Años de contrato</div>
       ${nPair('negYr',1,5,3,1,'','a')}
     </div>
-    <button class="btn bg" style="width:100%" onclick="negSendPlayer('${p.id}',${wage},${free?1:0},${pre?1:0})">📨 Enviarle la propuesta al jugador</button>
+    ${pre?`<button class="btn bg" style="width:100%" onclick="negSendPlayer('${p.id}',${wage},0,1)">📝 Precontrato: llega gratis en ${(p.contract||G.season)+1}</button>
+    <button class="btn bo" style="width:100%;margin-top:6px" onclick="negSendPlayer('${p.id}',${wage},0,0)">🤝 Comprarlo ahora (con ${_esc(p.club)})</button>
+    ${ventanaCerradaNota(true)}`
+    :`<button class="btn bg" style="width:100%" onclick="negSendPlayer('${p.id}',${wage},${free?1:0},0)">📨 Enviarle la propuesta al jugador</button>`}
     <div style="font-size:9px;color:var(--t3);text-align:center;margin-top:6px">Te va a contestar en unos días.</div>
   `);
 }
@@ -36522,6 +36526,16 @@ function negCashOut(n){
 }
 // El club aceptó: se ejecuta la operación según su tipo
 function negExecDeal(n,p){
+  // Fase 134: con el mercado cerrado el acuerdo queda firme pero el jugador
+  // llega cuando abre la ventana. La plata se cobra ese día (`weeklyNegotiations`).
+  if(!isTransferWindowOpen()&&!esLibre(p)){
+    if(n.stage!=='espera_ventana'){
+      n.stage='espera_ventana';
+      addPhoneMsg('board','Secretaría Deportiva',`🔒 Acuerdo cerrado con <b>${_esc(p.club)}</b> por <b>${p.name}</b>. El libro de pases está cerrado: llega cuando abra, ${ventanaAbreTxt()}.`,'🏛️');
+      lg('🔒',`${p.name}: acuerdo cerrado, llega cuando abra el mercado`);
+    }
+    return;
+  }
   // En un canje salen jugadores: contarlos como si se quedaran hacía que un
   // 2x1 con el plantel al tope se rechazara aunque el neto entrara.
   const _salen=(n.kind==='canje')?[(n.deal||{}).mineId,(n.deal||{}).mine2Id].filter(Boolean):[];
@@ -36866,6 +36880,11 @@ function weeklyNegotiations(){
     const p=G.market.find(x=>x.id===n.pid);
     if(!p){return;}                      // ya no está en el mercado: se cae
     if(n.wait>0){n.wait--;keep.push(n);return;}
+    if(n.stage==='espera_ventana'){                 // Fase 134
+      if(isTransferWindowOpen()) negExecDeal(n,p);
+      if(n.stage!=='cerrada') keep.push(n);
+      return;
+    }
     if(n.stage==='esperando_jugador'){
       // ¿Le sirve el sueldo? Fase 97: lo que pide ya trae tu reputación
       // adentro, y firma si llegás a su piso (nunca más arriba de lo que pide).
@@ -37059,7 +37078,28 @@ function firmaProgramar(p,cfg){
     pagado:!!cfg.pagado,fee:cfg.fee||cfg.price||0,sellOn:cfg.sellOn||0,
     clausula:(cfg.clausula===undefined?null:cfg.clausula),
     isPre:!!cfg.isPre,motivo:cfg.motivo||'',cuotas:cfg.cuotas||null,jug:p});
+  // Fase 134: el precontrato llegaba en 2-5 días, como cualquier fichaje,
+  // aunque el mensaje decía "me sumo cuando termine mi vínculo". Ahora espera
+  // a la temporada siguiente al fin de su contrato (`llega`). Y lo que se
+  // cierra con el mercado cerrado espera a que abra la ventana (`ventana`).
+  const _f=G.firmas[G.firmas.length-1];
+  _f.temp0=G.season;
+  const _pre=!!cfg.isPre&&!esLibre(p);
+  if(_pre) _f.llega=Math.max(G.season,p.contract||G.season)+1;
+  else if(!esLibre(p)&&!isTransferWindowOpen()) _f.ventana=1;
   G.market=G.market.filter(x=>x.id!==p.id);   // ya está apalabrado: sale del mercado
+  if(_f.llega){
+    lg('📝',`${p.name}: precontrato firmado, llega en ${_f.llega}`);
+    addPhoneMsg('agent',p.name,`📝 Firmé el precontrato. Termino la temporada en <b>${_esc(p.club)}</b> y me sumo en <b>${_f.llega}</b>, sin ficha.`,'📝');
+    flash(`📝 ${p.name}: precontrato firmado, llega en ${_f.llega}`,'draw');
+    return true;
+  }
+  if(_f.ventana){
+    lg('🔒',`${p.name}: acuerdo cerrado con el mercado cerrado, llega cuando abra`);
+    addPhoneMsg('agent',p.name,`🔒 Acuerdo cerrado por <b>${p.name}</b>. Como el libro de pases está cerrado, se suma cuando abra la ventana, ${ventanaAbreTxt()}.`,'📝');
+    flash(`🔒 ${p.name}: acuerdo cerrado, llega cuando abra el mercado`,'draw');
+    return true;
+  }
   lg('🩺',`${p.name}: acuerdo cerrado, pasa la revisión médica`);
   addPhoneMsg('agent',p.name,
     `🩺 Acuerdo cerrado por <b>${p.name}</b>. Ahora pasa la revisión médica y firma en los próximos días.`,'📝');
@@ -37071,12 +37111,20 @@ function firmasTick(){
   if(!G||!G.firmas||!G.firmas.length)return;
   const quedan=[];
   G.firmas.forEach(f=>{
+    if(f.llega&&(G.season||0)<f.llega){quedan.push(f);return;}      // Fase 134: precontrato
+    if(f.ventana&&!isTransferWindowOpen()){quedan.push(f);return;}  // Fase 134: espera la ventana
     if(f.dias>0){f.dias--;quedan.push(f);return;}
     const p=f.jug; if(!p)return;
+    // Si pasó una temporada mientras esperaba, cumplió años (no estaba en el
+    // mercado, así que `nextSeason` no lo tocó).
+    if(f.temp0&&(G.season||0)>f.temp0){ p.age=(p.age||25)+((G.season||0)-f.temp0); f.temp0=G.season; }
     // Las condiciones se revisan de nuevo el día de la firma: entre el acuerdo
     // y la revisión pudo llenarse el plantel o irse la plata.
     if(G.squad.length>=PLANTEL_MAX){
-      addPhoneMsg('board','Secretaría Deportiva',`❌ No pudimos inscribir a <b>${p.name}</b>: el plantel está lleno (${PLANTEL_MAX}).`,'🏛️');
+      addPhoneMsg('board','Secretaría Deportiva',`❌ No pudimos inscribir a <b>${p.name}</b>: el plantel está lleno (${PLANTEL_MAX}).${f.pagado&&f.fee>0?` Nos devuelven los ${fv(f.fee)}.`:''}`,'🏛️');
+      // Fase 134: si la ficha ya se había pagado, se devuelve (con la espera
+      // de la ventana pueden pasar semanas entre el pago y la inscripción).
+      if(f.pagado&&f.fee>0){ G.budget=Math.round((G.budget+f.fee)*10)/10; finAnota('otros_in',f.fee,'Devolución: no se pudo inscribir a '+p.name); }
       G.market.push(p); return;
     }
     if(f.price>G.budget){
@@ -37224,11 +37272,12 @@ function openNegsPanel(){
   const ns=G.negs.filter(n=>n.stage!=='cerrada');
   const label={esperando_jugador:'⏳ Esperando al jugador',jugador_ok:'✅ El jugador arregló — falta el club',
     esperando_club:'⏳ Esperando respuesta del club',contraoferta:'💬 Contraoferta del club',
-    rechazada:'❌ Rechazada',precontrato_listo:'📝 Precontrato firmado',
+    rechazada:'❌ Rechazada',precontrato_listo:'📝 Precontrato firmado',espera_ventana:'🔒 Cerrado: llega cuando abra el mercado',
     club_pend:'⏳ El club está evaluando',club_contra:'💬 Contraoferta del club'};
   showMod(`
     <button class="mclose" onclick="closeMod()">✕</button>
     <div class="mtitle">📋 Negociaciones abiertas</div>
+    ${firmasEsperaHTML()}
     ${!ns.length?'<div class="note">No tenés operaciones en curso. Buscá un jugador en el mercado y arrancá por los términos personales.</div>':
       ns.map(n=>{
         const p=G.market.find(x=>x.id===n.pid);
@@ -37251,6 +37300,15 @@ function openNegsPanel(){
         </div>`;
       }).join('')}
   `);
+}
+// Fase 134: los que ya firmaron y todavía no llegaron (precontrato o
+// mercado cerrado). Viven en G.firmas con `llega` / `ventana`.
+function firmasEsperaHTML(){
+  const fs=((G&&G.firmas)||[]).filter(f=>f.llega||f.ventana);
+  if(!fs.length)return '';
+  return `<div class="mpanel-t" style="margin:2px 0 6px">✍️ Firmados que todavía no llegaron</div>`+fs.map(f=>`<div class="mpanel" style="margin-bottom:6px;padding:8px;display:flex;justify-content:space-between;gap:8px;align-items:center">
+    <div><div style="font-weight:700;font-size:12px">${_esc(f.name)}</div><div style="font-size:9px;color:var(--t3)">${_esc(f.desde||'')} · ${f.wage}k/sem · ${f.years} años${f.fee>0?' · '+fv(f.fee):''}</div></div>
+    <div style="font-size:10px;color:var(--gold);text-align:right">${f.llega?`📝 Precontrato<br><span style="font-size:9px;color:var(--t3)">llega en ${f.llega}</span>`:`🔒 Llega al abrir<br><span style="font-size:9px;color:var(--t3)">${ventanaAbreTxt()}</span>`}</div></div>`).join('');
 }
 function negAcceptCounter(pid){
   const n=negFind(pid), p=G.market.find(x=>x.id===pid);
@@ -44876,18 +44934,43 @@ function mdArmarAnio(y,cb){
   if(+y===2026) go(); else cargarTemporada(y,ok=>{ if(!ok){ cb(null); return; } go(); });
 }
 function mdSorteo(eqs,seed){
+  // Fase 135: el sorteo eran 200 mezclas al azar y, si ninguna cumplía, se
+  // quedaba con la última aunque repitiera confederación. Con las selecciones
+  // de 2006 recalculadas (valores nuevos) caía justo ahí. Ahora es una
+  // búsqueda con vuelta atrás: el orden de los bombos y de los grupos sale de
+  // la semilla, y si existe un sorteo válido lo encuentra. Sólo si no existe
+  // (más de 16 europeos, por ejemplo) se queda con el que menos repite.
   const rng=drRng(drH(seed+':sorteo'));
-  for(let vuelta=0;vuelta<200;vuelta++){
-    const G=[[],[],[],[],[],[],[],[]]; let ok=true;
-    for(let b=0;b<4;b++){
-      const bombo=eqs.slice(b*8,b*8+8).map((e,i)=>b*8+i);
-      for(let i=bombo.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [bombo[i],bombo[j]]=[bombo[j],bombo[i]]; }
-      bombo.forEach((t,g)=>G[g].push(t));
+  const tope=c=>c==='UEFA'?2:1;
+  const G=[[],[],[],[],[],[],[],[]], cn=G.map(()=>({}));
+  const bombos=[0,1,2,3].map(b=>{ const x=eqs.slice(b*8,b*8+8).map((e,i)=>b*8+i);
+    for(let i=x.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [x[i],x[j]]=[x[j],x[i]]; } return x; });
+  const ordenG=[0,1,2,3,4,5,6,7]; for(let i=7;i>0;i--){ const j=Math.floor(rng()*(i+1)); [ordenG[i],ordenG[j]]=[ordenG[j],ordenG[i]]; }
+  let pasos=0;
+  const pone=(b,k,laxo)=>{
+    if(b===4)return true;
+    if(k===8)return pone(b+1,0,laxo);
+    if(++pasos>200000)return false;
+    const t=bombos[b][k], c=eqs[t].conf;
+    for(const g of ordenG){
+      if(G[g].length!==b)continue;
+      if(!laxo&&(cn[g][c]||0)>=tope(c))continue;
+      G[g].push(t); cn[g][c]=(cn[g][c]||0)+1;
+      if(pone(b,k+1,laxo))return true;
+      G[g].pop(); cn[g][c]--;
     }
-    for(const g of G){ const cn={}; g.forEach(t=>{ const c=eqs[t].conf; cn[c]=(cn[c]||0)+1; });
-      for(const c in cn) if(cn[c]>(c==='UEFA'?2:1)) ok=false; }
-    if(ok||vuelta===199) return G;
+    return false;
+  };
+  if(pone(0,0,false))return G;
+  // no hay sorteo válido: el que menos repite entre mezclas al azar
+  let mejor=null, peor=1e9;
+  for(let v=0;v<200;v++){
+    const H=[[],[],[],[],[],[],[],[]];
+    bombos.forEach(x=>{ const y=x.slice(); for(let i=7;i>0;i--){ const j=Math.floor(rng()*(i+1)); [y[i],y[j]]=[y[j],y[i]]; } y.forEach((t,g)=>H[g].push(t)); });
+    let mal=0; H.forEach(g=>{ const c={}; g.forEach(t=>{ c[eqs[t].conf]=(c[eqs[t].conf]||0)+1; }); for(const k in c) mal+=Math.max(0,c[k]-tope(k)); });
+    if(mal<peor){ peor=mal; mejor=H; }
   }
+  return mejor;
 }
 const MD_FECHAS=[[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]];
 function mdNuevo(y,eqs,seed){

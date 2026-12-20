@@ -82,7 +82,8 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('mismo país y misma liga: verde (2); sólo país o sólo club: amarillo (1); nada: rojo (0)', Q.L.verde === 2 && Q.L.amar === 1 && Q.L.club === 1 && Q.L.rojo === 0, JSON.stringify(Q.L));
   chk('la segunda nacionalidad conecta; "UNK" no', Q.L.nat2 === 1 && Q.L.unk === 0);
   chk('fuera de puesto rinde menos (arquero de 9: 0,35) y MI/EI son el mismo puesto', Q.F.arqCampo === 0.35 && Q.F.campoArq === 0.35 && Q.F.natural === 1 && Q.F.pos2 >= 0.98 && Q.F.cerca < 1, JSON.stringify(Q.F));
-  chk('un once de españoles de LaLiga tiene más química que uno mezclado', Q.qt >= 90 && Q.qm <= 45, Q.qt + ' contra ' + Q.qm);
+  // La mezcla sale de las cartas que haya (regeneradas en la Fase 135): se pide la diferencia, no un número fijo
+  chk('un once de españoles de LaLiga tiene más química que uno mezclado', Q.qt >= 90 && Q.qt - Q.qm >= 35, Q.qt + ' contra ' + Q.qm);
   chk('el capitán suma un punto y el arquero de delantero se queda sin química', Q.capSuma === 1 && Q.qfDC < Q.qtDC && Q.maxT <= 100, 'capitán +' + Q.capSuma + ', DC ' + Q.qtDC + '→' + Q.qfDC);
 
   console.log('\n═══ TODO SALE DE LA SEMILLA ═══');

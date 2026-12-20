@@ -134,7 +134,11 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const m = G.market.find(p => p.lg === 'Italia' && p.rat >= 70);
     const n = { pid: m.id, kind: 'prestamo', bid: 0, bonus: 0, wage: 20, years: 1, stage: 'aceptada', deal: { cost: 1, semanas: 30 } };
     G.budget = 999; G.week = 30;
+    // Fase 134: con el mercado cerrado el préstamo espera a la ventana; acá se
+    // prueba la cesión que cruza la temporada, así que se cierra con el mercado abierto
+    const _w = isTransferWindowOpen; window.isTransferWindowOpen = () => true;
     negExecDeal(n, m);
+    window.isTransferWindowOpen = _w;
     (G.firmas || []).forEach(f => f.dias = 0); try { firmasTick(); } catch (e) { }
     const p = G.squad.find(q => q.id === m.id);
     o.entro = !!p; o.lg = p && p.lg; o.until = p && p.loanUntil;

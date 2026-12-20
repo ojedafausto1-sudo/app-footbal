@@ -53,7 +53,7 @@ const MIN=80, VERS=3, SEP=3, DESDE=2000, HASTA=2026;
  const clubs=[...new Set(elegidas.map(f=>f.c))].sort(), ligas=[...new Set(elegidas.map(f=>f.l))].sort();
  const ci={},li={}; clubs.forEach((c,i)=>ci[c]=i); ligas.forEach((l,i)=>li[l]=i);
  const c=elegidas.map(f=>[f.n,f.p,f.p2,f.r,f.na,f.n2,ci[f.c],li[f.l],f.e,f.y,f.a,+f.k.split('|')[1]]);
- const obj={v:2,min:MIN,cols:['nombre','pos','pos2','media','nac','nac2','club','liga','edad','anio','altura','nacimiento'],clubs,ligas,c};
+ const obj={v:3,min:MIN,cols:['nombre','pos','pos2','media','nac','nac2','club','liga','edad','anio','altura','nacimiento'],clubs,ligas,c};
  const txt='// Cartas del modo Draft (Fase 113). Lo genera tools/draft-cartas.js: no lo edites a mano.\n'+
    '// '+c.length+' cartas de '+DESDE+'-'+HASTA+', media '+MIN+' o más.\nwindow.DRAFT_CARTAS='+JSON.stringify(obj)+';\n';
  fs.writeFileSync(path.join(RAIZ,'draft-cartas.js'),txt);
