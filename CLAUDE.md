@@ -23,11 +23,12 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `cloudflare-worker/sportdb-cache.js` | Mismo proxy + caché KV, y desde la Fase 116 las **salas online** del Draft (`api=sala`). El usuario lo tiene desplegado |
 | `tools/worker-local.js` | Corre el Worker REAL en la compu con un KV en memoria (Fase 116): `node tools/worker-local.js 8787`. Lo usa `tests/fase116.js` |
 | `draft-cartas.js` + `tools/draft-cartas.js` | Las 9.104 cartas del modo Draft (Fase 113, regeneradas en la 135 con `v:3`), **generadas**: `node tools/draft-cartas.js` las saca con las medias del juego de cada temporada. No se editan a mano (los índices son el código de un equipo) |
+| `trayectorias.js` + `tools/trayectorias.js` | Los ex clubes de los 12.721 jugadores de la base de hoy que pasaron por 2+ clubes o salieron de una cantera (Fase 136), **generados** cruzando las temporadas históricas: `node --max-old-space-size=4096 tools/trayectorias.js`. Se carga a demanda al arrancar una partida (0,9 MB) |
 | `three.min.js` | three.js r160, **local** (el juego no pide nada por red). Se carga recién cuando hace falta 3D (Fase 71) |
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137` |
 
 ## Formato de `players-db.js`
 
@@ -11741,6 +11742,95 @@ otro caso espera la ventana).
 🔶 `fase119` volvió a fallar en dos chequeos distintos ("la seguidilla frena
 en el banco" y "25 partidos sin trabarse"): con la versión anterior, 1 rojo en
 2 corridas; con la nueva, 2 en 6. Es el inestable de la Fase 128.
+
+## Fase 136: los ex clubes de cada jugador
+
+El presidente: *"si traigo a Paredes de vuelta a Boca, él sabe que jugó en
+Boca y puede ser ídolo; si no está en Boca, por ahí no quiere negociar con
+River; y cuando se retiran los podés poner en la comisión directiva"*.
+
+- **El dato**: `tools/trayectorias.js` agrupa a cada jugador de las 26
+  temporadas + la base de hoy por nombre y año de nacimiento ±1 (la regla de
+  `hist-valores`) y anota sus pasos `[club, desde, hasta, canterano]`
+  (canterano = primer club y apareció con ≤19). Con los 128.000 jugadores
+  pesaba **6,3 MB**; se guardan sólo los que siguen en la base de hoy:
+  **12.721 jugadores, 1.115 clubes, 0,86 MB**. La clave es el año de
+  nacimiento de la base de hoy; el juego lo busca como `temporada − edad` ±2.
+  ⚠️ Una partida histórica ve sólo a los que llegan a hoy, cortados en su
+  temporada (`trayDe(p,hasta)`).
+- **Se carga a demanda** (`trayCargar`, desde `updateUI`) y **todo funciona
+  sin el archivo**: sin él nadie tiene pasado. Nada se guarda en el jugador
+  (`_trayCache` vive fuera de `G`).
+- Los clubes se comparan normalizados (`mismoClub`/`trayNorm`: sin tildes ni
+  afijos): 'Fc Barcelona' del histórico y 'Barcelona' de hoy son el mismo.
+  ⚠️ Un club que cambió de nombre de verdad queda como dos (el histórico trae
+  'Inter Miami Cf' y la base de hoy 'Miami').
+- **Vuelve a un club donde jugó**: pide **×0,90** (×0,85 si salió de la
+  cantera), y al llegar (`trayLlegada`, desde `movAnota('entra')`, el embudo
+  de todas las llegadas) la antigüedad cuenta lo que jugó antes. Con 4+
+  temporadas (o canterano con 2+) **vuelve como ídolo**: humor +4, moral +10,
+  noticia. Con 5+ (o canterano con 3+) **entra directo a las leyendas**
+  (`vuelta:1`, los partidos estimados en 28 por temporada).
+- **Se hizo en tu clásico** (`trayRival`, 2+ temporadas o canterano en un club
+  de `esClasico`): el canterano o el de 4+ temporadas **no viene**, y el de 2-3
+  tampoco la mitad de las veces (fijo por nombre); si viene, pide **×1,35**.
+  Va en `jugadorTeAtiende`, así que vale para las cinco vías, la cláusula y
+  las oportunidades. Medido con River: 113 jugadores del mercado se hicieron
+  en Boca (Banega, Ezequiel Muñoz…).
+- ⚠️ **El botón "Fichar" del mercado no tenía portero**: `negStartPlayer`
+  (la vía principal desde la Fase 97) no llamaba a `jerarquiaBloquea`, así que
+  el clásico y la jerarquía de las Fases 16-17 se esquivaban por ahí. Ahora sí
+  (en un precontrato se saltea la parte del club, como en la cláusula).
+- **El plantel con el que arrancás** (`trayPlantelInicial`, una vez por
+  partida, `G._trayIni`): Paredes queda canterano de Boca y con la antigüedad
+  de lo que jugó antes.
+- **Se retira en otro club** (`trayRetiro`, en el retiro del mercado): si jugó
+  3+ temporadas en tu club (o canterano con 2+), queda en **`G.exIdolos`**
+  (planos, tope 20) y `juntaTick` lo trae a la Comisión Directiva
+  `JUNTA_ESPERA` temporadas después, cuando no hay una leyenda esperando.
+- La ficha muestra **🧭 Ex clubes** (`trayHTML`): dorado tu club, rojo el
+  clásico, 🌱 la cantera.
+
+`tests/fase136.js`, **18 checks**.
+
+## Fase 137: la filial, comprar y dejarlo cedido, y los empleados del club
+
+Lo que faltaba del mismo pedido: *"si contratás un jugador menor de 18 lo
+puedas mandar a jugar con el filial para que no se estanque, comprar un
+jugador y dejarlo cedido en su equipo, contratar empleados: entrenador de
+reserva, más gente para la junta directiva, ayudante de campo; y que los que
+se retiren puedan hacerse DT"*.
+
+- **La filial** (`p.filial`, un booleano; botón en la ficha, chapita 🌱 en el
+  plantel): para los de **`FILIAL_EDAD`=20** o menos. Sale del once (se tapa el
+  hueco) y del banco: lo excluyen los siete filtros que arman el equipo
+  (`autoFill`, `taparHueco`, `suplDisponible`, `buildBenchPool`…). En
+  `weeklyTraining` su rendimiento es el de un titular (`filialRf()` =
+  `FILIAL_RF` 0,15 + 0,07 por nivel del entrenador de reserva) en vez del −0,94
+  del que no juega, que multiplicaba el crecimiento por 0,12. Medido con un
+  clon: **+3 de media en 20 semanas en la filial contra +0 en el banco**. No
+  reclama minutos al DT (`weeklyPlayerDt` +0,6) y al pasar los 20 vuelve solo
+  (`filialSemana`). El que llega con 17 trae un aviso.
+- **Comprar y dejarlo cedido**: casilla en la oferta al club (`#negCede`,
+  `n.cede`). El club acepta un poco más fácil (+0,08) porque lo sigue
+  teniendo; al firmar, `firmasTick` llama a `cederAlVendedor`, que lo saca por
+  el embudo (`sacarDelPlantel(…,'cesion')`) y lo anota en `G.loaned` por
+  **`CEDE_SEM`=40 semanas**: vuelve como cualquier cesión.
+- **Cuerpo técnico**: rol nuevo **Entrenador de Reserva (filial)**
+  (`staffLevels.reserva`, 3 niveles), y el asistente técnico ahora se llama
+  **Ayudante de campo**, que es lo que era.
+- **Dirigentes contratados** (`JUNTA_CARGOS`, panel en la Comisión): tesorero
+  (gastos operativos −4%), marketing (patrocinios +5%, en `sponIncome`), socios
+  (+0,3 de humor por semana) y obras (−15% de plazo). Cada uno con alta y
+  sueldo mensual, que entra en los gastos del mes (`juntaSueldosMes`). La
+  Comisión llega a **6** con ellos, y ⚠️ **no le sacan el lugar a un ídolo**:
+  `juntaSumar` y `juntaTick` cuentan sólo a los que no tienen `cargo`.
+- **Retirados que se hacen DT**: ya existía (Fase 84: el 40% de los retirados
+  del mercado con 74+ entra al pool de técnicos, y tu plantel elige camino
+  con `retiroCamino`), pero no se veía. Ahora la noticia dice "arranca como
+  técnico" y llega un mensaje con los nombres.
+
+`tests/fase137.js`, **21 checks**.
 
 ## Deploy
 

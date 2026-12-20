@@ -3366,7 +3366,7 @@ const STAFF_ROLES = [
     ]
   },
   {
-    id:'asst', role:'Asistente Técnico', icon:'📋',
+    id:'asst', role:'Ayudante de campo (asistente técnico)', icon:'📋',
     desc:'Suma al rating efectivo del DT en partidos.',
     levels:[
       {lv:1, name:'Básico',          salary:0,  cost:0,   tag:'Incluido'},
@@ -3417,6 +3417,18 @@ const STAFF_ROLES = [
       {lv:0, name:'No contratado',   salary:0,  cost:0,   tag:'No contratado'},
       {lv:1, name:'Formador',        salary:6,  cost:2.5, tag:'Contratar'},
       {lv:2, name:'Ex-cantera Elite',salary:12, cost:5,   tag:'Nivel 2'},
+    ]
+  },
+  {
+    // Fase 137: el que dirige la filial. Los pibes que mandás ahí crecen como
+    // titulares; con él, más (filialRf).
+    id:'reserva', role:'Entrenador de Reserva (filial)', icon:'🧢',
+    desc:'Dirige la filial: los pibes que mandás a jugar ahí crecen más rápido.',
+    levels:[
+      {lv:0, name:'No contratado',   salary:0,  cost:0,   tag:'No contratado'},
+      {lv:1, name:'Entrenador de reserva', salary:6,  cost:1.5, tag:'Contratar'},
+      {lv:2, name:'Formador de primera',   salary:14, cost:4,   tag:'Nivel 2'},
+      {lv:3, name:'Ex-DT de selección juvenil', salary:26, cost:8, tag:'Nivel 3'},
     ]
   },
 ];
@@ -3478,8 +3490,9 @@ const SPN_WIN_BONUS=0.5;
 function spnWinBonus(s){ if(!s)return 0; return Math.round(Math.min(s.winBonus||0,(s.income||0)*SPN_WIN_BONUS)*1000)/1000; }
 function sponIncome(s){
   if(!s)return 0;
-  const base=s.income||0;
-  if(s.dyn!=='stad')return base;
+  const _mk=(typeof juntaCargo==='function'&&G&&juntaCargo('mkt'))?1.05:1;   // Fase 137
+  const base=(s.income||0)*_mk;
+  if(s.dyn!=='stad')return Math.round(base*1000)/1000;
   return Math.round(base*namingFactor()*1000)/1000;
 }
 function spnUpfront(s){ return Math.round(sponIncome(s)*s.weeks*0.35*10)/10; }
@@ -8319,7 +8332,7 @@ function autoFill(){
   // Peñarol, eso solo le comía el 11% de la fuerza del equipo (el tope de
   // posMod) y el mejor plantel de Uruguay salía 15º de 15. Se llenan primero
   // los puestos con menos candidatos naturales, que es como se arma un equipo.
-  const _cands=(sp)=>G.squad.filter(p=>!p.injured&&!(p.susp>0)&&!p.colgado&&!p.selUp
+  const _cands=(sp)=>G.squad.filter(p=>!p.injured&&!(p.susp>0)&&!p.colgado&&!p.filial&&!p.selUp
       &&(sp.pos==='ARQ'?p.pos==='ARQ':p.pos!=='ARQ')
       &&posPenaltyFor(p,sp.pos)<=2).length;
   const _orden=sl.map((sp,i)=>({sp,i,n:sp?_cands(sp):99}))
@@ -8329,7 +8342,7 @@ function autoFill(){
     if(!s){G.slots[i]=null;return;}
     let best=null,bestScore=-1e9;
     for(const p of G.squad){
-      if(used.has(p.id)||p.injured||p.susp>0||p.colgado||p.selUp>0)continue;   // lesionado, suspendido, colgado o EN LA SELECCIÓN
+      if(used.has(p.id)||p.injured||p.susp>0||p.colgado||p.filial||p.selUp>0)continue;   // lesionado, suspendido, colgado o EN LA SELECCIÓN
       if(s.pos==='ARQ'&&p.pos!=='ARQ')continue;
       if(s.pos!=='ARQ'&&p.pos==='ARQ')continue;
       if(_ext>=CUPO_EXT&&typeof pIsForeign==='function'&&pIsForeign(p))continue;
@@ -8432,7 +8445,7 @@ function movAnota(tipo,p,det){
   G.movs=G.movs||[];
   // Fase 100: la fecha de llegada viaja con el jugador (dos números). La lee
   // recienFichado(): el que acaba de llegar no recibe ofertas.
-  if(tipo==='entra'){ p._llegoS=+G.season||0; p._llegoW=G.week||1; }
+  if(tipo==='entra'){ p._llegoS=+G.season||0; p._llegoW=G.week||1; try{ trayLlegada(p); }catch(e){} }
   G.movs.unshift({t:tipo,name:p.name,pos:p.pos,rat:p.rat,age:p.age,num:p.num,
     club:det.club||'',monto:det.monto||0,motivo:det.motivo||'',
     season:G.season,week:G.week||1});
@@ -8461,7 +8474,7 @@ function recienFichado(p){
 // esté sano y libre (no se saca a un titular para mandarlo al arco).
 function arqDeEmergencia(usados){
   const U=usados||new Set(Object.values(G.slots||{}).filter(Boolean));
-  return (G.squad||[]).filter(p=>!U.has(p.id)&&!p.injured&&!(p.susp>0)&&!p.colgado&&!(p.selUp>0)&&p.pos!=='ARQ')
+  return (G.squad||[]).filter(p=>!U.has(p.id)&&!p.injured&&!(p.susp>0)&&!p.colgado&&!p.filial&&!(p.selUp>0)&&p.pos!=='ARQ')
     .sort((a,b)=>a.rat-b.rat)[0]||null;
 }
 // Rellena un puesto del once con el mejor disponible para esa posición
@@ -8474,7 +8487,7 @@ function taparHueco(k){
   const _ext=(typeof extEnOnce==='function')?extEnOnce(null):0;
   let best=null,bestSc=-1e9;
   for(const p of G.squad){
-    if(usados.has(p.id)||p.injured||p.susp>0||p.colgado||p.selUp>0)continue;
+    if(usados.has(p.id)||p.injured||p.susp>0||p.colgado||p.filial||p.selUp>0)continue;
     if(s.pos==='ARQ'&&p.pos!=='ARQ')continue;
     if(s.pos!=='ARQ'&&p.pos==='ARQ')continue;
     if(_ext>=CUPO_EXT&&typeof pIsForeign==='function'&&pIsForeign(p))continue;
@@ -8727,7 +8740,7 @@ function cubrirIndisponibles(){
 // vez que la media se mueve.
 const SUPL_NOTA=7.8, SUPL_MIN=3, SUPL_VENT=4;
 function suplencias(){ return (G&&Array.isArray(G.suplencias))?G.suplencias:[]; }
-function suplDisponible(p){ return !!p&&!p.injured&&!(p.susp>0)&&!p.colgado&&!(p.selUp>0); }
+function suplDisponible(p){ return !!p&&!p.injured&&!(p.susp>0)&&!p.colgado&&!p.filial&&!(p.selUp>0); }
 function _suplJug(id){ return id?(G.squad||[]).find(q=>q.id===id):null; }
 function _suplSlotDe(id){ return Object.keys(G.slots||{}).find(k=>G.slots[k]===id); }
 function suplAnotar(tit,sup,motivo,k){
@@ -8949,6 +8962,7 @@ function updateUI(){
   try{ preseasonGarantizar(); }catch(e){}
   try{ arChequearFases(); }catch(e){ console.error('arChequearFases',e); }
   try{ dtHistTick(); }catch(e){}          // Fase 78: la galería de técnicos (estado, no dibujo)
+  try{ trayCargar(); trayPlantelInicial(); }catch(e){}   // Fase 136: los ex clubes
   const $ = id => document.getElementById(id);
   $('bTop').textContent=fv(G.budget);
   $('wTop').textContent=hoyTxt(false);$('wTop').title='Semana '+G.week+' · '+hoyTxt(true);
@@ -9360,6 +9374,7 @@ function rSq(f){
     if(p.susp>0)                  est.push(`<span class="badge baR" style="font-size:8px" title="Suspendido">🟥 ${p.susp} FECHA${p.susp>1?'S':''}</span>`);
     if((p.yellows||0)>=3&&!p.susp) est.push(`<span class="badge bau" style="font-size:8px" title="${p.yellows} amarillas: a las 5 se pierde un partido">🟨 ${p.yellows}</span>`);
     if(p.colgado)                 est.push('<span class="badge baR" style="font-size:8px" title="Apartado del plantel">🧊 COLGADO</span>');
+    if(p.filial)                  est.push('<span class="badge" style="font-size:8px;border-color:var(--green);color:var(--green)" title="Juega en la reserva">🌱 FILIAL</span>');
     if(p.wantsOut)                est.push('<span class="badge baR" style="font-size:8px">🚫 SE QUIERE IR</span>');
     if(typeof yaEsLeyenda==='function'&&yaEsLeyenda(p))
                                   est.push(`<span class="badge baLeg" style="font-size:8px" title="${LEYENDA_APPS}+ partidos o ${LEYENDA_GOLES}+ goles con la camiseta">👑 LEYENDA</span>`);
@@ -9489,6 +9504,7 @@ function openP(id, inSquad){
     })()}
     <div style="display:none">
     </div>
+    ${trayHTML(p)}
     <div style="margin-bottom:11px">${attrs}</div>
     <div style="display:flex;gap:5px;flex-wrap:wrap">
       ${sq ? `
@@ -9496,6 +9512,7 @@ function openP(id, inSquad){
         <button class="btn bo bs" onclick="loanPlayer('${p.id}')">📤 Ceder</button>
         <button class="btn bo bs" onclick="openPromises('${p.id}')">🤝 Promesas</button>
         <button class="btn bo bs" onclick="renew('${p.id}')">📋 Renovar</button>
+        ${(p.filial||filialPuede(p))?`<button class="btn bo bs" style="border-color:var(--green);color:var(--green)" onclick="filialToggle('${p.id}')" title="La filial: juega todas las semanas en la reserva y no se estanca">${p.filial?'⬆ Subir de la filial':'🌱 A la filial'}</button>`:''}
         ${(typeof puedeReconvertir==='function'&&puedeReconvertir(p).length)?`<button class="btn bo bs" onclick="openReconv('${p.id}')">${p.reconv?`⏳ ${p.reconv.a} (${p.reconv.resta} sem)`:'🔁 Reconvertir'}</button>`:''}
         <button class="btn bo bs" style="border-color:${p.colgado?'var(--green)':'var(--ora)'};color:${p.colgado?'var(--green)':'var(--ora)'}" onclick="toggleColgado('${p.id}')">${p.colgado?'🤝 Reintegrar':'🧊 Colgar'}</button>
         <button class="btn bo bs" style="border-color:var(--red);color:var(--red)" onclick="rescindPlayer('${p.id}')">🗑️ Rescindir</button>
@@ -9714,6 +9731,11 @@ function jerarquiaBloquea(p,viaClausula){
   }
   const j=jugadorTeAtiende(p);
   if(j.ok)return false;
+  if(j.rival){
+    flash(`❌ ${p.name} no quiere jugar en ${G.teamName}: se hizo en ${j.rival}`,'loss');
+    addPhoneMsg('agent',_negAgent(p).name,`📵 Olvidate. <b>${p.name}</b> ${j.cant?'salió de la cantera de':`jugó ${j.temps} temporadas en`} <b>${j.rival}</b>. Ponerse la camiseta de ${G.teamName} sería traicionar a su gente: ni lo quiere escuchar.`,'🤝');
+    return true;
+  }
   flash('❌ El jugador no está interesado en jugar en un club de nuestro nivel actual','loss');
   addPhoneMsg('agent',_negAgent(p).name,
     `📵 Te seré sincero: hablé con <b>${p.name}</b> y no está interesado en ${G.teamName} hoy por hoy. No es la plata — es el proyecto. Levantá el prestigio del club (te faltan unos <b>${j.falta} puntos</b> de reputación) y volvemos a hablar.`,'🤝');
@@ -9721,6 +9743,9 @@ function jerarquiaBloquea(p,viaClausula){
 }
 function jugadorTeAtiende(p){
   if(!p||!G)return {ok:true};
+  // Fase 136: el que se hizo en tu clásico rival no viene (lo decide él: vale
+  // también para la cláusula y para un libre)
+  try{ const r=trayRival(p); if(r&&r.duro&&!trayCon(p,G.teamName).temps) return {ok:false,rival:r.club,cant:r.cant,temps:r.temps}; }catch(e){}
   const rep=G.rep||50;
   if(p.rat>=JERARQUIA.ratCrack && rep<JERARQUIA.repMin)
     return {ok:false, falta:Math.round(JERARQUIA.repMin-rep)};
@@ -12442,6 +12467,7 @@ function weeklyPlayerDt(){
     let d;
     if(juega) d=1.6;
     else if(p.colgado) d=-3.2;
+    else if(p.filial) d=0.6;             // Fase 137: juega en la reserva, no reclama minutos
     else if(entro) d=0.4;
     else if(rol==='titular') d=-(0.8+Math.max(0,(p.rat-70))*0.05);
     // el recambio bueno y en edad de jugar quiere minutos; el resto lo acepta
@@ -12928,6 +12954,7 @@ function weeklyTraining(){
     // jugaba mal bajaba por las notas y el entrenamiento lo volvía a subir
     // hacia su potencial la semana siguiente (medido: 77 → 76 → 77).
     if(typeof p.notaProm==='number') rf+=(p.notaProm-6.5)*0.25;
+    if(p.filial) rf=Math.max(rf,filialRf());   // Fase 137: en la filial juega todas las semanas
     rf=Math.max(-1,Math.min(1,rf));
     p.rendim=Math.round(rf*100)/100;                            // visible para la UI
     // ═══ DECLIVE: por edad, PERO acelerado o frenado por el rendimiento ═══
@@ -13444,7 +13471,7 @@ function obraIniciar(u,tipo){
   // "Obras" de Finanzas quedaba vacío. Medido en la auditoría, el Real Madrid
   // gastó 432M en obras en una temporada sin que aparecieran en ningún lado.
   if(u&&u.cost>0) finAnota('obras',u.cost,'Obra: '+u.name);
-  const sem=obraSemanas(u);
+  const sem=Math.max(2,Math.round(obraSemanas(u)*((typeof juntaCargo==='function'&&juntaCargo('obr'))?0.85:1)));   // Fase 137
   G.activeConstructions.push({id:u.id,tipo,name:u.name,sem,total:sem,eff:u.eff||'',desde:G.week||1});
   const esCap=(u.eff||'').indexOf('cap+')===0;
   lg('🚧',`Empezó la obra: ${u.name} (${sem} semanas)`);
@@ -13833,7 +13860,8 @@ function rStaff(){
                      r.id==='asst'?['','','+4 DT ef.','+8 DT ef.'][lv]||'':
                      r.id==='psych'?['',' Contratado','Moral +2/sem',''][lv]||'':
                      r.id==='doctor'?['','−20% duración','−40% duración',''][lv]||'':
-                     r.id==='analyst'?['','Scouting +','Scouting ++',''][lv]||'':'';
+                     r.id==='analyst'?['','Scouting +','Scouting ++',''][lv]||'':
+                     r.id==='reserva'?['','Filial +','Filial ++','Filial +++'][lv]||'':'';
       return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06)">
         <div style="font-size:20px">${r.icon}</div>
         <div style="flex:1">
@@ -18474,7 +18502,8 @@ function juntaSumar(p,role,nivel){
   if(!G) return null;
   G.board=G.board||[];
   if(G.board.some(m=>m&&m.id===p.id)) return null;
-  if(G.board.length>=JUNTA_MAX) return null;
+  // Fase 137: los dirigentes contratados (`cargo`) no le sacan el lugar a un ídolo
+  if(G.board.filter(m=>m&&!m.cargo).length>=JUNTA_MAX) return null;
   const m={id:p.id, name:p.name, pos:p.pos||'', role:role||'Vocal',
            nivel:Math.round(nivel||55), desde:G.season};
   G.board.push(m);
@@ -18493,11 +18522,22 @@ function juntaSumar(p,role,nivel){
 // sobrevive con `activo:false` — y de ahí sale el dirigente, dos temporadas
 // después de irse, que es cuando en la realidad el ídolo vuelve de traje.
 function juntaTick(){
-  if(!G||!G.legends) return;
-  if(junta().length>=JUNTA_MAX) return;
-  const cand=G.legends.filter(l=>l&&!l.activo&&!junta().some(m=>m.id===l.id)
+  if(!G) return;
+  if(junta().filter(m=>m&&!m.cargo).length>=JUNTA_MAX) return;
+  const cand=(G.legends||[]).filter(l=>l&&!l.activo&&!junta().some(m=>m.id===l.id)
     && (G.season-(l.salio||l.desde||G.season))>=JUNTA_ESPERA);
-  if(!cand.length) return;
+  // Fase 136: los ex jugadores del club que se retiraron en otro lado
+  if(!cand.length){
+    const ex=(G.exIdolos||[]).filter(x=>!junta().some(m=>m.id===x.id||m.name===x.name)&&(G.season-x.salio)>=JUNTA_ESPERA)
+      .sort((a,b)=>(b.temps*30+b.rat)-(a.temps*30+a.rat))[0];
+    if(!ex) return;
+    G.exIdolos=G.exIdolos.filter(x=>x!==ex);
+    const dd=dirDeportivo(), role=(!dd||dd.generico)?'Director Deportivo':'Vocal';
+    if(dd&&dd.generico){ dd.role='Vocal';
+      addPhoneMsg('board','Comisión Directiva',`🏛️ <b>${dd.name}</b> deja la Dirección Deportiva y pasa a Vocal: el cargo lo toma <b>${ex.name}</b>, que jugó ${ex.temps} temporadas en el club.`,'🏛️'); }
+    juntaSumar({id:ex.id,name:ex.name,pos:ex.pos},role,Math.max(40,Math.min(88,Math.round((ex.rat||70)*0.55+ex.temps*3+(ex.cant?4:0)))));
+    return;
+  }
   // El de más peso en la historia del club es el que llega primero
   cand.sort((a,b)=>((b.apps||0)+(b.goals||0)*3)-((a.apps||0)+(a.goals||0)*3));
   const l=cand[0];
@@ -18827,13 +18867,18 @@ function retiroAzar(p){
 // 10 se hacen técnicos (al pool de libres). Los anónimos se van en silencio.
 var _retMerc=[];
 function retiroMercado(p){
-  _retMerc.push({name:p.name,club:p.club,age:p.age,rat:p.rat});
-  if(_hashN(p.name)%10<4) try{ _staffNuevoDT(p,{apps:250,goals:p.goals||0}); }catch(e){}
+  const r={name:p.name,club:p.club,age:p.age,rat:p.rat};
+  _retMerc.push(r);
+  // Fase 137: el 40% de los retirados conocidos (74+) se hace técnico y entra
+  // al mercado de DTs (ya era así desde la Fase 84); ahora la noticia lo dice
+  if(_hashN(p.name)%10<4) try{ if(_staffNuevoDT(p,{apps:250,goals:p.goals||0})) r.dt=1; }catch(e){}
 }
 function retiroMercadoNoticias(){
   if(!_retMerc.length||!G)return;
   const top=_retMerc.sort((a,b)=>b.rat-a.rat).slice(0,3);
-  top.forEach(r=>newsPush({w:'S'+(G.week||1),ic:'🎓',type:'misc',msg:`Se retira ${r.name} (${r.club}) a los ${r.age} años.`}));
+  top.forEach(r=>newsPush({w:'S'+(G.week||1),ic:'🎓',type:'misc',msg:`Se retira ${r.name} (${r.club}) a los ${r.age} años${r.dt?' y arranca como técnico: ya está en el mercado de DTs':''}.`}));
+  const dts=_retMerc.filter(r=>r.dt);
+  if(dts.length) addPhoneMsg('board','Secretaría Deportiva',`👔 Se retiraron y arrancan como técnicos: <b>${dts.slice(0,4).map(r=>_esc(r.name)).join(', ')}</b>${dts.length>4?` y ${dts.length-4} más`:''}. Ya están en el mercado de DTs (Cuerpo Técnico).`,'👔');
   lg('🎓',`Se retiraron ${_retMerc.length} jugadores conocidos del mercado: ${top.map(r=>r.name).join(', ')}${_retMerc.length>3?'…':''}`);
   _retMerc=[];
 }
@@ -19312,6 +19357,7 @@ function nextSeason(){
     if(p.rat !== oldRat) p.val = calcVal(p);
     if(seRetira(p)||retiroAzar(p)){ p._retirado=true; colgaron++;
       if((p.rat||0)>=74) try{ retiroMercado(p); }catch(e){}
+      try{ trayRetiro(p); }catch(e){}            // Fase 136: el que pasó por tu club
       // me guardo club/liga/nacionalidad para que suba un pibe de ese mismo club
       (G._retiradosMercado=G._retiradosMercado||[]).push({club:p.club,lg:p.lg,nat:p.nat});
       return; }                                                // misma regla que en tu plantel
@@ -20072,7 +20118,10 @@ function applyMatchResult(m, gf, ga, providedScorers){
   xiPlayers.forEach(p => { if(!p.apps) p.apps=0; p.apps++; });
   // Fase 87: un canterano que debuta. `careerTotals` porque `p.apps` vuelve a 0
   // cada temporada y si no "debutaría" todos los años.
-  if(!m.friendly) xiPlayers.forEach(p=>{ try{ if(p.canterano===true && careerTotals(p).apps===1) camarillaCantera(p,'Debutó en Primera'); }catch(e){} });
+  // Fase 136: el que ya jugó antes según su trayectoria (`p.debuto`) no debuta:
+  // Paredes figura como canterano de Boca y su primer partido en el juego no
+  // es su debut en Primera.
+  if(!m.friendly) xiPlayers.forEach(p=>{ try{ if(p.canterano===true && !p.debuto && careerTotals(p).apps===1) camarillaCantera(p,'Debutó en Primera'); }catch(e){} });
   if(!m.friendly) try{ infiltradosPartido(xiPlayers); }catch(e){}   // Fase 78: el que juega infiltrado arriesga
   // El salto a leyenda se avisa CUANDO PASA, no seis meses después al cerrar
   // la temporada: es el partido 100 el que se festeja.
@@ -20536,6 +20585,7 @@ function applyMatchResult(m, gf, ga, providedScorers){
   weeklyColgados();
   weeklyLoans();
   weeklyObras();     // avanza las obras del estadio y la academia
+  try{ filialSemana(); juntaSemana(); }catch(e){}   // Fase 137
   weeklySponsors();  // las marcas te buscan: ofertas nuevas y las que vencen
   weeklyIntake();    // semana 30: las pruebas de inferiores, una vez por temporada
   weeklyAprobacion();// la CD puede echarte a mitad de temporada, no sólo al cierre
@@ -20722,7 +20772,9 @@ function applyMatchResult(m, gf, ga, providedScorers){
     // ⚠️ El tope es 1 A PROPÓSITO: escala hacia ABAJO y nada más. La punta de
     // arriba ya la cubre `_estructura`, que está calibrada (Fase 23), así que
     // de Boca para arriba no se mueve un peso.
-    const ops=Math.max(0.4,Math.round((( 1.1+staffLv*0.22+(G.stadium&&G.stadium.level||1)*0.35+G.squad.length*0.035)*escalaEstructura()+_estructura-_wfx.opsCut)*10)/10);
+    let ops=Math.max(0.4,Math.round((( 1.1+staffLv*0.22+(G.stadium&&G.stadium.level||1)*0.35+G.squad.length*0.035)*escalaEstructura()+_estructura-_wfx.opsCut)*10)/10);
+    // Fase 137: los dirigentes contratados cobran, y el tesorero recorta
+    try{ ops=Math.round((ops*(juntaCargo('tes')?0.96:1)+juntaSueldosMes())*10)/10; }catch(e){}
     // ═══ FASE 84: EN UN CLUB GRANDE EL MISMO JUGADOR COBRA MÁS ═══
     // La curva de sueldos está anclada en Boca (wageDeRat), y la plata de un
     // grande europeo no: medido, el Real Madrid ganaba +43 a +68M por temporada
@@ -28839,7 +28891,7 @@ function fmInit(m,W,H){
   const myXI=S.xi.slice(0,11);
   // Fase 102: si falta alguien entra uno de verdad del banco (sano), no un
   // "Suplente" de 68 inventado, que a un club chico le regalaba nivel.
-  const _banco=(G.squad||[]).filter(q=>!myXI.some(x=>x.id===q.id)&&!q.injured&&!(q.susp>0)&&!q.colgado&&q.pos!=='ARQ')
+  const _banco=(G.squad||[]).filter(q=>!myXI.some(x=>x.id===q.id)&&!q.injured&&!(q.susp>0)&&!q.colgado&&!q.filial&&q.pos!=='ARQ')
     .sort((a,b)=>b.rat-a.rat);
   while(myXI.length<11&&_banco.length)myXI.push(_banco.shift());
   while(myXI.length<11)myXI.push({name:'Suplente',rat:Math.round(S.avgR||60)-6,pos:'MC'});
@@ -28983,7 +29035,7 @@ function fmInit(m,W,H){
 // marcaste a nadie, se completa con los mejores disponibles — pero siempre
 // entra un arquero suplente, que antes no iba nunca.
 function buildBenchPool(myXI){
-  const libre=q=>!myXI.some(x=>x.id===q.id)&&!q.injured&&!(q.susp>0)&&!q.colgado;
+  const libre=q=>!myXI.some(x=>x.id===q.id)&&!q.injured&&!(q.susp>0)&&!q.colgado&&!q.filial;
   const todos=(G.squad||[]).filter(libre);
   const elegidos=(G.benchList||[]).map(id=>todos.find(q=>q.id===id)).filter(Boolean);
   let pool=elegidos.slice(0,9);
@@ -35399,6 +35451,7 @@ function rJunta(){
     el.innerHTML=`<div style="padding:10px 2px;font-size:11px;color:var(--t2)">
       Todavía no hay ex jugadores en la Comisión.
       <div style="font-size:10px;color:var(--t3);margin-top:5px">Los ídolos vuelven al club como dirigentes <b>dos temporadas después</b> de dejar el plantel, y el que se retira jugando acá entra directo. Hoy hay <b style="color:var(--gold)">${cand}</b> leyenda(s) fuera del club esperando.</div></div>`;
+    el.innerHTML+=juntaContratarHTML();   // Fase 137
     return;
   }
   const barra=n=>{const c=n>=70?'var(--green)':n>=55?'var(--gold)':'var(--red)';
@@ -35439,7 +35492,8 @@ function rJunta(){
       + `<div style="font-size:9px;color:var(--t3);margin-top:6px">Delegar te saca peso de encima, pero también te saca el crédito: lo que resuelve el Mánager no te suma aprobación.</div>
     </div>`;
   })()
-  :`<div style="font-size:10px;color:var(--t3);margin-top:6px">Sin Director Deportivo no se puede delegar: el primer ídolo que llega toma ese cargo.</div>`);
+  :`<div style="font-size:10px;color:var(--t3);margin-top:6px">Sin Director Deportivo no se puede delegar: el primer ídolo que llega toma ese cargo.</div>`)
+  + juntaContratarHTML();   // Fase 137
 }
 // Compat: la firma vieja sigue andando (un onclick viejo en un save/pantalla).
 function toggleDelegar(){ delegarToggle('renov'); }
@@ -36410,6 +36464,11 @@ function negStartPlayer(pid){
   // precontrato (6 meses o menos) se firma en cualquier momento, como en la
   // realidad, y una compra cerrada con el mercado cerrado queda esperando: el
   // jugador llega cuando abre la ventana (`firmaProgramar` / `negExecDeal`).
+  // Fase 136: el botón "Fichar" del mercado no pasaba por el portero de la
+  // jerarquía y el clásico (Fases 16-17), que sí estaba en las otras cuatro
+  // vías. En un precontrato el club no decide (se saltea su parte, como en la
+  // cláusula), pero el jugador sí: el que se hizo en tu clásico no viene.
+  if(jerarquiaBloquea(p,puedePrecontrato(p)))return;
   if(cupoBloquea(p,true))return;           // Fase 129: antes se caía al firmar
   const wage=negPretension(p);
   const _recRep=negRepPide();
@@ -36475,6 +36534,7 @@ function negOpenClub(pid){
         style="flex:1;background:var(--d3);border:1px solid var(--bdr);border-radius:7px;padding:9px;color:var(--gold);font-family:'Rajdhani';font-size:22px;font-weight:700;text-align:center;outline:none">
       <span style="font-size:12px;color:var(--t3)">M</span>
     </div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:11px;margin:0 0 10px;cursor:pointer"><input type="checkbox" id="negCede" style="width:18px;height:18px"> 📤 Comprarlo y dejarlo cedido en ${_esc(p.club)} (${CEDE_SEM} semanas). Al club le conviene: lo sigue teniendo.</label>
     <button class="btn bg" style="width:100%" onclick="negSendClub('${p.id}')">📨 Enviar la oferta</button>
     <div style="font-size:9px;color:var(--t3);text-align:center;margin-top:6px">${p.club} se va a tomar unos días para responder.</div>
   `);
@@ -36485,6 +36545,7 @@ function negSendClub(pid){
   const bid=+document.getElementById('negBid').value;
   if(bid>G.budget){flash('❌ No te alcanza el presupuesto','loss');return;}
   n.bid=bid;n.stage='esperando_club';n.wait=4+~~(Math.random()*10);n.rounds++;
+  const _cd=document.getElementById('negCede'); n.cede=!!(_cd&&_cd.checked);   // Fase 137
   closeMod();updateUI();
   flash(`📨 Oferta de ${fv(bid)} enviada a ${p.club}`,'draw');
   lg('📨',`Oferta de ${fv(bid)} a ${p.club} por ${p.name}`);
@@ -36969,7 +37030,7 @@ function weeklyNegotiations(){
       const ratio=n.bid/Math.max(0.05,ask);
       // El jugador ya arreglado empuja: el club aguanta menos
       const push=n.playerOk?0.14:0;
-      const acc=Math.min(0.95,Math.max(0.03,(ratio-0.88)*2.2+push+((G.rep||50)-55)/260));
+      const acc=Math.min(0.95,Math.max(0.03,(ratio-0.88)*2.2+push+((G.rep||50)-55)/260+(n.cede?0.08:0)));   // Fase 137: si se lo dejás cedido, aceptan más fácil
       if(Math.random()<acc){
         negComplete(n,p,n.bid);return;
       }
@@ -37054,7 +37115,7 @@ function negComplete(n,p,price,isPre){
   }
   if(price>G.budget){flash('❌ Sin presupuesto','loss');n.stage='cerrada';return;}
   n.stage='cerrada';
-  firmaProgramar(p,{price,wage:n.wage,years:n.years,isPre:!!isPre});
+  firmaProgramar(p,{price,wage:n.wage,years:n.years,isPre:!!isPre,cede:(n.cede&&!isPre)?CEDE_SEM:0});
   updateUI();
 }
 
@@ -37077,7 +37138,7 @@ function firmaProgramar(p,cfg){
     price:cfg.price||0,wage:cfg.wage||p.wage||10,years:cfg.years||3,
     pagado:!!cfg.pagado,fee:cfg.fee||cfg.price||0,sellOn:cfg.sellOn||0,
     clausula:(cfg.clausula===undefined?null:cfg.clausula),
-    isPre:!!cfg.isPre,motivo:cfg.motivo||'',cuotas:cfg.cuotas||null,jug:p});
+    isPre:!!cfg.isPre,motivo:cfg.motivo||'',cuotas:cfg.cuotas||null,jug:p,cede:cfg.cede||0});
   // Fase 134: el precontrato llegaba en 2-5 días, como cualquier fichaje,
   // aunque el mensaje decía "me sumo cuando termine mi vínculo". Ahora espera
   // a la temporada siguiente al fin de su contrato (`llega`). Y lo que se
@@ -37175,6 +37236,10 @@ function firmasTick(){
     // firma se CIERRA de verdad, y no en el acuerdo: entre una cosa y la otra
     // la firma todavía se puede caer por plantel lleno o por falta de plata.
     if(_fee>PRENSA_BOMBA) try{ prensaHito('bomba',{nombre:p.name,monto:_fee}); }catch(e){}
+    // Fase 137: comprado y cedido a su club en el mismo día
+    if(f.cede>0&&f.desde) try{ cederAlVendedor(p,f.desde,f.cede); }catch(e){}
+    // Fase 137: el pibe que llega con 17 puede ir a la filial
+    else if((p.age||30)<18) addPhoneMsg('board','Coordinación de Inferiores',`🌱 <b>${_esc(p.name)}</b> llega con ${p.age} años. Si no va a tener minutos, mandalo a la <b>filial</b> desde su ficha: juega todas las semanas y no se estanca.`,'🌱');
   });
   G.firmas=quedan;
 }
@@ -42587,7 +42652,243 @@ function negWageFactores(p){
     if(linea.length>=n&&p.rat<=linea[linea.length-1]-4) F.push({m:1.10,ic:'🪑',t:'Teme no jugar: los titulares son mejores'});
     else if(linea.length&&p.rat>=linea[0]) F.push({m:0.95,ic:'🎯',t:'Viene a ser titular'});
   }catch(e){}
+  // Fase 136: el pasado del jugador
+  try{
+    const c=trayCon(p,G.teamName);
+    if(c.temps) F.push(c.cant?{m:0.85,ic:'💙',t:'Vuelve a casa: salió de la cantera'}:{m:0.90,ic:'🏠',t:`Vuelve: ya jugó acá (${c.d}${c.h>c.d?'-'+c.h:''})`});
+    else { const r=trayRival(p); if(r&&!r.duro) F.push({m:1.35,ic:'😠',t:`Se hizo en ${r.club}, tu clásico`}); }
+  }catch(e){}
   return F;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// FASE 137: LA FILIAL, COMPRAR Y DEJARLO CEDIDO, Y LOS EMPLEADOS DEL CLUB
+// ═══════════════════════════════════════════════════════════════════════
+// ── La filial ──
+// Un pibe que no juega se estanca: `weeklyTraining` le da un rendimiento
+// (`rf`) de −0,9 y su crecimiento se multiplica por 0,12. En la filial juega
+// todas las semanas en la reserva: queda fuera del once y del banco, pero
+// crece como un titular (`rf` = FILIAL_RF, más el entrenador de reserva) y
+// no se pelea con el DT por los minutos. `p.filial` es un booleano.
+const FILIAL_EDAD=20, FILIAL_RF=0.15;
+function filialPuede(p){ return !!p&&(p.age||30)<=FILIAL_EDAD&&!p.onLoanIn; }
+function reservaLv(){ return (G&&G.staffLevels&&G.staffLevels.reserva)||0; }
+function filialRf(){ return FILIAL_RF+reservaLv()*0.07; }
+function filialToggle(id){
+  if(!G)return;
+  const p=G.squad.find(x=>x.id===id); if(!p)return;
+  if(p.filial){
+    p.filial=false;
+    G.bench=(G.bench||[]).filter(x=>x.id!==p.id); G.bench.push(p);
+    flash(`⬆ ${p.name} sube de la filial al plantel`,'win');
+    lg('⬆',`${p.name} sube de la filial`);
+  } else {
+    if(!filialPuede(p)){ flash(`La filial es para los de ${FILIAL_EDAD} años o menos`,'loss'); return; }
+    p.filial=true; p._filialDesde=G.season;
+    const k=Object.keys(G.slots||{}).find(k=>G.slots[k]===p.id);
+    if(k){ G.slots[k]=null; try{ taparHueco(k); }catch(e){} }
+    G.bench=(G.bench||[]).filter(x=>x.id!==p.id);
+    flash(`🌱 ${p.name} va a la filial: juega todas las semanas en la reserva`,'draw');
+    lg('🌱',`${p.name} pasa a jugar en la filial`);
+  }
+  try{ closeMod(); }catch(e){}
+  updateUI();
+}
+// Una vez por semana: el que se pasó de edad vuelve al plantel
+function filialSemana(){
+  if(!G||!G.squad)return;
+  G.squad.forEach(p=>{
+    if(!p.filial)return;
+    p.filialPJ=(p.filialPJ||0)+1;
+    if((p.age||0)>FILIAL_EDAD){
+      p.filial=false; (G.bench=G.bench||[]).push(p);
+      addPhoneMsg('board','Coordinación de Inferiores',`🎓 <b>${_esc(p.name)}</b> cumplió ${p.age} y termina su etapa en la filial: vuelve al plantel (${p.rat} de media).`,'🎓');
+    }
+  });
+}
+// ── Comprar y dejarlo cedido en su club ──
+// La operación se cierra igual (se paga, firma y entra por el embudo), y en el
+// mismo día sale cedido a su ex club por `semanas`: vuelve al terminar, como
+// cualquier cesión de G.loaned.
+const CEDE_SEM=40;
+function cederAlVendedor(p,club,semanas){
+  if(!G||!p||!club||club==='Libre')return false;
+  sacarDelPlantel(p,'cesion',{club,monto:0,motivo:'comprado y cedido a su club'});
+  p.loanedFrom=G.teamName; p.club=club; p.onLoan=true;
+  G.loaned=G.loaned||[];
+  G.loaned.push({player:p,returnWeek:(G.week||1)+(semanas||CEDE_SEM),destClub:club,apps:0,cedeVuelta:1});
+  addPhoneMsg('board','Secretaría Deportiva',`📤 <b>${_esc(p.name)}</b> ya es nuestro, pero sigue jugando en <b>${_esc(club)}</b> a préstamo por ${semanas||CEDE_SEM} semanas. Vuelve con minutos y sin ocupar lugar en el plantel.`,'🏛️');
+  lg('📤',`${p.name} comprado y cedido a ${club} (${semanas||CEDE_SEM} semanas)`);
+  return true;
+}
+// ── Los cargos de la Comisión Directiva que se contratan ──
+// La Junta sólo se llenaba con ídolos que volvían. Ahora también se contratan
+// dirigentes, cada uno con un efecto y un sueldo (entra en los gastos del mes).
+const JUNTA_CARGOS={
+  tes:{n:'Tesorero',ic:'💼',d:'Los gastos operativos del mes bajan 4%.',alta:0.5,mes:0.06},
+  mkt:{n:'Secretario de marketing',ic:'📣',d:'Los patrocinios pagan 5% más.',alta:0.6,mes:0.07},
+  soc:{n:'Secretario de socios',ic:'🤝',d:'La hinchada mejora un poco cada semana (+0,3 de humor).',alta:0.4,mes:0.05},
+  obr:{n:'Secretario de obras',ic:'🏗️',d:'Las obras terminan 15% antes.',alta:0.5,mes:0.06},
+};
+const JUNTA_MAX_CONTR=6;   // con los contratados la Comisión llega a 6
+function juntaCargo(k){ return junta().find(m=>m&&m.cargo===k)||null; }
+function juntaSueldosMes(){ return junta().reduce((a,m)=>a+((m.cargo&&JUNTA_CARGOS[m.cargo])?JUNTA_CARGOS[m.cargo].mes:0),0); }
+function juntaContratar(k){
+  if(!G)return; const C=JUNTA_CARGOS[k]; if(!C)return;
+  if(juntaCargo(k)){ flash('Ese cargo ya está ocupado','draw'); return; }
+  if(junta().length>=JUNTA_MAX_CONTR){ flash('La Comisión ya está completa','draw'); return; }
+  if(G.budget<C.alta){ flash(`❌ No alcanza (€${C.alta}M)`,'loss'); return; }
+  G.budget=Math.round((G.budget-C.alta)*10)/10; finAnota('cuerpo',C.alta,'Alta de '+C.n);
+  const nom=(typeof _youthName==='function')?_youthName(_ligaActual()):'Dirigente';
+  G.board=G.board||[];
+  G.board.push({id:'cd'+k+(G.season||0),name:nom,pos:'',role:C.n,nivel:55+((_hashN(nom)%20)),desde:G.season,cargo:k,generico:true});
+  addPhoneMsg('board','Comisión Directiva',`🏛️ <b>${_esc(nom)}</b> se suma como <b>${C.n}</b>. ${C.d}`,'🏛️');
+  lg('🏛️',`${nom} contratado como ${C.n}`);
+  updateUI(); try{ rJunta(); }catch(e){}
+}
+function juntaDespedir(id){
+  if(!G)return; const m=junta().find(x=>x.id===id); if(!m||!m.cargo)return;
+  G.board=G.board.filter(x=>x.id!==id);
+  lg('🏛️',`${m.name} deja el cargo de ${m.role}`); updateUI(); try{ rJunta(); }catch(e){}
+}
+function juntaContratarHTML(){
+  if(!G||(typeof modoDT==='function'&&modoDT()))return '';
+  const libres=Object.keys(JUNTA_CARGOS).filter(k=>!juntaCargo(k));
+  const ocup=junta().filter(m=>m.cargo);
+  return `<div class="mpanel" style="margin-top:8px"><div class="mpanel-t">🧑‍💼 Contratar dirigentes</div>`+
+    ocup.map(m=>`<div class="mpanel-row" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div style="flex:1;font-size:11px">${JUNTA_CARGOS[m.cargo].ic} <b>${_esc(m.name)}</b> · ${m.role}<div style="font-size:9.5px;color:var(--t3)">${JUNTA_CARGOS[m.cargo].d} · ${fv(JUNTA_CARGOS[m.cargo].mes)}/mes</div></div><button class="btn bR bs" onclick="juntaDespedir('${m.id}')">Despedir</button></div>`).join('')+
+    (junta().length>=JUNTA_MAX_CONTR?`<div style="font-size:10px;color:var(--t3)">La Comisión está completa (${JUNTA_MAX_CONTR}).</div>`:
+    libres.map(k=>{const C=JUNTA_CARGOS[k];return `<div class="mpanel-row" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div style="flex:1;font-size:11px">${C.ic} <b>${C.n}</b><div style="font-size:9.5px;color:var(--t3)">${C.d} Alta ${fv(C.alta)} · ${fv(C.mes)}/mes</div></div><button class="btn bg bs" onclick="juntaContratar('${k}')">Contratar</button></div>`;}).join(''))+`</div>`;
+}
+function juntaSemana(){
+  if(!G)return;
+  if(juntaCargo('soc')) G.fanMood=Math.min(100,(G.fanMood===undefined?55:G.fanMood)+0.3);
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// FASE 136: LOS EX CLUBES DE CADA JUGADOR
+// ═══════════════════════════════════════════════════════════════════════
+// `trayectorias.js` (lo genera tools/trayectorias.js cruzando las temporadas
+// históricas con la base de hoy) dice por qué clubes pasó cada jugador que
+// sigue en la base. Se carga a demanda (0,9 MB) y todo funciona sin él: sin
+// el archivo, nadie tiene pasado.
+//   · el que vuelve a un club donde jugó pide menos, y si fue de los de la
+//     casa (4+ temporadas, o canterano) llega como ídolo;
+//   · el que se hizo en el clásico rival no quiere saber nada con vos;
+//   · el que pasó por tu club y se retira puede volver de traje a la Junta.
+// No se guarda nada en el jugador (son 17.000 fichas): se deriva al leer.
+let _trayCarga=0;
+const _trayCache=new Map();
+function trayCargar(){
+  if(window.TRAYECTORIAS!==undefined||_trayCarga)return;
+  _trayCarga=1;
+  try{ const sc=document.createElement('script'); sc.src='trayectorias.js';
+    sc.onload=()=>{ _trayCarga=0; _trayCache.clear(); try{ if(G) trayPlantelInicial(); }catch(e){} };
+    sc.onerror=()=>{ _trayCarga=0; window.TRAYECTORIAS=null; };
+    document.head.appendChild(sc); }catch(e){ _trayCarga=0; }
+}
+function trayNorm(c){ return _tsNorm(String(c||'')).replace(/\b(fc|cf|afc|sc|cd|ac|ca|club|sad)\b/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
+function mismoClub(a,b){ const x=trayNorm(a), y=trayNorm(b); return !!x&&x===y; }
+// Los pasos del jugador hasta la temporada `hasta` (incluida): [{club,lg,d,h,cant}]
+function trayDe(p,hasta){
+  const T=window.TRAYECTORIAS; if(!T||!p||!p.name)return [];
+  const yr=(G&&G.season)||anioBase();
+  if(hasta===undefined)hasta=yr;
+  const k=p.name+'|'+(p.age||0)+'|'+yr;
+  let L=_trayCache.get(k);
+  if(L===undefined){
+    L=null;
+    // la clave es el año de nacimiento de la base de hoy; la edad del jugador
+    // en una partida avanza con las temporadas, así que nace en yr−edad
+    const nac=yr-(p.age||25);
+    for(const d of [0,-1,1,-2,2]){ const t=T.t[p.name+'|'+(nac+d)]; if(t){ L=t; break; } }
+    if(L) L=L.map(x=>({club:T.clubs[x[0]][0],lg:T.clubs[x[0]][1],d:x[1]+T.base,h:x[2]+T.base,cant:!!x[3]}));
+    if(_trayCache.size>4000)_trayCache.clear();
+    _trayCache.set(k,L);
+  }
+  if(!L)return [];
+  return L.filter(x=>x.d<=hasta).map(x=>Object.assign({},x,{h:Math.min(x.h,hasta)}));
+}
+// Lo que jugó en `club` ANTES de esta temporada: {temps, cant, d, h}
+function trayCon(p,club){
+  const yr=(G&&G.season)||anioBase();
+  const L=trayDe(p,yr-1).filter(x=>mismoClub(x.club,club));
+  if(!L.length)return {temps:0,cant:false};
+  return {temps:L.reduce((a,x)=>a+(x.h-x.d+1),0),cant:L.some(x=>x.cant),d:Math.min(...L.map(x=>x.d)),h:Math.max(...L.map(x=>x.h))};
+}
+// ¿Se hizo en el clásico rival de tu club? Devuelve {club, temps, cant, duro}
+function trayRival(p){
+  if(!G||!G.teamName)return null;
+  const yr=G.season||anioBase();
+  for(const x of trayDe(p,yr)){
+    if(mismoClub(x.club,G.teamName))continue;
+    if(!esClasico(G.teamName,x.club))continue;
+    const c=trayCon(p,x.club), t=Math.max(c.temps,x.h-x.d+1), cant=c.cant||x.cant;
+    if(t<2&&!cant)continue;
+    // el canterano o el de 4+ temporadas no viene; el de 2-3, la mitad (fijo por nombre)
+    const h=String(p.name).split('').reduce((a,ch)=>((a*31+ch.charCodeAt(0))>>>0),7);
+    return {club:x.club,temps:t,cant,duro:cant||t>=4||(h%2===0)};
+  }
+  return null;
+}
+function trayVuelveTxt(c){ return c.cant?`salió de la cantera`:`jugó ${c.temps} temporada${c.temps>1?'s':''}${c.d?` (${c.d}${c.h>c.d?'-'+c.h:''})`:''}`; }
+// Al entrar al plantel (lo llama movAnota, el embudo de todas las llegadas)
+function trayLlegada(p){
+  if(!G||!p)return;
+  if(trayDe(p,((G.season)||anioBase())-1).length) p.debuto=1;
+  const c=trayCon(p,G.teamName); if(!c.temps)return;
+  p.seasonsAtClub=Math.max(p.seasonsAtClub||0,c.temps);
+  if(c.cant) p.canterano=true;
+  const idolo=c.temps>=4||(c.cant&&c.temps>=2);
+  p.morale=Math.min(100,(p.morale===undefined?60:p.morale)+(idolo?10:5));
+  if(!idolo){ addPhoneMsg('player',p.name,`🏠 Vuelvo a un club que conozco: ya ${trayVuelveTxt(c)} acá.`,'🏠'); return; }
+  G.fanMood=Math.min(100,(G.fanMood===undefined?55:G.fanMood)+4);
+  addPhoneMsg('board','Prensa del club',`💙 <b>${_esc(p.name)}</b> vuelve a casa: ${trayVuelveTxt(c)} en ${_esc(G.teamName)}. La gente lo recibe como un ídolo.`,'💙');
+  try{ newsPush({w:'S'+(G.week||1),ic:'💙',type:'club',msg:`Vuelve un ídolo: ${p.name} regresa a ${G.teamName}.`}); }catch(e){}
+  // 5+ temporadas (o canterano con 3+): entra directo a la historia del club
+  if((c.temps>=5||(c.cant&&c.temps>=3))&&!yaEsLeyenda(p)){
+    G.legends=G.legends||[];
+    G.legends.push({id:p.id,name:p.name,pos:p.pos,num:p.num,apps:c.temps*28,goals:0,assists:0,desde:G.season,rat:p.rat,activo:true,vuelta:1});
+    lg('👑',`${p.name} vuelve a ${G.teamName} y ya es leyenda del club (${c.temps} temporadas antes)`);
+  }
+}
+// El plantel con el que arrancás también tiene pasado: el canterano de tu club
+// figura como tal y la antigüedad cuenta lo que jugó acá antes. Una vez por partida.
+function trayPlantelInicial(){
+  if(!G||!G.squad||G._trayIni||!window.TRAYECTORIAS)return;
+  G._trayIni=1;
+  const yr=G.season||anioBase();
+  G.squad.forEach(p=>{
+    if(trayDe(p,yr-1).length) p.debuto=1;   // ya jugaba antes de la partida
+    const L=trayDe(p,yr).filter(x=>mismoClub(x.club,G.teamName)); if(!L.length)return;
+    const t=L.reduce((a,x)=>a+(x.h-x.d+1),0);
+    if(L.some(x=>x.cant)) p.canterano=true;
+    if(t>(p.seasonsAtClub||0)) p.seasonsAtClub=Math.min(15,t);
+  });
+}
+// El que pasó por tu club y se retira en el mercado puede volver de traje
+function trayRetiro(p){
+  if(!G||!p)return;
+  const c=trayCon(p,G.teamName);
+  if(!(c.temps>=3||(c.cant&&c.temps>=2)))return;
+  G.exIdolos=G.exIdolos||[];
+  if(G.exIdolos.some(x=>x.name===p.name)||(G.legends||[]).some(l=>l.name===p.name))return;
+  G.exIdolos.push({id:'ex'+String(p.id||p.name),name:p.name,pos:p.pos,rat:p.rat,salio:G.season,temps:c.temps,cant:c.cant?1:0});
+  if(G.exIdolos.length>20)G.exIdolos.shift();
+  addPhoneMsg('board','Secretaría del Club',`🎓 Se retiró <b>${_esc(p.name)}</b>, que ${trayVuelveTxt(c)} en el club. Dicen que le gustaría volver algún día, de traje.`,'🎓');
+}
+function trayHTML(p){
+  if(!G||!window.TRAYECTORIAS)return '';
+  const L=trayDe(p); if(!L.length)return '';
+  const yo=G.teamName;
+  const chips=L.map(x=>{
+    const mio=mismoClub(x.club,yo), riv=!mio&&esClasico(yo,x.club);
+    return `<span style="display:inline-block;margin:2px 3px 2px 0;padding:2px 7px;border-radius:9px;font-size:10px;border:1px solid ${mio?'var(--gold)':riv?'var(--red)':'var(--bdr)'};color:${mio?'var(--gold)':riv?'var(--red)':'var(--t2)'}">${_esc(_evNomClub(x.club))} ${x.d}${x.h>x.d?'-'+String(x.h).slice(2):''}${x.cant?' 🌱':''}</span>`;
+  }).join('<span style="color:var(--t3);font-size:10px">›</span>');
+  const c=trayCon(p,yo), r=trayRival(p);
+  const nota=(c.temps&&p.club!==yo)?`<div style="font-size:10px;color:var(--gold);margin-top:4px">🏠 Ya ${trayVuelveTxt(c)} en ${_esc(yo)}${(c.temps>=4||(c.cant&&c.temps>=2))?': volvería como ídolo':''}.</div>`
+    :(r&&p.club!==yo)?`<div style="font-size:10px;color:var(--red);margin-top:4px">😠 Se hizo en ${_esc(r.club)}: ${r.duro?'no quiere saber nada con tu club':'te va a cobrar caro venir'}.</div>`:'';
+  return `<div class="mpanel" style="margin-bottom:10px"><div style="font-size:10px;color:var(--t3);margin-bottom:3px">🧭 EX CLUBES</div>${chips}${nota}</div>`;
 }
 
 // ═══════════════════════════════════════════════════════════════════════
