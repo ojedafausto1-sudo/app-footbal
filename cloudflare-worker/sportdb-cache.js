@@ -42,13 +42,13 @@
 
 // Se sube cada vez que cambia algo que el extractor necesita saber.
 // `?api=ping` la devuelve: es la forma de verificar que el deploy tomó.
-const WORKER_VERSION = '2026.12-stats';
+const WORKER_VERSION = '2026.12-stats2';
 // Fase 103: el parser de planteles cambió (el valor de mercado ya no es el
 // traspaso). La clave del caché de tmkader lleva esta marca para que un
 // plantel parseado con el código viejo NO vuelva a salir del KV durante 30
 // días: con la misma clave, actualizar el Worker no habría cambiado nada.
-const KADER_PARSER = 'v2';
-const LEIST_PARSER = 'v1';     // Fase 138: el caché de tmleist lleva la versión del parser
+const KADER_PARSER = 'v3';   // Fase 139: dorsal sin comillas, contrato sólo con su columna
+const LEIST_PARSER = 'v2';     // Fase 138: el caché de tmleist lleva la versión del parser (v2, Fase 139: la última fila)
 
 const DEFAULT_TTL = 60 * 60 * 24 * 30; // 30 días — los valores TM cambian pocas veces por temporada
 
@@ -301,8 +301,15 @@ function rowsDe(html) {
   // Las filas del plantel son <tr class="odd"> / <tr class="even">. Se corta
   // por ahí en vez de parsear la tabla entera: cualquier cambio en el
   // contenedor (que TM toca seguido) no rompe esto.
-  const partes = html.split(/<tr class="(?:odd|even)"[^>]*>/i);
-  return partes.slice(1);
+  // ⚠️ Fase 139, verificado contra el sitio: TM escribe algunas clases SIN
+  // comillas (`class=rn_nummer`), así que se aceptan las dos formas.
+  const partes = html.split(/<tr class=["']?(?:odd|even)\b[^>]*>/i).slice(1);
+  // ⚠️ El ÚLTIMO pedazo arrastraba el resto de la página (el pie, los links
+  // rápidos): la celda de minutos del último jugador quedaba "1.460' 12 0 0 …
+  // Quick links …", no terminaba en apóstrofo y daba 0 minutos (Tévez en Boca
+  // 2017). Se corta donde termina la tabla.
+  if (partes.length) partes[partes.length - 1] = partes[partes.length - 1].split(/<\/tbody>/i)[0];
+  return partes;
 }
 
 function txt(s) {
@@ -345,6 +352,13 @@ function valorEnMillones(s) {
 
 function parseKader(html, year) {
   const filas = rowsDe(html);
+  // ⚠️ Fase 139: en las temporadas pasadas la tabla NO tiene columna de
+  // contrato (# · jugador · nacimiento · nac. · club actual · altura · pie ·
+  // llegó · de · valor). Tomar "la última fecha" daba la fecha de LLEGADA, o
+  // el nacimiento si no había llegada. El contrato se lee sólo si el
+  // encabezado lo trae; la llegada va aparte.
+  const thead = (html.match(/<thead[\s\S]*?<\/thead>/i) || [''])[0];
+  const conContrato = /contract|vertrag|contrato/i.test(txt(thead));
   const players = [];
   let raw = '';
   for (const f of filas) {
@@ -358,7 +372,9 @@ function parseKader(html, year) {
     if (!name || /^\d+$/.test(name)) continue;
 
     // dorsal: <div class="rn_nummer">12</div>
-    const num = (f.match(/rn_nummer"[^>]*>\s*(\d{1,2})\s*</i) || [])[1] || '';
+    // ⚠️ Fase 139, verificado: TM lo escribe SIN comillas (`class=rn_nummer`)
+    // y el patrón con comillas no encontraba ninguno. Un "-" es sin dorsal.
+    const num = (f.match(/rn_nummer["']?[^>]*>\s*(\d{1,2})\s*</i) || [])[1] || '';
     // posición: la segunda línea de la inline-table, debajo del nombre
     let pos = (f.match(/<\/a>\s*<\/td>\s*<\/tr>\s*<tr>\s*<td[^>]*>\s*([^<]{3,40})\s*<\/td>/i) || [])[1] || '';
     if (!pos) pos = (f.match(/<tr>\s*<td[^>]*>\s*(Goalkeeper|Centre-Back|Left-Back|Right-Back|Defensive Midfield|Central Midfield|Attacking Midfield|Left Midfield|Right Midfield|Left Winger|Right Winger|Second Striker|Centre-Forward|Midfielder|Defender|Attack)[^<]*<\/td>/i) || [])[1] || '';
@@ -369,15 +385,18 @@ function parseKader(html, year) {
     const age = fn ? +fn[2] : 0;
     // nacionalidades: los banderines, en orden
     const nats = [];
-    const reNat = /class="flaggenrahmen"[^>]*title="([^"]+)"|title="([^"]+)"[^>]*class="flaggenrahmen"/gi;
+    const reNat = /class=["']?flaggenrahmen\b[^>]*title="([^"]+)"|title="([^"]+)"[^>]*class=["']?flaggenrahmen\b/gi;
     let mn; while ((mn = reNat.exec(f))) { const v = mn[1] || mn[2]; if (v && nats.indexOf(v) < 0) nats.push(v); }
     // altura "1,85 m" · pie "right/left/both"
     const hm = f.match(/(\d)[.,](\d{2})\s*m/);
     const height = hm ? (+hm[1] * 100 + +hm[2]) : 0;
     const foot = ((f.match(/>\s*(right|left|both|rechts|links|beidfüßig)\s*</i) || [])[1] || '').toLowerCase();
-    // contrato: la ÚLTIMA fecha suelta de la fila (la columna de vencimiento)
-    const fechas = f.match(/([A-Za-z]{3}\s+\d{1,2},\s*\d{4}|\d{1,2}[./]\d{1,2}[./]\d{4})/g) || [];
-    const contract = fechas.length > 1 ? fechas[fechas.length - 1] : '';
+    // Las fechas del TEXTO VISIBLE, sin el nacimiento: la primera es la
+    // llegada y, si la tabla tiene la columna, la última es el contrato.
+    const fechas = (txt(f).match(/([A-Za-z]{3}\s+\d{1,2},\s*\d{4}|\d{1,2}[./]\d{1,2}[./]\d{4})/g) || [])
+      .filter(d => d !== birth);
+    const contract = conContrato && fechas.length ? fechas[fechas.length - 1] : '';
+    const joined = (conContrato ? (fechas.length > 1 ? fechas[0] : '') : fechas[0]) || '';
     // ═══ VALOR DE MERCADO Y TRASPASO, POR SEPARADO (Fase 103) ═══
     // ⚠️ Se tomaba el PRIMER "€" de la fila, y en la vista detallada el
     // primero no es el valor de mercado: es el TRASPASO, que TM esconde en el
@@ -403,7 +422,7 @@ function parseKader(html, year) {
 
     players.push({ id: pid, name, num, pos, age, birth,
       nat: nats[0] || '', nat2: nats[1] || '',
-      height, foot, contract, value, fee });
+      height, foot, contract, joined, value, fee });
   }
   return { players, _rawFirst: raw,
     diag: { filas: filas.length, parseados: players.length,
@@ -411,6 +430,10 @@ function parseKader(html, year) {
       conTraspaso: players.filter(p => p.fee > 0).length,
       conNac: players.filter(p => p.nat).length,
       conPos: players.filter(p => p.pos).length,
+      conDorsal: players.filter(p => p.num).length,
+      conContrato: players.filter(p => p.contract).length,
+      conLlegada: players.filter(p => p.joined).length,
+      columnaContrato: conContrato,
       temporada: year || null } };
 }
 
@@ -439,6 +462,8 @@ function parseLeist(html, year) {
     let minutos = 0;
     for (const c of celdas) {
       if (/'\s*$/.test(c)) { minutos = +c.replace(/[^\d]/g, '') || 0; continue; }
+      const mm = c.match(/^([\d.,]+)'/);  // por si la celda arrastra texto detrás
+      if (mm) { minutos = +mm[1].replace(/[^\d]/g, '') || 0; continue; }
       if (/^\d{1,4}$/.test(c)) ints.push(+c);
       else if (/^-$/.test(c)) ints.push(0);
     }

@@ -28,7 +28,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139` |
 
 ## Formato de `players-db.js`
 
@@ -11880,6 +11880,38 @@ de 22.501 en 2017).
 `tests/fase138.js`, **21 checks**. `fase103` y `fase116` buscaban textos
 exactos del extractor y del Worker que cambiaron (la fila con minutos, la
 versión `2026.12-stats`): ahora aceptan las dos formas.
+
+## Fase 139: los lectores del Worker, verificados contra Transfermarkt
+
+Una sesión de Claude Code en la compu del presidente (que sí llega a
+Transfermarkt) bajó el plantel y el rendimiento de Boca 2017 y los pasó por
+`parseKader` y `parseLeist`. **Valor de mercado, traspaso, nacionalidad,
+puesto, partidos, goles y asistencias salían bien.** Lo que estaba mal:
+
+1. **El dorsal salía vacío en todos**: TM escribe `class=rn_nummer` SIN
+   comillas. Ahora se aceptan las dos formas (también en las filas
+   `<tr class=odd>` y en las banderas). Un "-" es sin dorsal.
+2. **El "contrato" de una temporada pasada era la llegada o el nacimiento**:
+   esa tabla no tiene columna de contrato (# · jugador · nacimiento · nac. ·
+   club actual · altura · pie · llegó · de · valor) y se tomaba "la última
+   fecha de la fila". Ahora el contrato se lee sólo si el encabezado lo trae,
+   las fechas salen del texto visible sin el nacimiento, y la llegada va
+   aparte (`joined`). ⚠️ El extractor sigue guardando la LLEGADA en r[9]
+   cuando no hay contrato: `tools/hist-valores.js` la usa para detectar el
+   traspaso del futuro (Fase 103).
+3. **El último jugador del rendimiento quedaba con 0 minutos** (Tévez): la
+   fila arrastraba el resto de la página y la celda no terminaba en
+   apóstrofo. `rowsDe` corta el último pedazo en `</tbody>`.
+
+`KADER_PARSER` v3 y `LEIST_PARSER` v2 (si no, el caché devolvía 30 días lo
+parseado mal), `WORKER_VERSION` '2026.12-stats2'. El diag suma `conDorsal`,
+`conContrato`, `conLlegada` y `columnaContrato`.
+
+⚠️ Lo que NO es un error: el plantel de `saison_id/2017` es la temporada
+2017/18 de TM, el traspaso es el del último pase a ese club (Fase 103), y el
+que no jugó ("Not used during this season") da 0, que es lo correcto.
+
+`tests/fase139.js`, **13 checks** (con el lector viejo daban 3).
 
 ## Deploy
 
