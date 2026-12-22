@@ -11913,6 +11913,13 @@ que no jugó ("Not used during this season") da 0, que es lo correcto.
 
 `tests/fase139.js`, **13 checks** (con el lector viejo daban 3).
 
+De paso, la **vista previa al compartir el link** (WhatsApp, LinkedIn):
+etiquetas Open Graph en `index.html` y `director-tecnico.html` con
+`og-preview.png` (1200×630). Venían de un PR viejo (#3, rama
+`regresion-automatica`) que salía de antes de casi todo el juego: lo demás
+(manifest, íconos, la regresión) ya existe desde la Fase 79 y `tests/`. Son
+etiquetas, no piden nada por red.
+
 ## Deploy
 
 Rama `claude/stoic-euler-7hUcb` → commit → push → ff-merge a `main` → push.
