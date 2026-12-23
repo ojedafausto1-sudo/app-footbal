@@ -935,7 +935,14 @@ body.bg3d-on .main{background:transparent}
 .f3h::before{top:0}.f3h::after{bottom:0}.f3h.cine::before,.f3h.cine::after{height:5.5%}
 .f3h.cine .f3-sb{z-index:3;top:calc(5.5% + 8px)}
 #fm-ov.en-cine #fm-relato{left:18px!important;bottom:calc(5.5% + 14px)!important;transform:none!important;text-align:left!important}
-#fm-ov.en-cine #fm-watchbar,#fm-ov.en-cine .fm-dlsbtn:not(.fm-pide),#fm-ov.en-cine #fm-tactic{opacity:0;pointer-events:none}
+#fm-ov.en-cine #fm-watchbar,#fm-ov.en-cine:not(.cine-j) .fm-dlsbtn,#fm-ov.en-cine #fm-tactic,#fm-ov.en-cine:not(.cine-j) #fm-joy{opacity:0;pointer-events:none}
+#fm-ov.en-cine.cine-j #fm-relato{left:50%!important;top:20%;bottom:auto!important;transform:translateX(-50%)!important}
+@media (max-aspect-ratio:9/10){
+  /* celular parado: abajo están el joystick y los botones, así que el relato va arriba */
+  #fm-ov #fm-relato{top:96px;bottom:auto!important;font-size:12.5px!important;padding:4px 10px!important}
+  #fm-ov.en-cine:not(.cine-j) #fm-relato{top:auto;bottom:calc(5.5% + 14px)!important}
+  #fm-ov #fm-auto{top:50px!important;left:8px!important;transform:none!important;font-size:11px!important;max-width:58%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
 #f3-intro{position:absolute;inset:0;z-index:28;overflow:hidden;font-family:ArchivoVF,Archivo,sans-serif}
 #f3-intro .b1,#f3-intro .b2{position:absolute;left:0;right:0;height:9%;background:#000}#f3-intro .b1{top:0}#f3-intro .b2{bottom:0}
 #f3-intro .f3i{position:absolute;left:50%;bottom:14%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;padding:12px 22px;background:linear-gradient(180deg,rgba(10,17,32,.94),rgba(6,10,20,.94));border-bottom:3px solid var(--gold);color:#fff;max-width:94%;animation:f3in .6s cubic-bezier(.2,.8,.2,1) .35s both}
@@ -33028,7 +33035,7 @@ function fmArqueroSaca(p,team,idx){
 //    lugar, y hay desmarques de verdad (ruptura, desdoble, llegada, apoyo);
 //  · solo contra el arquero: define, la pica o lo gambetea.
 // FM142.on=false devuelve el motor de antes.
-const FM142={on:true, compas:true,
+const FM142={ desvio:{coloca:0.34,area:0.50,borde:0.70,lejos:0.85,pica:0.25,vacio:0.05},on:true, compas:true,
   // moverse sin la pelota: cuándo arranca, cuándo se da por llegado, desde dónde va a fondo
   sale:52, llega:15, lejos:340, minK:0.26, giroV:0.085, giroQ:0.24, bl:0.035, vivo:0.22,
   // el pase: con qué velocidad llega
@@ -33094,6 +33101,8 @@ function fm142Tira(p,f,team,tipo,C){
   else if(tipo==='coloca'){ aimY=fmAim(f,p,tir,gk,C.mid,1.02,dist); pwr=8.2+Math.random()*1.2; h=0.15+Math.random()*0.5; }
   else if(tipo==='lejos'){ aimY=fmAim(f,p,tir,gk,C.mid,0.66,dist); pwr=10.8+Math.random()*1.8+Math.max(0,tir-75)/11; }
   else { aimY=fmAim(f,p,tir,gk,C.mid,tipo==='borde'?0.72:0.80,dist); pwr=(tipo==='borde'?9.2:8.5)+Math.random()*2.6+Math.max(0,tir-75)/13; }
+  // el desvío: en la cancha de verdad, dos de cada tres remates no van al arco
+  { const n=(Math.random()+Math.random()+Math.random()-1.5)*2, k=(FM142.desvio||{})[tipo]||0, q=1.35-0.7*Math.max(0,Math.min(1,(tir-55)/40)); aimY+=n*k*q*(f.GM||86); }
   const dx=C.tgx-b.x, dy=C.mid+aimY-b.y, dd=Math.hypot(dx,dy)||1, e=tipo==='vacio'?0.12:tipo==='lejos'||tipo==='borde'?0.52:0.34;
   b.vx=dx/dd*pwr+fmErr(p,'pun',e); b.vy=dy/dd*pwr+fmErr(p,'pun',e*1.35); b.air=air; b.isShot=team; p._solto=f.ticks; f._lastTouch=team; f._fmScorer=p; p._cb=null; p._rg=null;
   fmPatea(p); fmRemateAlto(f,team,h!=null?h:fmAlturaIA(f,p,tir,dist,tipo==='pica'?'pica':tipo==='lejos'?'lejos':tipo==='borde'?'media':'area'));
@@ -33314,7 +33323,7 @@ function fm142HumRegate(p,b,ix,iy,mag,dt,pide){
 //    y la pasa por arriba con efecto), centro al área, o en corto y rápido.
 //  · penal: el pateador contra el arquero, con la pelota de verdad.
 //  · jugando vos, elegís: el joystick apunta y A (o B) la saca.
-const PP142={ lateral:[34,150], corto:[62,140], directo:[120,300], centro:[110,280], penal:[130,330], humano:{throw:300,freekick:480,penalty:480} };
+const PP142={ lateral:[34,215], corto:[62,140], directo:[120,300], centro:[110,280], penal:[130,330], humano:{throw:300,freekick:480,penalty:480} };
 function fm142Clase(f,r){
   if(r._cl) return r._cl;
   if(r.type!=='freekick') return r._cl=r.type;
@@ -33331,7 +33340,7 @@ function fm142Parada(f,r,dt){
     const cerca=(x,y,L)=>(L||campo).filter(p=>!us.has(p)).sort((a,b)=>dist(a,x,y)-dist(b,x,y))[0], ban=by<mid?-1:1;
     let t;
     if(k==='throw'){
-      t=campo.slice().sort((a,b)=>(dist(a,bx,by)-(Math.sign(a.hy-mid)===ban&&Math.abs(a.hy-mid)>f.VH*0.2?210:0))-(dist(b,bx,by)-(Math.sign(b.hy-mid)===ban&&Math.abs(b.hy-mid)>f.VH*0.2?210:0)))[0];
+      t=campo.slice().sort((a,b)=>(dist(a,bx,by)-(Math.sign(a.hy-mid)===ban&&Math.abs(a.hy-mid)>f.VH*0.2?130:0))-(dist(b,bx,by)-(Math.sign(b.hy-mid)===ban&&Math.abs(b.hy-mid)>f.VH*0.2?130:0)))[0];
       r._x=bx; r._y=by+ban*9; us.add(t);
       [[s*175,95],[s*20,225],[-s*185,150],[s*400,150]].forEach(([dx,dy],i)=>{ const q=cerca(bx+dx,by-ban*dy); pon(q,bx+dx,by-ban*dy,i===3?0.085:0.074,'op'); });
     } else if(k==='penalty'){
@@ -33360,14 +33369,14 @@ function fm142Parada(f,r,dt){
   }
   let falt=0; for(const z of r._pl){ if(z.p._sentOff) continue; fm99Ir(z.p,z.x,z.y,dt,z.a); if((z.t==='muro'||z.t==='area')&&dist(z.p,z.x,z.y)>44) falt++; }
   { const C=f._cinF; if(C&&C.r===r&&C.o&&!C.o._sentOff&&f.phaseT<(C.tarj?118:70)){ const o=C.o, v=C.v, d=dist(o,v.x,v.y)||1, lx=(o.x-v.x)/d||0.7, ly=(o.y-v.y)/d||0.7; if(d<74) fm99Ir(o,v.x+lx*96,v.y+ly*96,dt,0.075); else { o.vx*=0.8; o.vy*=0.8; o.x+=o.vx*dt; o.y+=o.vy*dt; } r._quieto=o; } else r._quieto=null; }
-  const t=r._taker; if(t&&!t._sentOff&&!r._corre) fm99Ir(t,r._x,r._y,dt,0.092);
+  const t=r._taker; if(t&&!t._sentOff&&!r._corre) fm99Ir(t,r._x,r._y,dt,dist(t,r._x,r._y)>170?0.135:0.092);   // de lejos viene al trote largo, no aparece
   // el que no tiene nada asignado: en el lateral marca al que se ofrece; en el resto, a su lugar
   const ops=r._pl.filter(z=>z.t==='op').map(z=>z.p), mk=r._mk||(r._mk=new Map());
   if(!mk.size&&ops.length){ const l=dc.filter(q=>!r._us.has(q)); ops.forEach(o=>{ const q=l.sort((a,b)=>dist(a,o.x,o.y)-dist(b,o.x,o.y)).shift(); if(q) mk.set(q,o); }); mk.set(null,null); }
   const own=aR?f.rightGL:f.leftGL;
   for(const q of dc){ if(r._us.has(q)||q===r._quieto) continue; const o=mk.get(q);
     if(o){ let x=o.x+Math.sign(own-o.x)*34, y=o.y+(mid-o.y)*0.05; if(r.type==='freekick'&&Math.hypot(x-bx,y-by)<9.15*X){ const a=Math.atan2(y-by,x-bx); x=bx+Math.cos(a)*9.3*X; y=by+Math.sin(a)*9.3*X; } fm99Ir(q,x,y,dt,0.072); }
-    else { let x=q.hx+(bx-f.VW/2)*0.42, y=q.hy+(by-mid)*0.16; if(r.type!=='throw'&&Math.hypot(x-bx,y-by)<9.15*X){ const a=Math.atan2(y-by,x-bx)||0; x=bx+Math.cos(a)*9.4*X; y=by+Math.sin(a)*9.4*X; } if(k==='penalty'){ x=(x-(gx-s*19*X))*s>0?gx-s*20*X:x; } fm99Ir(q,cl142(x,f.leftGL+30,f.rightGL-30),cl142(y,30,f.VH-30),dt,0.060); } }
+    else { let x=q.hx+(bx-f.VW/2)*0.42, y=q.hy+(by-mid)*0.16; if(r.type!=='throw'&&Math.hypot(x-bx,y-by)<9.15*X){ const a=Math.atan2(y-by,x-bx)||0; x=bx+Math.cos(a)*9.4*X; y=by+Math.sin(a)*9.4*X; } if(k==='directo'&&(x-bx)*s<0&&Math.abs(y-by)<13*Y) y=by+(y<by?-1:1)*13*Y; if(k==='penalty'){ x=(x-(gx-s*19*X))*s>0?gx-s*20*X:x; } fm99Ir(q,cl142(x,f.leftGL+30,f.rightGL-30),cl142(y,30,f.VH-30),dt,0.060); } }
   for(const p of campo){ if(p===t||r._us.has(p)) continue; let x=p.hx+(bx-f.VW/2)*0.42, y=p.hy+(by-mid)*0.16; if(k==='penalty'){ x=(x-(gx-s*19*X))*s>0?gx-s*20*X:x; } fm99Ir(p,cl142(x,f.leftGL+30,f.rightGL-30),cl142(y,30,f.VH-30),dt,0.060); }
   if(gkB){ const D=Math.abs(gx-bx), a=k==='penalty'?4:k==='directo'?14:Math.min(90,D*0.10), lado=(by<mid?-1:1); fm99Ir(gkB,gx-s*a,k==='penalty'?mid+Math.sin(f.phaseT*0.05)*16:k==='directo'?mid-lado*(f.GM||86)*0.34:mid+(by-mid)*Math.min(0.3,a/(D||1)),dt,0.06); }
   if(gkA) fm99Ir(gkA,gkA.hx,gkA.hy,dt,0.04);
@@ -42829,7 +42838,7 @@ function fm143Cine(f,E,cam,b){
 }
 function fm143Camara(E,cam,b){
   const f=FM; let q=null; try{ q=fm143Cine(f,E,cam,b); }catch(e){ console.error('cine',e); }
-  const v=_FM3.cine; _FM3.cine=q; const h=_FM3.hud&&_FM3.hud.d; if(h) h.classList.toggle('cine',!!q); { const o=document.getElementById('fm-ov'); if(o) o.classList.toggle('en-cine',!!q); }
+  const v=_FM3.cine; _FM3.cine=q; const h=_FM3.hud&&_FM3.hud.d; if(h) h.classList.toggle('cine',!!q); { const o=document.getElementById('fm-ov'); if(o){ o.classList.toggle('en-cine',!!q); o.classList.toggle('cine-j',!!q&&!f.watch&&q.k==='pelota'); } }
   if(q){ if(q.fov&&Math.abs(cam.fov-q.fov)>0.01){ cam.fov=q.fov; cam.updateProjectionMatrix(); } cam.position.set(...q.p); cam.lookAt(...q.l); _FM3.cx=b[0]; _FM3.cz=b[1]; if(_FM3.lead){ _FM3.lead.x=0; _FM3.lead.z=0; } return true; }
   if(v&&_FM3.fit){ const a=cam.aspect; cam.fov=a<1?Math.min(80,2*Math.atan(Math.tan(22*Math.PI/180)/a)*180/Math.PI):38; cam.updateProjectionMatrix(); }
   return false;
@@ -42921,7 +42930,7 @@ function fm3DFrame(){
   // cerca que la de TV y siguiendo a la pelota con su adelanto. Con el
   // celular parado mira desde atrás y arriba (como la de TV parada).
   else if(_FM3.modo==='dls'){
-    if(vert){ const d=FM.myAttRight?1:-1, lx=cx+d*4, lz=cz*0.85; cam.position.set(Math.max(-E.L/2-22,Math.min(E.L/2+22,cx-d*22)),26,cz*0.55); cam.lookAt(lx,0,lz); _zoom(lx,0,lz); }
+    if(vert){ const d=FM.myAttRight?1:-1, lx=cx+d*4, lz=cz*0.85; cam.position.set(Math.max(-E.L/2-22,Math.min(E.L/2+22,cx-d*19)),22.5,cz*0.6); cam.lookAt(lx,0,lz); _zoom(lx,0,lz); }
     else { const lz=cz*0.85-1; cam.position.set(cx,16.5,cz*0.55+27); cam.lookAt(cx,0,lz); _zoom(cx,0,lz); }
   }
   else if(_FM3.modo==='tv'){
