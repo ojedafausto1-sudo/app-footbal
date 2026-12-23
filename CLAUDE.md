@@ -24,11 +24,12 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `tools/worker-local.js` | Corre el Worker REAL en la compu con un KV en memoria (Fase 116): `node tools/worker-local.js 8787`. Lo usa `tests/fase116.js` |
 | `draft-cartas.js` + `tools/draft-cartas.js` | Las 9.104 cartas del modo Draft (Fase 113, regeneradas en la 135 con `v:3`), **generadas**: `node tools/draft-cartas.js` las saca con las medias del juego de cada temporada. No se editan a mano (los índices son el código de un equipo) |
 | `trayectorias.js` + `tools/trayectorias.js` | Los ex clubes de los 12.721 jugadores de la base de hoy que pasaron por 2+ clubes o salieron de una cantera (Fase 136), **generados** cruzando las temporadas históricas: `node --max-old-space-size=4096 tools/trayectorias.js`. Se carga a demanda al arrancar una partida (0,9 MB) |
+| `jugador3d.js` + `tools/jugador3d.js` | El jugador 3D (Fase 140), **generado**: un cuerpo propio esculpido con cuentas (SDF → malla → huesos). `node tools/jugador3d.js` lo rehace en ~15 s (`--rapido` para probar). No se edita a mano |
 | `three.min.js` | three.js r160, **local** (el juego no pide nada por red). Se carga recién cuando hace falta 3D (Fase 71) |
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140` |
 
 ## Formato de `players-db.js`
 
@@ -11919,6 +11920,94 @@ etiquetas Open Graph en `index.html` y `director-tecnico.html` con
 `regresion-automatica`) que salía de antes de casi todo el juego: lo demás
 (manifest, íconos, la regresión) ya existe desde la Fase 79 y `tests/`. Son
 etiquetas, no piden nada por red.
+
+## Fase 140: jugadores de verdad, la red que se infla y jugar de primera
+
+El presidente: *"hagamos jugadores más reales, no tiene que ser tipo DLS, pero
+que tenga nuestro diseño, y agregarlos al juego, con movimientos más reales,
+físicas más reales, mejor jugabilidad"*. (Kaggle: bloqueado desde la sesión y
+no hizo falta; el modelo se calcula en CPU en 15 segundos.)
+
+### El cuerpo (`tools/jugador3d.js` → `jugador3d.js`, 444 KB)
+
+**No hay ningún modelo bajado.** Es un campo de distancias escrito a mano
+(cabeza con cara, manos con dedos, músculos, y la ropa como capas aparte con
+pliegues), convertido en malla con surface nets, achicado con colapso de aristas
+y con huesos, pesos, normales y sombra propia calculados.
+
+- **UNA malla con 17 huesos por jugador** en vez de ~20 piezas sueltas. Tres
+  tamaños: 12.500 triángulos de cerca (`FM140.lodDist` 19 m), 3.500 de lejos y
+  909 para la sombra. Las llamadas de dibujo bajan de **363-490 a 103-142**.
+- **La ropa, la cara y el número se pintan en el sombreador** según el punto del
+  cuerpo en la pose de armado (`vR`): los 22 comparten malla y programa.
+  `KIT_DIS` tiene el dibujo de ~55 camisetas (banda, faja, rayas, aros,
+  mitades…); la alternativa va lisa. El escudo es un escudito propio con las
+  iniciales y la marca es la plaquita "DT": nada copiado.
+- `e3dAspecto` (piel, pelo, barba, botines, pie) es un hash del nombre + de dónde
+  es; la altura y el pie salen de la ficha (`e3dFichas140`).
+- ⚠️ La pose de armado tiene los brazos a 0,85 rad y las piernas a 0,12; las
+  matrices inversas salen de ahí y son las mismas para todos.
+- ⚠️ **El faldón de la camiseta está "a lo largo" del brazo abierto**: los pesos
+  tienen que mirar también la distancia al EJE del brazo, si no se va con el
+  hombro.
+- ⚠️ **El colapso de aristas se come los bordes abiertos** (donde la ropa tapa la
+  piel): cada arista de borde pone un plano perpendicular muy pesado.
+- ⚠️ Al cerrar un partido hay que llamar a `e3dSoltar140()`: la malla se comparte
+  entre partidos y three deja colgado de ella cada renderizador viejo (el
+  navegador banca 16 contextos WebGL).
+- **Sin `jugador3d.js` el 3D anda igual**, con el muñeco de antes (el código
+  viejo de `e3dFab` queda de red). `FM140.on=false` lo apaga.
+
+### Moverse (`e3dPosar140`)
+
+- **La zancada sale de lo que AVANZA, no de un reloj**, y las piernas se
+  resuelven por cinemática inversa: el pie que pisa queda clavado. Medido, cuánto
+  se corre el pie apoyado contra lo que avanza el cuerpo: caminando **156% →
+  5%**, trotando 262% → 2%, corriendo **461% → 8%**.
+- Al trote o caminando **mira a la pelota** y va de costado o de espaldas, como
+  un defensor; corriendo mira adelante. Se inclina al acelerar y en las curvas,
+  la cadera y los hombros giran al revés, la cabeza sigue a la pelota.
+- Gestos nuevos: carga y descarga del remate (con la pierna hábil), barrida,
+  caído agarrándose la pierna, vuelo del arquero, festejos y lamentos, el
+  asistente con su bandera. Entre uno y otro hay un fundido de 0,03-0,13 s
+  (⚠️ un test que lee la pose tiene que dibujar varios cuadros, no uno).
+- La sombra es el mismo cuerpo aplastado contra el pasto (con stencil, para que
+  no se oscurezca dos veces).
+- La pelota rueda sobre el eje que corresponde y se achicó: era el doble de la
+  real y al lado de un jugador de verdad parecía de playa.
+- ⚠️ **Es dibujo**: el arnés da `0↑ 0↓` en las 11 métricas contra la versión
+  anterior. Al dibujo le va una COPIA del jugador; `FM` no se toca.
+
+### La pelota entra hasta la red (`fmRed140`, `fm3DRed`)
+
+En el gol la pelota quedaba congelada en la línea. Ahora sigue, infla la red
+(~40 cm), vuelve y cae adentro del arco. Corre en la fase del festejo, sin azar,
+y `fmReset` la lleva al medio después. La repetición ahora graba esos 52 ticks
+(`RP.tick` 300, `lenta` 125): antes cortaba justo en la línea.
+
+### Jugar de primera (`FM141`)
+
+⚠️ **Lo que apretabas mientras el pase venía en camino se perdía**, y encima el
+botón quedaba bloqueado hasta soltarlo (`_bloqA/B/C`, de la Fase 130). Ahora
+queda guardado (`f._buf`): si soltaste, sale apenas te llega; si seguís
+apretando, continúa la carga. Medido, remate a 14 m tras un pase: de primera sale
+**1 tick** después de que llega y convierte **34%**; parándola, 29 ticks después
+y 50%. Más rápido y menos preciso (según la REG). Sólo en el esquema DLS.
+
+### Lo que se midió y NO se tocó
+
+- **Inercia para la IA**: ya se mueve suave. A más de 1,1 de velocidad, sólo el
+  1% de los ticks gira más que el tope del que manejás y zigzaguea el 0,25%.
+  Agregarla movía el balance calibrado para arreglar algo que no se ve.
+- **Cuerpos que se atraviesan**: 0 pares a menos de 22 px en un partido entero.
+
+🛑 **Sin medir en un celular de verdad.** Sin placa de video el cuadro pasa de
+57 a ~80 ms; con GPU debería pesar menos por las llamadas, pero es inferencia.
+Si los cuadros llegan tarde, primero se van la malla fina y la sombra
+proyectada (`liviano(1)`, `(2)`) y recién después baja la resolución.
+
+`tests/fase140.js`, **38 checks**. `fase95` buscaba cápsulas (ahora huesos) y
+`fase106` leía el lateral a los 4 cuadros (ahora 60, por el fundido).
 
 ## Deploy
 

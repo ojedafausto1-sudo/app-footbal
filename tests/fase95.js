@@ -37,14 +37,13 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const anillo = Math.max(E.L / 2 + E.M + E.offMax, E.A / 2 + E.M + E.offMax);
     o.afuera = grupos.every(g => Math.hypot(g.position.x, g.position.z) > anillo + 10);
     o.grua = grupos.find(g => g.userData.predio === 'academy').children.length > grupos.find(g => g.userData.predio === 'store').children.length;
-    // los muñecos: cápsulas, codos y el número en la espalda
+    // los jugadores (Fase 140: una malla con huesos en vez de cápsulas sueltas)
     const F3 = _e3dSinAzar(() => e3dFab(E.S, 1));
     const J = _e3dSinAzar(() => F3.muneco({ name: 'Riquelme', num: 10 }, { c1: '#10316b', c2: '#f59e0b' }));
     o.codo = !!J.bi.userData.codo;
     F3.posar(J, { x: 0, z: 0, mv: 2, dt: 1 }); o.dobla = J.bi.userData.codo.rotation.x < -0.8;
-    const meshes = []; J.cuerpo.traverse(m => { if (m.isMesh) meshes.push(m); });
-    o.capsulas = meshes.filter(m => m.geometry.type === 'CapsuleGeometry').length;
-    o.numero = meshes.some(m => m.material.map && m.position.z < 0);
+    o.huesos = J.malla ? J.malla.skeleton.bones.length : 0; o.tri = J.malla ? J.malla.geometry.index.count / 3 : 0;
+    o.numero = !!(J.U && J.U.uSl.value.z > 0 && J.U.uTx.value.image.width === 2048);
     // 2D: la cabeza es chica (1/8 del alto) y se dibuja sin errores
     const cv = document.createElement('canvas'); cv.width = 200; cv.height = 200; const ctx = cv.getContext('2d');
     let arcos = []; const el0 = ctx.ellipse.bind(ctx); ctx.ellipse = function (x, y, rx, ry) { arcos.push(ry); return el0.apply(null, arguments); };
@@ -62,7 +61,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('construir cambia el fondo 3D del menú', R.cambiaFondo);
   chk('las pestañas Estadio y Juveniles tienen el botón al predio', R.boton);
   chk('armar el predio no gasta azar', R.azar === 0, R.azar);
-  chk('los jugadores 3D tienen volumen (cápsulas), codos y número en la espalda', R.capsulas >= 8 && R.codo && R.numero, R.capsulas + ' cápsulas');
+  chk('los jugadores 3D tienen cuerpo con huesos, codos y número en la espalda', R.huesos === 17 && R.tri > 2500 && R.codo && R.numero, R.huesos + ' huesos, ' + R.tri + ' triángulos');
   chk('al correr doblan los codos', R.dobla);
   chk('en 2D la cabeza es de persona (≈1/8 del alto)', R.cabeza > 0 && R.cabeza < 120 * 0.10, R.cabeza && R.cabeza.toFixed(1) + ' px de 120');
   chk('0 errores de página', errs.length === 0, errs.slice(0, 3).join(' | '));

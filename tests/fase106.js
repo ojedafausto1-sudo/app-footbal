@@ -324,7 +324,7 @@ const ARRANCAR = (watch) => {
       // el lateral: la pelota en las manos, arriba de la cabeza
       const t = f.my[7]; f.phase = 'restart'; f.restart = { type: 'throw', team: 'my', x: f.VW / 2, y: 18 };
       Object.assign(b, { x: f.VW / 2, y: 18, vx: 0, vy: 0, air: 0 }); t.x = f.VW / 2; t.y = 32;
-      for (let i = 0; i < 4; i++) fm3DFrame();
+      for (let i = 0; i < 60; i++) fm3DFrame();      // Fase 140: levantar los brazos es un fundido corto
       o.pelotaManos = _FM3.J.pel.position.y; f.phase = 'play'; f.restart = null;
       // la estela y la línea del pase
       Object.assign(b, { x: f.VW / 2, y: f.VH / 2, vx: 8, vy: 0, air: 0 });
