@@ -22,12 +22,12 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
     ['presión alta / baja', "G.pressure='Alta'", "G.pressure='Baja'", r => -r.durRival, 6, 'lo que les dura la pelota (menos)'],
     ['contra: buscarla / nunca', "G.contra='Buscarla'", "G.contra='Nunca'", r => r.adelPct, 7, '% de pases hacia adelante'],
     ['tempo rápido / lento', "G.tempo='Rápido'", "G.tempo='Lento'", r => r.ritmo, 1.8, 'pases por tiempo de posesión'],
-    ['mentalidad ofensiva / defensiva', "G.tactic.mentality='Ofensivo'", "G.tactic.mentality='Defensivo'", r => r.alArea, 0.2, 'gente en el área'],
+    ['mentalidad ofensiva / defensiva', "G.tactic.mentality='Ofensivo'", "G.tactic.mentality='Defensivo'", r => r.alArea, 0.2, 'gente en el área', [7, 3, 11]],
     ['lateral: se suma / se queda', J(1, '{sube:1}'), J(1, '{sube:-1}'), r => r.jug[1][1], 5, '% de cancha'],
     ['el nueve: que patee / que no', J(9, '{tiro:1}'), J(9, '{tiro:-1}'), r => r.jug[9][4], 0.6, 'remates suyos'],
   ];
   const cola = PARES.flatMap((p, i) => [[i, 0, p[1]], [i, 1, p[2]]]), R = PARES.map(() => []);
-  const medido = Promise.all([0, 1, 2, 3].map(async () => { while (cola.length) { const [i, k, c] = cola.shift(); R[i][k] = await correr(b, c, { N: 10, SEED: 7 }); } }));
+  const medido = Promise.all([0, 1, 2, 3].map(async () => { while (cola.length) { const [i, k, c] = cola.shift(); const T = []; for (const SEED of PARES[i][6] || [7]) T.push(await correr(b, c, { N: 10, SEED })); R[i][k] = { ...T[0], res: T.flatMap(t => t.res), errs: T.flatMap(t => t.errs || []) }; } }));   // la mentalidad se mide con 30 partidos: con 10 el ruido se la come
   const pg = await nueva();
   const arr = async m => pg.evaluate(m => { document.getElementById('teamSelect').style.display = 'none'; setModo(m); startGame('boca'); autoFill(); try { preseasonSaltear(); } catch (e) { } closeMod(); G.calendar.forEach(x => { if (x.friendly) x.played = true; }); }, m);
 
