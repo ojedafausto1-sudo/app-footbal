@@ -12348,7 +12348,8 @@ metros ganados en los 3 s de recuperarla (`contraM`: 10,8 contra 8,3 y 11,3 cont
 
 `tests/fase146.js`, **35 checks** (~1 minuto). Se actualizaron `fase99` (ya no se
 vuelve a la falta), `fase104` (fija la posesión), `fase141`, `fase142` (hay tan
-pocos laterales que el número era ruido) y `fase145`. 🛑 Sin medir en un celular
+pocos laterales que el número era ruido) y `fase145`. 🔶 Con la máquina cargada
+`fase102`, `fase105`, `fase143` y `fase93` dieron rojo; solos, dos veces en verde. 🛑 Sin medir en un celular
 de verdad.
 
 ## Deploy
