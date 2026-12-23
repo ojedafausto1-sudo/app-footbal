@@ -12161,6 +12161,17 @@ chance no los mueve: es cuánto tiempo están ahí). ⚠️ En el tiro libre los
 defensores tienen que correr a su lugar: con `directo:[120,300]` la barrera no
 llegaba en una contra.
 
+**Las órdenes de la Fase 141 hubo que volver a ajustarlas** (con la pelota
+durando más, varias dejaron de notarse): `perT`, `perAcc`, `conT`, `tiemEsp`,
+`homAcc`, `menAcc` y `menTope` en `T141`. Cambios de lógica: al perderla van
+**dos** a morder (`par`), en hombre a hombre cada uno tiene al SUYO
+(`ordHombre`; antes dos se llevaban al mismo), y con mentalidad defensiva
+arriba queda sólo el nueve. Medido con la orden contraria, 8-10 partidos por
+semilla: marca 7,9 contra 9,0 m (23 de 24 partidos), contra 56% contra 46% de
+pases hacia adelante, mentalidad 1,34 contra 0,90 en el área (24 de 30).
+⚠️ «Encarar» cuenta ahora regates de verdad: 3,7 contra 0,7 (el umbral del
+test pasó de 9 a 1,8).
+
 `tests/fase142.js`, **25 checks** (juega 24 partidos: ~1 minuto).
 
 ## Fase 143: la cancha, la gente, la luz y las cámaras de cine

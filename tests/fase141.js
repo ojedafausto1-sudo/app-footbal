@@ -11,7 +11,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
   const J = (i, o) => `G.ordJug={[G.slots[${i}]]:${o}}`;
   const PARES = [
     ['atacar por la izquierda / derecha', 'G.ord.lado=-1', 'G.ord.lado=1', r => r.izqPct - r.derPct, 12, '% de ataques'],
-    ['encarar / tocar fácil', 'G.ord.gamb=1', 'G.ord.gamb=-1', r => r.gambetas, 9, 'gambetas'],
+    ['encarar / tocar fácil', 'G.ord.gamb=1', 'G.ord.gamb=-1', r => r.gambetas, 1.8, 'gambetas (Fase 142: ahora son regates de verdad)'],
     ['centros: muchos / ninguno', 'G.ord.centros=1', 'G.ord.centros=-1', r => r.x.centros, 1.2, 'centros'],
     ['patear de lejos / sólo en el área', 'G.ord.tiro=1', 'G.ord.tiro=-1', r => r.rem * r.lejosPct / 100, 2.5, 'remates de lejos'],
     ['al perderla: apretar / volver', 'G.ord.perdida=1', 'G.ord.perdida=-1', r => -r.pasesRival, 5, 'pases que le dejás dar (menos)'],
