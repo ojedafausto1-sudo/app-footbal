@@ -21,6 +21,7 @@ const movi = (n, args) => new Promise(r => { const j = path.join(TMP, n + '.json
     const o = {}, f = await arma(true), s = f.myAttRight ? 1 : -1, gx = s > 0 ? f.rightGL : f.leftGL, X = 26.4, Y = 23.5, mid = f.VH / 2, d = (a, x, y) => Math.hypot(a.x - x, a.y - y);
     const hasta = (c, n) => { let i = 0; while (i++ < (n || 700) && !c()) fmTick(1); return i; };
     // tiro libre directo a 22 m
+    f.opp.forEach((q, i) => { if (!q.isGK) { q.x = gx - s * (6 + i * 2.4) * X; q.y = mid + ((i * 37) % 30 - 15) * Y; } });   // parados donde estarían: entre la pelota y su arco
     f._lastTouch = 'opp'; fmSetRestart('freekick', 'my', gx - s * 22 * X, mid + 60, 'FALTA'); const r = f.restart; hasta(() => r._corre || !f.restart, 460);
     const m2 = q => Math.hypot((q.x - r.x) / X, (q.y - r.y) / Y); o.cl = r._cl; o.muro = (r._muro || []).length; const mu = r._muro || []; o.dMuro = mu.map(q => m2(q)); o.junta = mu.length > 1 ? Math.max(...mu.slice(1).map((q, i) => Math.hypot(q.x - mu[i].x, q.y - mu[i].y))) : 0;
     o.cerca = f.opp.filter(q => !q.isGK && m2(q) < 8.4).length; const t = r._taker; o.carrera = d(t, r.x, r.y) / X; hasta(() => !f.restart, 120); o.tiro = f.ball.isShot === 'my' || f.phase !== 'play'; o.alto = !!f.ball._fk142; o.salta = mu.some(q => q._toqK === TOQ106.salta);
