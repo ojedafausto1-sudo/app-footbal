@@ -100,7 +100,9 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     Math.random = rng(9); const aB = fmAim(f, st, 80, gkB, mid, 0.8, 300);
     o.aimLejos = aA < 0 && aB > 0;
     o.aimCallSites = (fmAI.toString().match(/fmAim\(f,p,shotAttr,_gk\d?,FM104\.aimMid\?mid:0/g) || []).length;
-    // la pelota robada no se vuelve a pegar al pie
+    // la pelota robada no se vuelve a pegar al pie (la posesión se fija: con
+    // possSide 'opp' el esquema DLS entiende que la tiene el rival)
+    f.possSide = 'my';
     prep(30, 0, [1, 0], 0); f.chargeA = 0; f.zWas = 0;
     Object.assign(f.ball, { x: st.x + 22, y: st.y, vx: -3.2, vy: 0, _quiteDe: st, _quiteT: f.ticks });
     fmCtrl(1); o.robadaSigueSuelta = f.ball.vx < -3;

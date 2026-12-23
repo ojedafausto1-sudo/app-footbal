@@ -70,7 +70,8 @@ const movi = (n, args) => new Promise(r => { const j = path.join(TMP, n + '.json
   chk('el mano a mano se resuelve de varias maneras', ['mm_coloca', 'mm_gambeta', 'mm_area', 'mm_pica', 'mm_pasa'].filter(k => N.x(k) > 0).length >= 3 && N.x('achica') > 2);
   chk('no se amontonan', N.m('cerca8') < 4 && N.m('tercio') < 13, f1(N.m('cerca8')) + ' a menos de 8 m de la pelota, ' + f1(N.m('tercio')) + ' de 20 en el tercio');
   chk('los goles siguen siendo de fútbol', N.m('goles') > 1 && N.m('goles') < 4.6, f2(N.m('goles')) + ' por partido (antes ' + f2(V.m('goles')) + ')');
-  chk('el lateral casi siempre lo aprovecha el que lo saca', N.m('latRet') / N.m('lat') > 0.55, f1(N.m('latRet') / N.m('lat') * 100) + '%');
+  // Fase 146: hay 1-3 laterales por partido (antes 20, casi todos regalados), así que acá es ruido: con 80 forzados se mide en fase146
+  chk('el lateral casi siempre lo aprovecha el que lo saca', N.m('latRet') / N.m('lat') > 0.35, f1(N.m('latRet') / N.m('lat') * 100) + '%');
   chk('jugando vos: se puede ganar y se puede perder', J.res.some(x => x.gF >= x.gC) && J.m('goles') > 0.8 && J.m('goles') < 5.5, f2(J.m('gF')) + '-' + f2(J.m('gC')));
   chk('sin errores de página', !errs.length && !/ERRORES/.test(N.out + V.out + J.out), errs.join(' | '));
   await b.close(); fs.rmSync(TMP, { recursive: true, force: true });

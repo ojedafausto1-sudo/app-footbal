@@ -15,6 +15,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `dts-anios.js` | Año de nacimiento y último año como jugador de 323 técnicos. **Lo genera `tools/dts-anios.js`** cruzando los nombres con las temporadas históricas (Fase 100) |
 | `tools/arnes11.js` | El arnés determinista del 11v11, **en el repo** (Fase 100): `node tools/arnes11.js 12 1 --json=a.json` y `--vs=a.json` para comparar |
 | `tools/tactica11.js` | ¿Se nota en la cancha? Juega los MISMOS partidos con dos o más órdenes del técnico y dice qué cambió en tu equipo (Fase 141): `node tools/tactica11.js 12 1 "Media:0" "Alta:G.pressure='Alta'" "Baja:G.pressure='Baja'"`. `--jug=1,9` da lo de cada jugador |
+| `tools/vara-real.js` | ¿Se parece a un partido de verdad? (Fase 146): la misma cuenta para el 11v11 y para dos partidos profesionales (datos abiertos de Metrica Sports). `node tools/vara-real.js 4 1 [--jugar] [--set="FM146.on=false"]`; `--real=<carpeta>` recalcula la columna real |
 | `tools/movi11.js` | ¿Se mueven como futbolistas? (Fase 142): control, pases que llegan, carreras, regates, desmarques, mano a mano y pelota parada. `node tools/movi11.js 8 1 [--jugar] [--set="FM142.x=0"] [--vs=a.json]` |
 | `tools/auditoria.js` | Juega carreras enteras como un usuario y anota todo lo raro (Fase 102): `node tools/auditoria.js madrid 2 1`. Escenarios: boca, madrid, city, flamengo, lanusdt (modo DT), sanmartin, boca2005, river2018, nacional, fundar |
 | `tools/hist-valores.js` | Repara los `players-hist-*.js`: el extractor guardaba el **traspaso** como valor de mercado (Fase 103). `node tools/hist-valores.js --verdad` valida contra 2026, `--escribir` reescribe. Idempotente |
@@ -31,7 +32,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146` |
 
 ## Formato de `players-db.js`
 
@@ -12270,6 +12271,85 @@ los marca se sacan rápido y se mandan a cualquier lado"*.
   oscuros llevan borde blanco.
 
 `tests/fase145.js`, **28 checks**.
+
+## Fase 146: comparado con un partido de verdad — adelantados, faltas, laterales, duelos, protestas y VAR
+
+El presidente: *"mis jugadores tienen la pelota y la tiran al lateral, la tiene
+mi jugador y me cobran falta, se siguen amontonando, siempre quedan 2/3 en fuera
+de juego… ¿podés comparar el partido con uno real? que haya remates de cabeza,
+duelos, discusiones con el árbitro, VAR"*. Todo cuelga de `FM146` (`on:false`
+vuelve casi al motor de la 145).
+
+### La vara (`tools/vara-real.js`)
+
+Dos partidos profesionales con la posición de los 22 y la pelota (Metrica Sports,
+datos abiertos; los CSV pesan 120 MB y no están en el repo). La MISMA cuenta para
+los dos lados:
+
+| | Fase 145 | ahora | real |
+|---|---|---|---|
+| tiempo con 2+ adelantados | 18% | **1,0%** | 1,2-3,1% |
+| con 3+ | 5,8% | **0,2%** | 0,1-0,2% |
+| montones de 4+ (2,5 m) | — | 4,7% | 2,3-4,7% |
+| jugadores a 10 m de la pelota | — | 3,4 | 3,5-3,7 |
+| caminando / corriendo | 17 / 27% | 35 / 22% | 42 / 13% |
+| largo del equipo atacando / defendiendo | 51 / 48 m | 42 / 41 m | 34 / 30 m |
+
+⚠️ Siguen más largos y corriendo más que en la realidad: 90 minutos van en ~4.
+
+### Las causas
+
+- **Adelantados**: nadie miraba la línea al ubicarse. `fm146Lin` (el penúltimo
+  rival o la pelota) es el tope de todo el que no la tiene (`fm146Tope`); el que
+  quedó pasado vuelve, el nueve juega sobre la línea y las rupturas pueden salir
+  un paso antes (`r.mg`).
+- **"La tiene mi jugador y la tira afuera"**: ~20 laterales por partido eran
+  `fmMandarALaBanda` a propósito (Fases 12-13, cuando no había laterales). Ahora
+  sólo contra la raya y sin salida: ~2 por partido.
+- **"La tengo y me cobran falta"**: la ventaja volvía a la falta segundos después,
+  con otro que ya la tenía. **Concedida la ventaja no se vuelve**, el que siguió
+  tiene 24 ticks sin que se la puedan sacar, el 30% de los contactos blandos se
+  deja seguir y el cartel dice a favor de quién y quién a quién.
+- **Ritmo**: `fm142Ir(...,urge)` camina o trota salvo que haya motivo.
+- `fm146Lee`: a la pelota suelta se va a donde se la puede alcanzar.
+
+### Lo nuevo
+
+- **Duelo aéreo** (`fm146Aereo`): la pelota que baja con uno de cada equipo cerca la
+  disputan los dos y gana el mejor cabeceador (`fm146Cab`). En el área rival es
+  remate (`fm146AlArco`), en la propia despeje, en el medio la peina. ~4 duelos y
+  ~1,2 cabezazos al arco por partido (en la realidad son 26-35 duelos).
+- **Hombro con hombro** (`fm146Hombro`): el más fuerte se queda con el lugar.
+- **Protestas** (`fm146Protesta`): 2 a 4 se le van encima al árbitro, que se para;
+  el saque espera y a veces termina en amarilla.
+- **VAR** (`VAR_DESDE`, `hayVar`): primera división desde el año real de cada liga;
+  no hay en amistosos ni en el ascenso. El asistente puede no ver un adelantado
+  por menos de 1,3 m (`fm146Duda` guarda la FOTO del pase): si termina en gol se
+  revisa, se ve la foto con la línea y dice por cuántos centímetros. También manos y
+  penales dudosos (`fm146VarPend`). Se saltea con un botón. Sin VAR el gol vale y
+  protestan.
+- ⚠️ `f._var` frena `fmTick` entero. La foto se dibuja cambiando las posiciones y
+  devolviéndolas (`fm146VarPon` / `fm146VarSaca`): no toca el partido.
+
+### ⚠️ Jugando vos, sin adelantados costaba el doble llegar
+
+Bot de `movi11`, 8 semillas × 6: los goles a favor caían de 1,05 a **0,65**.
+Bisectado por líneas: era justamente el tope del fuera de juego (los adelantados
+abrían la defensa). **No se deshizo**: se compensa sólo al que manejás
+(`FM146.humV` velocidad con la pelota, `humR` y `humQ` quite y espera del rival,
+`humH` hombro, `humG` arquero): **1,00 a favor y 1,60 en contra** (antes 1,05 y
+1,55). ⚠️ Los goles son muy ruidosos: para comparar sirve más cuánto tiempo pasa
+el equipo en el último quinto.
+
+Las órdenes de la Fase 141 se siguen notando. Dos se medían mal: «al perderla»
+ahora mira cuánto le dura la pelota al rival (186 contra 241 ticks) y «contra» los
+metros ganados en los 3 s de recuperarla (`contraM`: 10,8 contra 8,3 y 11,3 contra
+6,1). `FM104.llega` quedó en −0,08.
+
+`tests/fase146.js`, **35 checks** (~1 minuto). Se actualizaron `fase99` (ya no se
+vuelve a la falta), `fase104` (fija la posesión), `fase141`, `fase142` (hay tan
+pocos laterales que el número era ruido) y `fase145`. 🛑 Sin medir en un celular
+de verdad.
 
 ## Deploy
 

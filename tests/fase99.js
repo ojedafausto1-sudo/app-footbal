@@ -111,9 +111,10 @@ const arrancar = (pg) => pg.evaluate(() => {
     df._fc = 0;
     fmFoul('opp', df, at, 'entrada');
     o.ventaja = !!f._ventaja && f.phase === 'play';
-    // la ventaja no prospera: la pelota pasa al rival → vuelve a la falta
+    // Fase 146: concedida la ventaja NO se vuelve a la falta (se cobraba cuando
+    // tu jugador ya tenía la pelota, y parecía una falta inventada)
     if (f._ventaja) { f._ventaja.desde -= 20; f.possSide = 'opp'; fmVentajaTick(); }
-    o.vuelve = f.phase === 'restart' && f.restart && f.restart.type === 'freekick';
+    o.vuelve = f.phase === 'restart';
     // en el área: penal o siga, NUNCA un tiro libre dentro del área
     let libresEnArea = 0, penales = 0, siga = 0;
     for (let i = 0; i < 60; i++) {
@@ -140,7 +141,7 @@ const arrancar = (pg) => pg.evaluate(() => {
   chk('una barrida de atrás es más grave que una entrada de frente', A.sevAtras >= 0.75 && A.sevFrente < 0.75, A.sevAtras.toFixed(2) + ' / ' + A.sevFrente.toFixed(2));
   chk('la segunda amarilla es roja y el jugador sale', A.doble && A.statYel === 2 && A.statRed === 1);
   chk('ventaja: si el atacado sigue con la pelota, se sigue jugando', A.ventaja);
-  chk('si la ventaja no prospera, se vuelve a la falta', A.vuelve);
+  chk('dada la ventaja, no se cobra más tarde', !A.vuelve);
   chk('en el área no hay tiro libre: es penal o siga', A.area.libresEnArea === 0 && A.area.penales > 0 && A.area.siga > 0, JSON.stringify(A.area));
   chk('el lesionado grave sale y entra uno del banco (sin heredar tarjeta ni lesión)', A.lesGrave && A.cambio);
 
