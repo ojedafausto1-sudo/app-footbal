@@ -7,6 +7,27 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' }), errs = [], pide = [];
   const nueva = async (w, h) => { const cx = await b.newContext({ viewport: { width: w || 1000, height: h || 700 } }), pg = await cx.newPage(); pg.on('pageerror', e => errs.push(e.message)); pg.on('request', q => { if (!/^(file|data|blob):/.test(q.url())) pide.push(q.url()); });
     await pg.addInitScript(() => { localStorage.setItem('dt_fondo3d', '0'); localStorage.setItem('dt_fm3d', '0'); }); await pg.goto(URL, { waitUntil: 'load' }); return pg; };
+  // los partidos van en paralelo con el resto: tardan unos minutos
+  const J = (i, o) => `G.ordJug={[G.slots[${i}]]:${o}}`;
+  const PARES = [
+    ['atacar por la izquierda / derecha', 'G.ord.lado=-1', 'G.ord.lado=1', r => r.izqPct - r.derPct, 12, '% de ataques'],
+    ['encarar / tocar fácil', 'G.ord.gamb=1', 'G.ord.gamb=-1', r => r.gambetas, 9, 'gambetas'],
+    ['centros: muchos / ninguno', 'G.ord.centros=1', 'G.ord.centros=-1', r => r.x.centros, 1.2, 'centros'],
+    ['patear de lejos / sólo en el área', 'G.ord.tiro=1', 'G.ord.tiro=-1', r => r.rem * r.lejosPct / 100, 2.5, 'remates de lejos'],
+    ['al perderla: apretar / volver', 'G.ord.perdida=1', 'G.ord.perdida=-1', r => -r.pasesRival, 5, 'pases que le dejás dar (menos)'],
+    ['hombre a hombre / en zona', 'G.ord.marca=1', 'G.ord.marca=-1', r => -r.marcaM, 0.8, 'metros a su marca (menos)'],
+    ['hacer tiempo / apurar', 'G.ord.tiempo=1', 'G.ord.tiempo=-1', r => r.espera, 50, 'espera en cada saque'],
+    ['el arquero: corto / largo', 'G.ord.arq=1', 'G.ord.arq=-1', r => r.sacaCorto, 30, '% de saques cortos'],
+    ['línea adelantada / retrasada', "G.linea='Adelantada'", "G.linea='Retrasada'", r => r.lineaDef, 3, '% de cancha'],
+    ['presión alta / baja', "G.pressure='Alta'", "G.pressure='Baja'", r => -r.durRival, 6, 'lo que les dura la pelota (menos)'],
+    ['contra: buscarla / nunca', "G.contra='Buscarla'", "G.contra='Nunca'", r => r.adelPct, 7, '% de pases hacia adelante'],
+    ['tempo rápido / lento', "G.tempo='Rápido'", "G.tempo='Lento'", r => r.ritmo, 1.8, 'pases por tiempo de posesión'],
+    ['mentalidad ofensiva / defensiva', "G.tactic.mentality='Ofensivo'", "G.tactic.mentality='Defensivo'", r => r.alArea, 0.2, 'gente en el área'],
+    ['lateral: se suma / se queda', J(1, '{sube:1}'), J(1, '{sube:-1}'), r => r.jug[1][1], 5, '% de cancha'],
+    ['el nueve: que patee / que no', J(9, '{tiro:1}'), J(9, '{tiro:-1}'), r => r.jug[9][4], 0.6, 'remates suyos'],
+  ];
+  const cola = PARES.flatMap((p, i) => [[i, 0, p[1]], [i, 1, p[2]]]), R = PARES.map(() => []);
+  const medido = Promise.all([0, 1, 2, 3].map(async () => { while (cola.length) { const [i, k, c] = cola.shift(); R[i][k] = await correr(b, c, { N: 10, SEED: 7 }); } }));
   const pg = await nueva();
   const arr = async m => pg.evaluate(m => { document.getElementById('teamSelect').style.display = 'none'; setModo(m); startGame('boca'); autoFill(); try { preseasonSaltear(); } catch (e) { } closeMod(); G.calendar.forEach(x => { if (x.friendly) x.played = true; }); }, m);
 
@@ -69,32 +90,18 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
   chk('"sólo lo que diga yo": el ayudante no toca nada', P.solo && P.ayu !== 'normal', 'con ayudante: ' + P.ayu);
   chk('en el segundo tiempo cada uno sigue de su lado', P.flip);
   chk('sin vidrio en la pizarra', P.blur === 0 && P.cerro);
+  const K = await pg.evaluate(async () => { const R = {}; for (const [n, o] of [['1er', { ck: 1 }], ['corto', { ck: 4 }], ['todos', { ckn: 1 }], ['pocos', { ckn: -1 }]]) { G.ord = o; G.ordJug = {}; startFullMatch(true); await new Promise(r => setTimeout(r, 700)); const f = FM; cancelAnimationFrame(f.raf); for (let i = 0; i < 260; i++) fmTick(1); const ar = [];
+      for (let c = 0; c < 8; c++) { const r = f.myAttRight; fmSetRestart('corner', 'my', r ? f.rightGL - 4 : f.leftGL + 4, c % 2 ? 14 : f.VH - 14, ''); let g = 0; while (f.phase === 'restart' && g++ < 700) fmTick(1); const gx = r ? f.rightGL : f.leftGL; ar.push(f.my.filter(p => !p.isGK && Math.abs(p.x - gx) < 470 && Math.abs(p.y - f.VH / 2) < 560).length); for (let i = 0; i < 60; i++) fmTick(1); }
+      R[n] = { X: Object.assign({}, f._x100), a: ar.reduce((s, x) => s + x, 0) / ar.length }; fmQuit(); } G.ord = {}; return R; });
+  chk('el córner va a donde lo pediste', K['1er'].X.ck_primer === 8 && K.corto.X.ck_corto === 8, `${K['1er'].X.ck_primer} de 8 al primer palo, ${K.corto.X.ck_corto} de 8 en corto`);
+  chk('y suben los que pediste', K.todos.a - K.pocos.a >= 2, `${K.todos.a.toFixed(1)} contra ${K.pocos.a.toFixed(1)} en el área`);
   const I = await (async () => { const p2 = await nueva(390, 844); return p2.evaluate(async () => { document.getElementById('teamSelect').style.display = 'none'; setModo('pres'); startGame('boca'); autoFill(); try { preseasonSaltear(); } catch (e) { } closeMod(); G.ord = { gamb: 1 }; G.calendar.forEach(x => { if (x.friendly) x.played = true; }); irTab('tac'); rTacticaTab(); const o = { t: document.getElementById('ordBox').textContent, fit: ordenFit(G.squad.slice(0, 11), 0) }; ordPoner('gamb', -1); o.g = G.ord.gamb; o.ancho = document.documentElement.scrollWidth;
     const nx = G.calendar.find(x => !x.played); G.week = nx.week; G.day = 7; startFullMatch(true); await new Promise(r => setTimeout(r, 900)); o.ord = FM.ord; pizAbrir(); o.tabs = document.querySelectorAll('#fm-piz .pz-t button').length; o.gu = /Guardar/.test(document.getElementById('fm-piz').textContent); fmQuit(); return o; }); })();
   chk('con un técnico de la IA: se mira y no se toca', /técnico/.test(I.t) && I.g === 1 && I.fit === 0 && I.ord === null && I.tabs === 1 && !I.gu);
   chk('entra en un celular de 390', I.ancho <= 390, I.ancho);
 
   console.log('\n═══ ¿SE NOTA EN LA CANCHA? (los mismos partidos con la orden contraria) ═══');
-  const J = (i, o) => `G.ordJug={[G.slots[${i}]]:${o}}`;
-  const PARES = [
-    ['atacar por la izquierda / derecha', 'G.ord.lado=-1', 'G.ord.lado=1', r => r.izqPct - r.derPct, 12, '% de ataques'],
-    ['encarar / tocar fácil', 'G.ord.gamb=1', 'G.ord.gamb=-1', r => r.gambetas, 9, 'gambetas'],
-    ['centros: muchos / ninguno', 'G.ord.centros=1', 'G.ord.centros=-1', r => r.x.centros, 1.2, 'centros'],
-    ['patear de lejos / sólo en el área', 'G.ord.tiro=1', 'G.ord.tiro=-1', r => r.rem * r.lejosPct / 100, 2.5, 'remates de lejos'],
-    ['al perderla: apretar / volver', 'G.ord.perdida=1', 'G.ord.perdida=-1', r => -r.pasesRival, 5, 'pases que le dejás dar (menos)'],
-    ['hombre a hombre / en zona', 'G.ord.marca=1', 'G.ord.marca=-1', r => -r.marcaM, 0.8, 'metros a su marca (menos)'],
-    ['hacer tiempo / apurar', 'G.ord.tiempo=1', 'G.ord.tiempo=-1', r => r.espera, 50, 'espera en cada saque'],
-    ['el arquero: corto / largo', 'G.ord.arq=1', 'G.ord.arq=-1', r => r.sacaCorto, 30, '% de saques cortos'],
-    ['línea adelantada / retrasada', "G.linea='Adelantada'", "G.linea='Retrasada'", r => r.lineaDef, 3, '% de cancha'],
-    ['presión alta / baja', "G.pressure='Alta'", "G.pressure='Baja'", r => -r.durRival, 6, 'lo que les dura la pelota (menos)'],
-    ['contra: buscarla / nunca', "G.contra='Buscarla'", "G.contra='Nunca'", r => r.adelPct, 7, '% de pases hacia adelante'],
-    ['tempo rápido / lento', "G.tempo='Rápido'", "G.tempo='Lento'", r => r.ritmo, 1.8, 'pases por tiempo de posesión'],
-    ['mentalidad ofensiva / defensiva', "G.tactic.mentality='Ofensivo'", "G.tactic.mentality='Defensivo'", r => r.alArea, 0.2, 'gente en el área'],
-    ['lateral: se suma / se queda', J(1, '{sube:1}'), J(1, '{sube:-1}'), r => r.jug[1][1], 5, '% de cancha'],
-    ['el nueve: que patee / que no', J(9, '{tiro:1}'), J(9, '{tiro:-1}'), r => r.jug[9][4], 0.6, 'remates suyos'],
-  ];
-  const cola = PARES.flatMap((p, i) => [[i, 0, p[1]], [i, 1, p[2]]]), R = PARES.map(() => []);
-  await Promise.all([0, 1, 2, 3].map(async () => { while (cola.length) { const [i, k, c] = cola.shift(); R[i][k] = await correr(b, c, { N: 10, SEED: 7 }); } }));
+  await medido;
   PARES.forEach((p, i) => { const m = k => { const a = R[i][k].res.filter(x => !x.err).map(p[3]); return a.reduce((s, x) => s + x, 0) / a.length; }, a = m(0), z = m(1); chk(p[0], a - z >= p[4], `${Math.abs(a).toFixed(1)} contra ${Math.abs(z).toFixed(1)} ${p[5]}`); R[i].forEach(x => errs.push(...x.errs)); });
 
   chk('sin errores de página', !errs.length, errs.slice(0, 3).join(' | '));

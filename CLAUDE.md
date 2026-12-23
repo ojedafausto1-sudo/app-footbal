@@ -14,6 +14,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `dts-db.js` | Base de DTs, **curada a mano** (no pisarla sin fusionar) |
 | `dts-anios.js` | Año de nacimiento y último año como jugador de 323 técnicos. **Lo genera `tools/dts-anios.js`** cruzando los nombres con las temporadas históricas (Fase 100) |
 | `tools/arnes11.js` | El arnés determinista del 11v11, **en el repo** (Fase 100): `node tools/arnes11.js 12 1 --json=a.json` y `--vs=a.json` para comparar |
+| `tools/tactica11.js` | ¿Se nota en la cancha? Juega los MISMOS partidos con dos o más órdenes del técnico y dice qué cambió en tu equipo (Fase 141): `node tools/tactica11.js 12 1 "Media:0" "Alta:G.pressure='Alta'" "Baja:G.pressure='Baja'"`. `--jug=1,9` da lo de cada jugador |
 | `tools/auditoria.js` | Juega carreras enteras como un usuario y anota todo lo raro (Fase 102): `node tools/auditoria.js madrid 2 1`. Escenarios: boca, madrid, city, flamengo, lanusdt (modo DT), sanmartin, boca2005, river2018, nacional, fundar |
 | `tools/hist-valores.js` | Repara los `players-hist-*.js`: el extractor guardaba el **traspaso** como valor de mercado (Fase 103). `node tools/hist-valores.js --verdad` valida contra 2026, `--escribir` reescribe. Idempotente |
 | `tools/excel-dls.js` + `tools/excel-dls.py` | Los Excel "para DLS", uno por temporada, con las cuentas del juego (Fase 112): `node tools/excel-dls.js <carpeta> 2000 … 2026` y `python3 tools/excel-dls.py <carpeta>/2026.json "DT DLS 2026.xlsx"` |
@@ -29,7 +30,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141` |
 
 ## Formato de `players-db.js`
 
@@ -12008,6 +12009,102 @@ proyectada (`liviano(1)`, `(2)`) y recién después baja la resolución.
 
 `tests/fase140.js`, **38 checks**. `fase95` buscaba cápsulas (ahora huesos) y
 `fase106` leía el lateral a los 4 cuadros (ahora 60, por el fundido).
+
+## Fase 141: las órdenes del DT, que se cumplen en la cancha
+
+El presidente: *"quiero mejorar las tácticas del DT, que se vean más cosas, que
+se reflejen en la cancha, poder controlar cada cosa que pasa"*.
+
+### ⚠️ De las ocho perillas de Táctica, en el 11v11 andaban DOS
+
+Medido antes de tocar con `tools/tactica11.js` (los mismos partidos, la orden
+de un lado contra la del otro): sólo Amplitud y Salida cambiaban algo. Presión
+alta recuperaba menos y más atrás que la media; Línea, Contra y Ataque no movían
+nada; y la **mentalidad daba el partido idéntico** (sólo la lee la IA simple de
+tus compañeros cuando manejás vos).
+
+`ordArmar(tacCompleta())` arma `f.ord`, lo que lee el motor. Todo son
+**decisiones** (a quién le pasa, si sale a apretar, si se mete al área), que es
+la única categoría que funciona en este motor (Fase 30). Coeficientes en `T141`.
+⚠️ Con todo en el medio `f.ord` es `null` y con un técnico de la IA también: el
+motor es el de siempre.
+
+| orden contra la contraria | medido |
+|---|---|
+| atacar por izquierda / derecha | 24 puntos más por la izquierda / 9 puntos más por la derecha |
+| encarar / tocar fácil | 26 / 8 gambetas |
+| centros muchos / ninguno | 4,8 / 2,1 |
+| patear de lejos / sólo en el área | 7,1 / 1,2 remates de lejos |
+| al perderla: apretar / volver | 71 / 80 pases del rival |
+| hombre a hombre / en zona | 6,3 / 8,3 m a su marca |
+| hacer tiempo / apurar | 147 / 47 ticks por saque |
+| arquero corto / largo | 81% / 6% de saques cortos |
+| línea adelantada / retrasada | 34,5% / 27% de la cancha |
+| presión alta / baja | la pelota les dura 76 / 99 ticks |
+| contra buscarla / nunca | 63% / 52% de pases hacia adelante |
+| tempo rápido / lento | 13,1 / 8,3 pases por tiempo de posesión |
+| mentalidad ofensiva / defensiva | 1,0 / 0,3 jugadores en el área |
+| bandas / centro | 63% / 47% de ataques por afuera |
+| lateral se suma / se queda | 41% / 32% de la cancha |
+| córner: a donde se pide | 14 de 14 en cada opción; suben 2,8 / 3,9 / 6,1 |
+
+- ⚠️ **La línea SÍ se puede mover**, contra lo que decía la Fase 32: lo que
+  falló ocho veces fue un objetivo blando. Acá los defensores van todos a la
+  misma altura, atada a la pelota (`ordLinea`).
+- ⚠️ **La presión alta fallaba porque el tercero y el cuarto presionador iban a
+  cubrir hacia el arco propio.** Ahora cada uno tapa a uno de los que pueden
+  recibir (`_pr.tapa`).
+- ⚠️ `inBox` del motor es el 28% de la cancha (29 m), no el área: "sólo en el
+  área" lo baja a 16,5%.
+- La marca personal es la más floja: la figura toca 11,4% contra 17,2%, 9,6%
+  contra 12,5% y 12,7% contra 14,3% en tres semillas.
+- **Compará siempre la orden con su contraria**, no con "Media": con la semilla
+  1 la media salía mejor que casi todas por suerte.
+
+### Dónde está cada cosa
+
+- `ORDENES` (equipo → `G.ord`) y `ORD_JUG` (por jugador → `G.ordJug[id]`):
+  números planos; lo que falta vale 0. Un save viejo no tiene ninguna.
+- Tarjeta **📋 Órdenes** en Táctica (`rOrdenes`), con ▲/▼ según si ESTE once
+  tiene con quién (`ordFitUno`); la cancha dibuja dónde se aprieta, la última
+  línea, el lado y flechas (`tacDibujo`).
+- Tocar a un jugador abre el cartel de cambios con **🗣️ Rol y órdenes**.
+- **⏱️ Plan de partido** (`G.planes`): "si vamos perdiendo, desde el 70' jugar
+  X". En el 11v11 entra solo y vuelve si cambia el resultado (`fmPlanTick`); en la
+  simulación cuenta la mentalidad del plan desde su minuto (`planSimMult`).
+- **🧠 Pizarra** en el partido (`pizAbrir`): estrategia, órdenes, jugadores y
+  **Cómo va** (`fmMedir`, sin azar: por dónde atacan los dos, altura de la línea,
+  dónde se recupera, posición media de cada uno). `f.tac` es una COPIA: lo que
+  cambiás vale para ese partido; 💾 lo guarda. Mirando no frena; jugando pausa.
+  Lo mismo sale al terminar ("Tu táctica en la cancha").
+- **Ajustes durante el partido**: "sólo lo que diga yo" apaga los del ayudante
+  (`fmAdjustProfile` / `fmCoachRead`).
+- **La simulación de texto** suma `ordenFit` a `planFit`, con el mismo tope: hasta
+  ~0,03 por orden. Sin órdenes, 0 exacto.
+- **Jugando vos** la IA de tus compañeros es otra: `ordJugando` hace presión,
+  marca, línea, marca personal y subidas. Lo que hacés con la pelota lo decidís vos.
+
+### ⚠️ Tres errores viejos que aparecieron en el camino
+
+1. **El lateral derecho jugaba por la izquierda** en las diez formaciones (y los
+   volantes en 4-4-2 y 3-4-3). Se cambian los `x` sin tocar el orden de los
+   puestos. ⚠️ El Draft y el Mundial usan **`FORMS_DR`**, el dibujo viejo: la
+   química sale de los vecinos y un código de equipo rejuega el draft.
+2. **En el segundo tiempo se cambiaba de arco pero no de banda**: `fmFlip` daba
+   vuelta `hx` y no `hy`.
+3. **Los roles por puesto (`SLOT_ROLES`) no se podían elegir**: el selector pedía
+   un puesto "seleccionado" que ya no existía.
+
+El 1 y el 2 cambian el hash del 11v11 de todos. Balance contra la versión
+anterior, 64 partidos en 4 semillas: goles **2,17 → 2,13**, remates 12,9 → 12,2,
+pases 150 → 152.
+
+Las siete estrategias, 24 partidos cada una: se ven distintas (Cerrar el arco da
+~55 pases y Presión alta ~99; Tener la pelota sube la posesión a 54%) y **ninguna
+gana por sí sola**: la diferencia de gol va de −0,7 a +0,9 y cambia de orden de
+una semilla a la otra.
+
+`tests/fase141.js` (juega partidos: ~3 minutos).
 
 ## Deploy
 
