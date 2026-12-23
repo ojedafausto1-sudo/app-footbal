@@ -190,7 +190,7 @@ const ARRANCAR = (watch) => {
     o.redes = mallas.filter(m => m.material && m.material.map && m.material.map.wrapS === T.RepeatWrapping && m.material.transparent && m.material.side === T.DoubleSide).length;
     o.carteles = mallas.filter(m => m.material && m.material.map === E.pub).length;
     o.cielo = mallas.some(m => m.material && m.material.side === T.BackSide && m.material.vertexColors);
-    o.gente = mallas.some(m => m.isInstancedMesh && typeof m.material.onBeforeCompile === 'function' && m.material.customProgramCacheKey() === 'hinchas105');
+    o.gente = mallas.some(m => m.name === 'gente143') || mallas.some(m => m.isInstancedMesh && typeof m.material.onBeforeCompile === 'function' && m.material.customProgramCacheKey() === 'hinchas105');
     const t0 = E.hinchas.uT.value, off0 = E.pub.offset.x;
     // 0 Math.random al dibujar
     let n = 0; const fr0 = window.fm3DFrame;

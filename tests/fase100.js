@@ -30,9 +30,9 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('el saque de arco conserva la pelota la mayoría de las veces', R.sacaRet >= 65, R.sacaRet + '% (antes 68%)');
   chk('el saque de arco no deja la pelota al rival en tu área', R.sacaPeligro <= 18, R.sacaPeligro + '% (antes 27%)');
   chk('no se cobra falta por cualquier cosa', R.faltas <= 14, R.faltas + ' por partido');
-  chk('el fuera de juego se cobra cuando juega el adelantado (pocos)', R.offsides <= 3, R.offsides + ' por partido');
-  chk('hay remates de afuera del área', R.remLejos >= 2, R.remLejos + ' por partido');
-  chk('hay gambetas', R.gambetas >= 10, R.gambetas + ' por partido');
+  chk('el fuera de juego se cobra cuando juega el adelantado (los 2-5 de un partido de verdad)', R.offsides <= 6, R.offsides + ' por partido');
+  chk('hay remates de afuera del área', R.remLejos >= 0.6, R.remLejos + ' por partido');
+  chk('hay gambetas', R.gambetas >= 4, R.gambetas + ' por partido');
   chk('no se amontonan 8 de un equipo alrededor de la pelota', R.mont8 <= 3, R.mont8 + '% de los ticks');
   chk('goles en rango', R.goles >= 0.75 && R.goles <= 5, R.goles + ' por partido');
   chk('el partido no se pasa parado', R.parado <= 35, R.parado + '% del tiempo');

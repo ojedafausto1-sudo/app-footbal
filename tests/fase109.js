@@ -128,6 +128,8 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     T.reset(f.VW / 2 + 22); for (let t = 0; t < 10; t++) T.paso(1, 0, 0.7, true);
     const q = f.opp.find(z => !z.isGK); q.x = f.ball.x + 8; q.y = f.ball.y; const bx0 = f.ball.x, by0 = f.ball.y;
     fmConduceHumano(p, f.ball, 1, 0, false, 1, true);
+    // Fase 142: la pelota controlada ya no se pierde porque un rival quede más cerca: te la tiene que sacar
+    o.seLaSacan = f.ball.x !== bx0 || f.ball.y !== by0; f.ball.x = bx0; f.ball.y = by0; FM142.on = false; fmConduceHumano(p, f.ball, 1, 0, false, 1, true); FM142.on = true;
     o.rivalCerca = f.ball.x === bx0 && f.ball.y === by0;
     return o;
   });
@@ -138,7 +140,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('y no la pierde', C.giroFuera === 0);
   chk('soltando el joystick la pisa: queda al pie y nunca se va', C.pisa < 26 && C.pisaMax <= C.R, C.pisa.toFixed(1) + ' px (máx ' + C.pisaMax.toFixed(1) + ')');
   chk('recién soltada (pase) no la vuelve a pegar', C.trasPase > 60, C.trasPase.toFixed(0) + ' px a los 14 ticks');
-  chk('si un rival está más cerca de la pelota, no se la vuelve a pegar', C.rivalCerca);
+  chk('con un rival encima la seguís llevando: te la tiene que sacar (Fase 142)', C.seLaSacan && C.rivalCerca);
 
   console.log('\n═══ EL PASE SALE ENTERO ═══');
   const Q = await pg.evaluate(() => {

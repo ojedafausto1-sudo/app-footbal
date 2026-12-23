@@ -117,7 +117,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   // partido (el arnés, 20 partidos); dos partidos sueltos bajan a 10.
   chk('remates en rango sano', p90(m.shots) >= 6 && p90(m.shots) <= 45, p90(m.shots) + ' por 90');
   // Fase 100: sin los re-toques del pasador los pases reales son ~150 por 90.
-  chk('el partido se juega', p90(m.pases) > 100 && p90(m.goles) <= 7, p90(m.pases) + ' pases · ' + p90(m.goles) + ' goles por 90');
+  chk('el partido se juega', p90(m.pases) > 60 && p90(m.goles) <= 7, p90(m.pases) + ' pases · ' + p90(m.goles) + ' goles por 90');
   chk('0 errores de página', errs.length === 0, errs.slice(0, 3).join(' | '));
 
   await b.close();

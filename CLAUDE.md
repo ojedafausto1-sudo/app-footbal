@@ -15,6 +15,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `dts-anios.js` | Año de nacimiento y último año como jugador de 323 técnicos. **Lo genera `tools/dts-anios.js`** cruzando los nombres con las temporadas históricas (Fase 100) |
 | `tools/arnes11.js` | El arnés determinista del 11v11, **en el repo** (Fase 100): `node tools/arnes11.js 12 1 --json=a.json` y `--vs=a.json` para comparar |
 | `tools/tactica11.js` | ¿Se nota en la cancha? Juega los MISMOS partidos con dos o más órdenes del técnico y dice qué cambió en tu equipo (Fase 141): `node tools/tactica11.js 12 1 "Media:0" "Alta:G.pressure='Alta'" "Baja:G.pressure='Baja'"`. `--jug=1,9` da lo de cada jugador |
+| `tools/movi11.js` | ¿Se mueven como futbolistas? (Fase 142): control, pases que llegan, carreras, regates, desmarques, mano a mano y pelota parada. `node tools/movi11.js 8 1 [--jugar] [--set="FM142.x=0"] [--vs=a.json]` |
 | `tools/auditoria.js` | Juega carreras enteras como un usuario y anota todo lo raro (Fase 102): `node tools/auditoria.js madrid 2 1`. Escenarios: boca, madrid, city, flamengo, lanusdt (modo DT), sanmartin, boca2005, river2018, nacional, fundar |
 | `tools/hist-valores.js` | Repara los `players-hist-*.js`: el extractor guardaba el **traspaso** como valor de mercado (Fase 103). `node tools/hist-valores.js --verdad` valida contra 2026, `--escribir` reescribe. Idempotente |
 | `tools/excel-dls.js` + `tools/excel-dls.py` | Los Excel "para DLS", uno por temporada, con las cuentas del juego (Fase 112): `node tools/excel-dls.js <carpeta> 2000 … 2026` y `python3 tools/excel-dls.py <carpeta>/2026.json "DT DLS 2026.xlsx"` |
@@ -30,7 +31,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144` |
 
 ## Formato de `players-db.js`
 
@@ -12105,6 +12106,111 @@ gana por sí sola**: la diferencia de gol va de −0,7 a +0,9 y cambia de orden 
 una semilla a la otra.
 
 `tests/fase141.js`, **48 checks** (juega partidos: ~5 minutos).
+
+## Fase 142: se mueven como futbolistas
+
+El presidente: *"movimientos más fluidos, regates de verdad, carreras con
+posesión, saques de banda, faltas, offside, tiros libres, mano a mano con el
+arquero, el amontonamiento…"*. ⚠️ **Esta fase cambia el motor del 11v11** (todo
+cuelga de `FM142`; `FM142.on=false` vuelve al de antes, salvo detalles).
+
+### La causa de casi todo: nadie tenía la pelota
+
+Medido con `tools/movi11.js` (nuevo): el que la agarraba la tenía **0,13 s de
+mediana**, estaba suelta el 79% del tiempo y llegaba el 39% de los pases. No
+había regates ni carreras porque no había con qué. Y los que no tenían la pelota
+corrían siempre (1% parados, 9% caminando) y zigzagueaban 95°/s.
+
+⚠️ **Los atributos del 11v11 son `p.attrs.{pac,sho,pas,phy,def,dri}`** (se leen
+con `at142(p,'dri')`). El código viejo leía `REG`/`TIR`/`DEF`/`PAS`, que ahí no
+existen, y caía siempre a la media.
+
+- **Control**: el que la recibe la amortigua, la pelota es suya hasta que se la
+  sacan (`f._due142`), y el rival tiene que elegir cuándo entrar (`fm142Marca`:
+  contiene; `fm142Roba`).
+- **El que la lleva** (`fm142Lleva`) piensa: patear, encarar, correr al espacio,
+  pasar o aguantar. **Seis regates** (`RG142`: amague, freno, croqueta,
+  bicicleta, caño, ruleta), que salen o no según DRI contra DEF.
+- **Sin la pelota** (`fm142Carreras`): rupturas, desdobles, llegadas y apoyos.
+  `fm142Ir` camina, trota o corre según lo lejos que esté.
+- **Mano a mano** (`fm142Mano`): coloca, le pega fuerte, la pica, gambetea al
+  arquero o la da. El arquero sale a achicar.
+- **Pelota parada** (`fm142Parada` / `Lista` / `Sale`, `PP142`): el lateral con
+  cuatro que se ofrecen; el tiro libre directo con barrera de 3 a 5 a 9,15 m, el
+  pateador que toma carrera y la pelota por arriba con comba; el penal con la
+  pelota de verdad. **Jugando vos, el joystick apunta y A carga** (B saca el
+  lateral o toca corto); en el penal en contra elegís el palo.
+- Jugando, tus compañeros usan la IA completa (antes una simplificada).
+  Regate: un toque de joystick al costado con el rival cerca, o doble toque / E.
+- **Uno de cada tres remates se va afuera** (`FM142.desvio`): antes iba al arco
+  el 85% y casi no había saques de arco.
+
+| por partido | antes | ahora |
+|---|---|---|
+| la tiene (mediana) | 0,13 s | **0,55 s** |
+| pases que llegan | 39% | **66%** |
+| carreras de más de 8 m | 2,4 | **10** (jugando 14) |
+| caminando o parados | 10% | **20%** |
+| giro | 94°/s | **39°/s** |
+| goles | 2,1 | 2,4-3,1 |
+| jugando, un bot en 16 partidos | G1 E3 P12 | **G8 E3 P5** |
+
+⚠️ **Los pases bajan de 150 a ~88 y es correcto**: los de antes eran la pelota
+rebotando de pie en pie. ⚠️ Los remates de afuera son ~2,5 de 12 (subir la
+chance no los mueve: es cuánto tiempo están ahí). ⚠️ En el tiro libre los
+defensores tienen que correr a su lugar: con `directo:[120,300]` la barrera no
+llegaba en una contra.
+
+`tests/fase142.js`, **25 checks** (juega 24 partidos: ~1 minuto).
+
+## Fase 143: la cancha, la gente, la luz y las cámaras de cine
+
+Todo es dibujo (0 `Math.random`; `FM143.on=false` lo apaga).
+
+- **Pasto** en el sombreador (`e3dPasto143`): hojas, corte, zonas gastadas, barro
+  y agua. **La gente en cada butaca** (`e3dGente143`, una tira por fila). Palcos
+  y cinta de LED entre bandejas (`e3dPalcos143`: eran un paredón negro de 8 m),
+  bancos, técnicos, fotógrafos, alcanzapelotas y pantalla (`e3dBorde143`).
+- **Cada partido tiene su hora** (`fmHora143`, hash: tarde, atardecer o noche).
+- ⚠️ **El banderín del córner quedaba ADENTRO de la tribuna**: con 26 m de radio
+  en las esquinas la tribuna se comía la cancha. Ahora 12.
+- **Cinemáticas** (`fm143Cine`, `fm143Camara`): presentación con drone y equipos
+  formados («Saltar»), la falta y la tarjeta (el árbitro camina hasta el jugador
+  y se para), la raya del fuera de juego, tiro libre y penal desde atrás de la
+  pelota, córner desde el banderín y el festejo (`fm142Festejo`: al banderín y se
+  le tiran encima; la repetición viene después). Se apagan en la ayuda del
+  partido (`dt_cine`). ⚠️ **Con `navigator.webdriver` van apagadas salvo
+  `dt_cine='1'`**, como el relato del Draft.
+- Con el celular parado, el relato va arriba (abajo tapaba los botones).
+- Cuesta ~40-50% más por cuadro sin placa de video; la resolución adaptativa de
+  siempre lo compensa. 🛑 Sin medir en un celular de verdad.
+
+`tests/fase143.js`, **19 checks**.
+
+## Fase 144: los retratos y las pantallas nuevas
+
+- **`cara144(p,px,t)`** devuelve el HTML del retrato (`'c'` redondo, `'g'` medio
+  cuerpo). Es el MISMO cuerpo de la cancha, en un estudio (`caraEstudio`). Se
+  dibujan de a uno, cuando la página está libre y sólo los que se ven; quedan en
+  memoria (`_C144.cache`), **nunca en `G`**. Mientras tanto, o sin 3D, hay una
+  silueta. No corren con un partido abierto. Si cuestan más de 260 ms cada uno,
+  se apagan solos. Interruptor en Oficina → Retratos (`dt_caras`); con
+  `navigator.webdriver` apagados salvo `'1'`.
+- `var` y no `const` en `C144`/`_C144`: hay código que dibuja en el parseo.
+- **Pantallas**: tapa del partido con la figura de cada lado (`rCracks`,
+  `cracksDe`), plantel con la cara adentro del aro y la media en la chapa, ficha
+  con medio cuerpo y atributos arriba, previa con los dos equipos y **el once
+  parado en la cancha** (`onceCanchaHTML`), resumen con marcador y figura, y
+  caras en táctica, banco, mercado y oportunidades. `kitVars(club)` da los
+  colores para el fondo.
+- La niebla sigue: la ficha pasa por `rbK`.
+
+`tests/fase144.js`, **16 checks**.
+
+⚠️ Umbrales de tests viejos que cambiaron y por qué: `fase76`/`77`/`99` pedían
+100 pases por partido (contaban rebotes), `fase100` 10 gambetas y 2 remates de
+lejos con el motor viejo, `fase105` buscaba la gente como cajas y `fase109`
+exigía perder la pelota porque un rival quedara más cerca (ahora te la saca).
 
 ## Deploy
 

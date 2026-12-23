@@ -215,7 +215,7 @@ const arrancar = (pg) => pg.evaluate(() => {
   chk('el partido no se congela (pelota muerta sin nadie)', P.every(x => x.qmax < 200), P.map(x => x.qmax).join(' '));
   // Fase 100: el 280 contaba los re-toques del pasador (~250 por partido);
   // los pases reales del motor son ~150.
-  chk('se sigue jugando la pelota (pases en rango del motor)', prom('pass') > 100, Math.round(prom('pass')));
+  chk('se sigue jugando la pelota (pases en rango del motor)', prom('pass') > 60, Math.round(prom('pass')));
   chk('0 errores de página', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();
   console.log(`\n${fail ? '❌' : '✅'} ${ok} en verde · ${fail} en rojo`);
