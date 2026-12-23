@@ -12269,7 +12269,7 @@ los marca se sacan rápido y se mandan a cualquier lado"*.
 - «Pizarra» y «Resto» entran en su botón (`.lg`) y en el radar los colores
   oscuros llevan borde blanco.
 
-`tests/fase145.js`, **30 checks**.
+`tests/fase145.js`, **28 checks**.
 
 ## Deploy
 
