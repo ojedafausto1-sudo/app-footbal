@@ -31,7 +31,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145` |
 
 ## Formato de `players-db.js`
 
@@ -12222,6 +12222,54 @@ Todo es dibujo (0 `Math.random`; `FM143.on=false` lo apaga).
 100 pases por partido (contaban rebotes), `fase100` 10 gambetas y 2 remates de
 lejos con el motor viejo, `fase105` buscaba la gente como cajas y `fase109`
 exigía perder la pelota porque un rival quedara más cerca (ahora te la saca).
+
+## Fase 145: cada uno con su lugar, la barrida que no terminaba y el ritual de los saques
+
+El presidente, con dos capturas del partido mirado en 3D en el celular: cuatro
+jugadores apilados en el borde del área, jugadores que *"corren como si
+estuvieran barriendo todo el rato"*, y laterales y saques de arco que *"apenas
+los marca se sacan rápido y se mandan a cualquier lado"*.
+
+- **⚠️ `_slideT` no lo descontaba nadie.** Cada quite que fallaba ponía
+  `_slideT=6` y ese jugador corría acostado hasta el final (2D y 3D). Ahora
+  baja en `fm99Tick`; meter la pierna es de parado (`TOQ106.quite`) y al piso va
+  uno de cada cuatro, 26 ticks.
+- **Amontonamiento** (`FM145`): el hueco del área salía de `idx%3` (dos al mismo
+  punto) → `fm145Hueco`, cinco lugares, uno por jugador; dos defensores elegían
+  al mismo rival → `fm145Tomado`; y `fm145Espacio` corre a los compañeros que
+  están a menos de 4,7 m (3,2 m peleando la pelota). ⚠️ No corre al que la
+  lleva, al que la va a recibir ni al que manejás. Medido con los mismos
+  partidos:
+
+| | antes | ahora |
+|---|---|---|
+| dos compañeros a menos de 1,5 m | 24% del tiempo | **3%** |
+| montones de 4+ de más de medio segundo | 8,5 por partido | **2,2** |
+| goles · pases que llegan | 2,7 · 68% | 2,6-3,0 · 65% |
+
+  Lo que más hizo fue `fm145Espacio`; las otras dos solas no movían el número.
+  El arquero se recalibró (`FM104.llega` 0,02 → 0,06).
+- **Lateral** (`fm145Lat` / `fm145LatYa`): llega, se agacha y la levanta (32
+  ticks), la tiene al pecho mirando, y la saca cuando alguien tiene al marcador
+  a 2,5 m o más (tope 120 ticks). Va al que estaba mirando (`r._mira`).
+- **Saque de arco** (`fm145Arco`, etapas `r._gs` 0-6): le llega, la levanta, la
+  lleva, la apoya, toma distancia, mira y patea. `fm145Elige` decide corto o
+  largo **en ese momento**: manda la orden del DT (`f.ord.arq`); sin orden, su
+  idea (`direct`), cuántos rivales vinieron a apretar y si hay alguien libre.
+  Con todos tapados, larga. La pelota sigue a `r._bx`/`r._by` mientras está en
+  las manos.
+- **La que atrapa en juego** la aguanta 46-120 ticks (eran 16-34) hasta que
+  alguien se muestre, y los rivales retroceden (`fm145Atras`).
+- **⚠️ El arquero se tiraba al piso después de cada saque suyo**: `_diveT` se
+  prendía con cualquier pelota rápida cerca, también la que él pateaba.
+- Cinemáticas `lateral`, `lateral2` y `saque` en `fm143Cine`; poses `levanta`,
+  `lleva` y `mira`.
+- **Cámara con el celular parado** (`_parada`): la inclinación sale de dónde
+  está la línea de fondo. Antes, cerca de un arco, un tercio era tribuna.
+- «Pizarra» y «Resto» entran en su botón (`.lg`) y en el radar los colores
+  oscuros llevan borde blanco.
+
+`tests/fase145.js`, **30 checks**.
 
 ## Deploy
 
