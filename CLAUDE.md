@@ -12104,7 +12104,7 @@ Las siete estrategias, 24 partidos cada una: se ven distintas (Cerrar el arco da
 gana por sí sola**: la diferencia de gol va de −0,7 a +0,9 y cambia de orden de
 una semilla a la otra.
 
-`tests/fase141.js` (juega partidos: ~3 minutos).
+`tests/fase141.js`, **48 checks** (juega partidos: ~5 minutos).
 
 ## Deploy
 
