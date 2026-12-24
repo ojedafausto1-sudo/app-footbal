@@ -12457,27 +12457,27 @@ tenía la mitad y se atacaba por el medio con uno solo.
 
 | | antes | ahora | real |
 |---|---|---|---|
-| posesiones por minuto | 9.64 | **9.11** | 5.88 - 5.65 |
-| segundos por posesión | 4.07 | **3.76** | 5 - 4.2 |
-| pases que llegan % | 76.2 | **77.9** | 82.2 - 87 |
-| pases de más de 25 m % | 15.1 | **11.9** | 11.9 - 9.1 |
+| posesiones por minuto | 9.64 | **9.09** | 5.88 - 5.65 |
+| segundos por posesión | 4.07 | **3.35** | 5 - 4.2 |
+| pases que llegan % | 76.2 | **78.9** | 82.2 - 87 |
+| pases de más de 25 m % | 15.1 | **9.9** | 11.9 - 9.1 |
 | la tiene (s) | 0.5 | **0.61** | 1.08 - 1 |
-| la tiene más de 3 s % | 2.4 | **5.1** | 14.3 - 11 |
-| conduce, p90 (m) | 6.56 | **8.01** | 11.05 - 9.91 |
+| la tiene más de 3 s % | 2.4 | **5.3** | 14.3 - 11 |
+| conduce, p90 (m) | 6.56 | **8.29** | 11.05 - 9.91 |
 | velocidad conduciendo (m/s) | 3.81 | **3.24** | 2.53 - 2.47 |
-| rival al recibir (m) | 4.04 | **4.65** | 5.4 - 5.33 |
-| pierde cuerpo a cuerpo /min | 2.51 | **1.86** | 1.04 - 0.89 |
-| pierde el pase corto /min | 2.18 | **2.43** | 1.6 - 1.35 |
-| pierde el pelotazo /min | 1.68 | **1.06** | 0.39 - 0.36 |
-| pelota suelta % | 51.6 | **44.4** | 38.9 - 37.8 |
-| por las bandas % | 28.7 | **39.2** | 48 - 52 |
-| última línea detrás de la pelota (m) | 10.75 | **17.02** | 18.84 - 17.87 |
-| compañeros en el área con la pelota a 16 m | 1.09 | **1.84** | 2.7 - 3.1 |
-| remates por partido | 11.8 | 12.3 | |
-| al arco por partido | 7.9 | 6.7 | |
-| córners por partido | 1.8 | 3.9 | |
-| faltas por partido | 4.4 | 2.5 | |
-| goles por partido | 2.1 | 1.9 | |
+| rival al recibir (m) | 4.04 | **4.53** | 5.4 - 5.33 |
+| pierde cuerpo a cuerpo /min | 2.51 | **2.05** | 1.04 - 0.89 |
+| pierde el pase corto /min | 2.18 | **1.8** | 1.6 - 1.35 |
+| pierde el pelotazo /min | 1.68 | **1.19** | 0.39 - 0.36 |
+| pelota suelta % | 51.6 | **43.9** | 38.9 - 37.8 |
+| por las bandas % | 28.7 | **38.8** | 48 - 52 |
+| última línea detrás de la pelota (m) | 10.75 | **17.6** | 18.84 - 17.87 |
+| compañeros en el área con la pelota a 16 m | 1.09 | **1.7** | 2.7 - 3.1 |
+| remates por partido | 11.8 | 11.6 | |
+| al arco por partido | 7.9 | 6.9 | |
+| córners por partido | 1.8 | 3.3 | |
+| faltas por partido | 4.4 | 2.9 | |
+| goles por partido | 2.1 | 2.3 | |
 
 ⚠️ 90 minutos van en ~4: 12 remates en ese rato son pelotas que se pierden sí o
 sí. A 5,7 posesiones por minuto no se llega sin dejar de patear.
@@ -12497,7 +12497,9 @@ sí. A 5,7 posesiones por minuto no se llega sin dejar de patear.
 - **Nadie acompañaba**: con la pelota a 15 m del arco los delanteros estaban a 30,
   caminando. Suben corriendo (`sube`), entran el extremo del otro lado y un volante
   (`llega`) y arriba sólo uno baja a ofrecerse (`arriba`).
-- **La última línea volvía tarde**: retrocede desde los 54 m (`hunde`).
+- **La última línea volvía tarde**: retrocede desde los 50 m (`hunde`). ⚠️ Con la subida y la vuelta
+  más agresivas corrían el 30% del tiempo (real 13%): por eso el que está lejos de la
+  jugada ahora camina más (`lejos`, `saleLejos`: 38% caminando, real 42-44%).
 - Menos pelotazos (`largo`, `picado`, `lejosD`), pase normal de 9 a 14 m y más banda
   (`anchoP`, `adentro`).
 
@@ -12506,6 +12508,9 @@ antes de meter la pierna) porque otra rama mandaba en esos casos. Antes de mover
 número, contá qué rama del motor está corriendo.
 ⚠️ **El que recibe un pase que pasó rozando a un rival no la perdió**: la primera
 cuenta decía 7,7 robos por minuto y eran 2,6.
+
+Jugando vos (bot, 20 partidos): 1,20 a favor y 1,30 en contra (la 147, 0,90 y 1,55).
+Las 15 órdenes de la 141 se siguen notando.
 
 - **Radar** (`fmRadarCol`): un azul oscuro con borde blanco terminaba siendo un
   punto blanco igual al del otro equipo. Cada uno con un color que se lee.
