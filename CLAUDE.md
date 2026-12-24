@@ -20,6 +20,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `tools/auditoria.js` | Juega carreras enteras como un usuario y anota todo lo raro (Fase 102): `node tools/auditoria.js madrid 2 1`. Escenarios: boca, madrid, city, flamengo, lanusdt (modo DT), sanmartin, boca2005, river2018, nacional, fundar |
 | `tools/hist-valores.js` | Repara los `players-hist-*.js`: el extractor guardaba el **traspaso** como valor de mercado (Fase 103). `node tools/hist-valores.js --verdad` valida contra 2026, `--escribir` reescribe. Idempotente |
 | `tools/excel-dls.js` + `tools/excel-dls.py` | Los Excel "para DLS", uno por temporada, con las cuentas del juego (Fase 112): `node tools/excel-dls.js <carpeta> 2000 … 2026` y `python3 tools/excel-dls.py <carpeta>/2026.json "DT DLS 2026.xlsx"` |
+| `tools/atributos11.js` | ¿Se nota la ficha en la cancha? (Fase 147): los MISMOS partidos con un atributo de todo tu equipo bajo y alto. `node tools/atributos11.js 8 1 --solo=sho,alt [--file=otro.html]` |
 | `extractor.html` | Herramienta para bajar datos de SportDB/Transfermarkt |
 | `netlify/functions/sportdb.js` | Proxy (soporta transfermarkt, flashscore, tmapi, tmcoach) |
 | `netlify/functions/kit.js` | Dibuja camisetas y escudos en PNG para cargarlos en otro juego (Fase 108). `/kit/<c1>-<c2>-<tipo>.png` |
@@ -32,7 +33,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147` |
 
 ## Formato de `players-db.js`
 
@@ -12351,6 +12352,79 @@ vuelve a la falta), `fase104` (fija la posesión), `fase141`, `fase142` (hay tan
 pocos laterales que el número era ruido) y `fase145`. 🔶 Con la máquina cargada
 `fase102`, `fase105`, `fase143` y `fase93` dieron rojo; solos, dos veces en verde. 🛑 Sin medir en un celular
 de verdad.
+
+## Fase 147: cada uno juega como su ficha, y la imagen nueva
+
+El presidente: *"que las estadísticas de valoración se vean reflejadas en la
+cancha, y también la altura; y mejorá el motor gráfico y los movimientos, más
+estilo DLS, no copiar"*. Todo cuelga de `FM147` (motor) y `FM147G` (dibujo);
+`on:false` apaga cada uno.
+
+### ⚠️ La ficha casi no llegaba a la cancha: cuatro errores viejos
+
+1. **Los atributos del 11v11 se llaman pac/sho/pas/phy/def/dri** y unas treinta
+   cuentas pedían VEL/TIR/PAS/FIS/DEF/REG/REF: no existían y caían en la media.
+   `fm147Attrs` pone los dos juegos de nombres.
+2. **El rival eran siempre once inventados** ("Ruiz", "Herrera"…), media del
+   equipo ±5 y TU formación. `fm147Rival` pone su plantel, con el dibujo de su
+   técnico; sus cambios salen de su banco (`fm147CambioRival`). ⚠️ A todos se les
+   corre lo mismo (`d`) para que el promedio siga siendo `S.oppRat`: la dificultad
+   no se movió. Sin 13 jugadores sanos del rival, los once inventados de siempre.
+3. **El que entraba del banco heredaba los atributos del que salía** (`mkAttrs`
+   vive adentro de `fmInit`: el `typeof` daba siempre undefined). Ahora
+   `fm147Ficha`. En 3D también cambia el cuerpo (`J._quien`).
+4. **El cuerpo 3D nunca leía la altura de la ficha**: buscaba por nombre y
+   `p.name` venía cortado a 7 letras. Ahora `p._fi` y `p.full`; `p.name` es el
+   apellido entero (`fm147Nom`).
+
+Y uno más, publicado desde la Fase 142: si dejabas de tocar justo cuando un
+compañero la controlaba, `_cb.a` quedaba sin crear y **las 22 posiciones pasaban
+a NaN** (`fm142Lleva`).
+
+### Lo que mueve cada atributo
+
+Medido con `tools/atributos11.js` (7 partidos, todo el equipo en 55 contra 92; la
+altura 170 contra 195; pase y reflejos 50 contra 95). "Antes" es 6 partidos con
+la versión 146 y el mismo criterio:
+
+| | mide | antes | ahora |
+|---|---|---|---|
+| VEL | punta (m/s) | 4,7 → 5,4 | 4,6 → 5,5 |
+| REG | regates que salen | 35 → 82% | 34 → 84% |
+| DEF | quites que gana | 11 → 56% | 16 → 54% |
+| FIS | energía al final | 61 → 62 | **61 → 71** |
+| PAS | pases que llegan | 76 → 80% | **57 → 76%** |
+| REF | remates que ataja | 72 → 82% | 61 → 77% |
+| altura | duelos de arriba | **nada (63 → 63)** | **49 → 96%** |
+
+- **Remate**: `tiroQ` abre o cierra el desvío y `tiroGK` le complica la atajada al
+  arquero. Los goles de 7 partidos son ruidosos: no lo leas fino.
+- ⚠️ **El pase no se arregla con el ángulo del error**: el receptor corre a la
+  pelota igual. Hicieron falta `paseAng` (0,36), el pase incómodo de controlar
+  (`incomodo`) y **el hueco** (`fm147Escapa`: al rival que está en el camino se le
+  escapa según cómo la tocó el otro y cómo lee él la jugada, una vez por pase).
+- **Altura**: `fm146Cab`, `fm147Salto` (hasta dónde llega de cabeza),
+  `fm147GK` / `fm147GKalto`, hombro con hombro; el petiso arranca y gira más
+  rápido (`acel`, `giro`). En los córners suben y marcan los que cabecean.
+
+Balance: 40 partidos mirados, 2,1 → 2,4 goles, 10 → 11,5 remates; jugando con el
+bot (20 partidos), 0,85-1,65 → 0,80-1,30.
+
+### La imagen
+
+- **`e3dTono147`**: curva de color propia dentro del sombreador (el ACES apagaba
+  el azul de Boca y el pasto). Ninguna pasada de más.
+- **Pasto** con el corte bien marcado, sin manchas; **borde de luz** en los
+  jugadores; cámara lateral más baja y cerca (`camY`, `camZ`).
+- **Con el 3D la cancha usa toda la pantalla** (`#fm-ov.con3d`): la barra negra
+  repetía el marcador y se comía un quinto del celular acostado.
+- Chapa con **nombre y media** del que manejás y del que lleva la pelota.
+- **Movimientos** (`e3dPosar140`): con la pelota, pasos cortos; el que marca baja la
+  cadera y abre los brazos; el que frena se sienta; más inclinación en las curvas
+  y cada uno corre un poco distinto.
+- 🛑 Sin medir en un celular de verdad.
+
+`tests/fase147.js`, **39 checks** (~1,3 minutos).
 
 ## Deploy
 
