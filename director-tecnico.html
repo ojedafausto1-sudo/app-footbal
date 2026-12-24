@@ -962,6 +962,10 @@ body.bg3d-on .main{background:transparent}
 @media (max-width:600px){#f3-intro .f3i{flex-wrap:wrap;justify-content:center;gap:6px 12px;padding:10px 12px;width:86%}#f3-intro .f3i em{font-size:11px}#f3-intro .ci{display:none}}
 /* ═══ Fase 147: con el 3D la cancha usa TODA la pantalla. La barra de arriba
    repetía el marcador y se comía un quinto del celular acostado. ═══ */
+#verAv{position:fixed;left:12px;right:12px;width:fit-content;margin:0 auto;bottom:calc(76px + env(safe-area-inset-bottom));z-index:10060;display:flex;align-items:center;gap:10px;box-sizing:border-box;padding:9px 10px 9px 14px;border-radius:10px;background:#17233a;border:1px solid rgba(140,165,205,.28);box-shadow:0 10px 30px rgba(0,0,0,.45);color:#eef3fb;font-size:13px;line-height:1.25}
+#verAv button{min-height:34px;padding:0 13px;border-radius:7px;border:0;background:var(--gold);color:#0a1120;font-weight:700;font-size:13px;cursor:pointer}
+#verAv button.no{padding:0 8px;background:transparent;color:#aebbd0}
+.ts-ver{align-self:center;font-size:12px;color:var(--t3)}
 #fm-ov.con3d .fm-hd{position:absolute;top:0;right:0;left:auto;z-index:12;background:none!important;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 0!important;pointer-events:none}
 #fm-ov.con3d .fm-hd>div:not(.fm-btns){display:none}
 #fm-ov.con3d .fm-btns{pointer-events:auto}
@@ -1768,6 +1772,7 @@ function setVista(v){ try{ localStorage.setItem('dt_vista',v); }catch(e){} celVi
         <button class="ts-link" onclick="baseModal()" title="Exportar la base de jugadores a un archivo o cargar una de la comunidad">🗃️ Base de jugadores</button>
         <button class="ts-link" id="vistaBtn" onclick="vistaCiclo()" title="Si en el celular ves el juego chiquito (la versión de compu), elegí Celular">📱 Vista: automática</button>
         <button id="apoyoBtn" class="ts-link" onclick="apoyoModal()" style="display:none" title="Invitar un café a quien hace el juego (no desbloquea nada)">☕ Apoyar el proyecto</button>
+        <span class="ts-ver" id="tsVer"></span>
       </div>
     </aside>
     <main class="ts-main">
@@ -36874,13 +36879,22 @@ function fmDraw(){
       ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1;
       ctx.strokeRect(vx1,vy1,vx2-vx1,vy2-vy1);
     }
-    f.opp.forEach(p=>{const[x2,y2]=toMM(p.x,p.y);ctx.beginPath();ctx.arc(x2,y2,2.1,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();});
-    f.my.forEach((p,i)=>{const[x2,y2]=toMM(p.x,p.y);ctx.beginPath();ctx.arc(x2,y2,i===f.ctrl?3:2.1,0,Math.PI*2);ctx.fillStyle=i===f.ctrl?GOLD():(f.myKit.c1==='#ffffff'?'#e84545':f.myKit.c1);ctx.fill();if(i===f.ctrl){ctx.strokeStyle='#fff';ctx.lineWidth=.8;ctx.stroke();}});
+    const RC=fmRadarCol(f);
+    f.opp.forEach(p=>{const[x2,y2]=toMM(p.x,p.y);ctx.beginPath();ctx.arc(x2,y2,2.5,0,Math.PI*2);ctx.fillStyle=RC.op.c;ctx.fill();});
+    f.my.forEach((p,i)=>{const[x2,y2]=toMM(p.x,p.y);ctx.beginPath();ctx.arc(x2,y2,i===f.ctrl?3:2.5,0,Math.PI*2);ctx.fillStyle=i===f.ctrl?GOLD():RC.my.c;ctx.fill();if(i===f.ctrl){ctx.strokeStyle='#fff';ctx.lineWidth=.8;ctx.stroke();}});
     {const[x2,y2]=toMM(f.ball.x,f.ball.y);ctx.beginPath();ctx.arc(x2,y2,2.5,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#000';ctx.lineWidth=.7;ctx.stroke();}
     ctx.restore();
   }
 }
 
+// Los dos colores del radar: el de la camiseta si se lee sobre el verde oscuro;
+// si no, el segundo, y si no, uno de reserva bien distinto del otro equipo.
+function fmRadarCol(f){
+  if(f._rad148) return f._rad148;
+  const L=c=>{ const r=_kitRGB(c); return r[0]*0.3+r[1]*0.59+r[2]*0.11; }, ok=(c,o)=>{ try{ return L(c)>88&&_kitDist(c,'#1f6b2e')>105&&(!o||_kitDist(c,o)>150); }catch(e){ return false; } };
+  const el=(k,o)=>{ const a=[_cssVar((k||{}).c1,''),_cssVar((k||{}).c2,'')].filter(Boolean).concat('#ff6a5c','#66ccff','#ffffff','#ffd84d'); return a.find(c=>ok(c,o))||(o==='#ffffff'?'#ff6a5c':'#ffffff'); };
+  const my=el(f.myKit), op=el(f.oppKit,my); return f._rad148={my:{c:my},op:{c:op,dark:false}};
+}
 function fmHUD(){
   const f=FM,s=document.getElementById('fm-sc'),t=document.getElementById('fm-tm');
   if(s)s.textContent=`${f.myG} – ${f.oppG}`;
@@ -41084,10 +41098,41 @@ function offlineRegistrar(){
   navigator.serviceWorker.register('sw.js').then(r=>{
     const listo=()=>offlineRefrescar();
     if(r.active) listo();
+    verVigilar(r);
     navigator.serviceWorker.ready.then(listo);
   }).catch(e=>console.warn('service worker',e));
   // Que el navegador no borre la caché cuando le falta lugar
   try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); }catch(e){}
+}
+// ── Fase 148: ¿estoy viendo la última versión? ──
+// Una pestaña que queda abierta sigue con el juego del día que la abriste: el
+// presidente estaba mirando la 140 con la 147 ya publicada. El navegador revisa
+// sw.js; si hay uno nuevo, aparece un aviso para actualizar (nunca adentro de un
+// partido, y guarda antes). ⚠️ DT_VERSION va igual que DT_VER de sw.js.
+const DT_VERSION='v148-1';
+function verTxt(){ return 'Versión '+DT_VERSION.replace(/^v/,'').replace(/-1$/,'').replace('-','.'); }
+async function verMirar(){
+  if(!offlineSoportado()) return false;
+  try{ const k=(await caches.keys()).filter(x=>x.startsWith('dt-core-')).map(x=>x.slice(8)); if(k.length&&k.indexOf(DT_VERSION)<0){ _OFF.nueva=k[k.length-1]; verAviso(); return true; } }catch(e){}
+  return false;
+}
+function verEnPartido(){ return !!(document.getElementById('fm-ov')||(typeof LM!=='undefined'&&LM)); }
+function verAviso(){
+  if(!_OFF.nueva||_OFF.verNo===_OFF.nueva) return;
+  if(verEnPartido()){ clearTimeout(_OFF.verT); _OFF.verT=setTimeout(verAviso,4000); return; }
+  let d=document.getElementById('verAv'); if(d) return;
+  d=document.createElement('div'); d.id='verAv'; d.setAttribute('role','status');
+  d.innerHTML='<span>Hay una versión nueva del juego</span><button onclick="verActualizar()">Actualizar</button><button class="no" onclick="verLuego()" aria-label="Más tarde">✕</button>';
+  document.body.appendChild(d);
+}
+function verLuego(){ _OFF.verNo=_OFF.nueva; document.getElementById('verAv')?.remove(); }
+function verActualizar(){ try{ if(typeof G!=='undefined'&&G) saveFlush(); }catch(e){} location.reload(); }
+function verVigilar(r){
+  let u=Date.now(); const ver=()=>{ if(document.visibilityState!=='visible'||Date.now()-u<60000) return; u=Date.now(); r.update().catch(()=>{}).then(()=>verMirar()); };
+  const luego=()=>{ for(const t of [800,4000,12000]) setTimeout(verMirar,t); };      // el caché viejo se borra un rato después
+  navigator.serviceWorker.addEventListener('controllerchange',luego);
+  r.addEventListener('updatefound',()=>{ const w=r.installing; if(w) w.addEventListener('statechange',()=>{ if(w.state==='activated') luego(); }); });
+  document.addEventListener('visibilitychange',ver); setInterval(ver,10*60000); setTimeout(verMirar,3000);
 }
 async function offlineRefrescar(){
   if(!offlineSoportado()) return;
@@ -41168,6 +41213,7 @@ function abrirOffline(){
 try{
   window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); _OFF.inst=e; try{offlineDibujar();}catch(x){} });
   window.addEventListener('load',()=>offlineRegistrar());
+  { const e=document.getElementById('tsVer'); if(e) e.textContent=verTxt(); }
   window.addEventListener('offline',()=>{ try{ flash('📴 Sin conexión: el juego sigue funcionando','draw'); offlineDibujar(); }catch(e){} });
   window.addEventListener('online',()=>{ try{ offlineDibujar(); }catch(e){} });
 }catch(e){}
@@ -43937,17 +43983,11 @@ function fm3DHudPintar(b){
   x.beginPath(); x.arc(W/2,Hm/2,Hm*0.16,0,7); x.stroke();
   x.strokeRect(.5,Hm*0.28,W*0.12,Hm*0.44); x.strokeRect(W*0.88,Hm*0.28,W*0.12,Hm*0.44);
   const mm=(px,py)=>[(px/f.VW)*W,(py/f.VH)*Hm];
-  const myC=_cssVar((f.myKit||{}).c1,'#1d4ed8'), myCol=myC.toLowerCase()==='#ffffff'?'#e84545':myC;
-  // Fase 145: el azul oscuro no se veía sobre el verde: borde blanco
-  const myOsc=H.myOsc!==undefined?H.myOsc:(H.myOsc=(()=>{ try{ const r=_kitRGB(myCol); return (r[0]*0.3+r[1]*0.59+r[2]*0.11)<90||_kitDist(myCol,'#1f6b2e')<95; }catch(e){ return false; } })());
-  // Fase 130: los rivales con SU color (antes todos blancos); si se parece al
-  // tuyo, el segundo color de su camiseta, y si es oscuro, con borde blanco.
-  const opCol=H.opCol||(H.opCol=(()=>{ const k=f.oppKit||{}, c1=_cssVar(k.c1,'#ffffff'), c2=_cssVar(k.c2,'#ffffff');
-    let c=c1; try{ if(_kitDist(c1,myCol)<110||_kitDist(c1,'#1f6b2e')<95) c=c2; if(_kitDist(c,myCol)<110||_kitDist(c,'#1f6b2e')<95) c='#ffffff'; }catch(e){}   // ni parecido al tuyo ni al pasto del radar
-    let dark=false; try{ const r=_kitRGB(c); dark=(r[0]*0.3+r[1]*0.59+r[2]*0.11)<70; }catch(e){}
-    return {c,dark}; })());
-  f.opp.forEach(p=>{ const [a,c2]=mm(p.x,p.y); x.beginPath(); x.arc(a,c2,2.3,0,7); x.fillStyle=opCol.c; x.fill(); if(opCol.dark){ x.strokeStyle='rgba(255,255,255,.85)'; x.lineWidth=.8; x.stroke(); } });
-  f.my.forEach((p,i)=>{ const [a,c2]=mm(p.x,p.y); const yo=i===f.ctrl&&!f.watch; x.beginPath(); x.arc(a,c2,yo?3:2.1,0,7); x.fillStyle=yo?GOLD():myCol; x.fill(); if(yo||myOsc){ x.strokeStyle=yo?'#fff':'rgba(255,255,255,.85)'; x.lineWidth=.8; x.stroke(); } });
+  // Fase 148: cada equipo con un color que se lea en puntos de 5 px (un azul
+  // oscuro con borde blanco terminaba siendo un punto blanco, igual que el otro)
+  const RC=fmRadarCol(f), opCol=H.opCol=RC.op;
+  f.opp.forEach(p=>{ if(p._sentOff) return; const [a,c2]=mm(p.x,p.y); x.beginPath(); x.arc(a,c2,2.7,0,7); x.fillStyle=opCol.c; x.fill(); });
+  f.my.forEach((p,i)=>{ if(p._sentOff) return; const [a,c2]=mm(p.x,p.y); const yo=i===f.ctrl&&!f.watch; x.beginPath(); x.arc(a,c2,yo?3.4:2.7,0,7); x.fillStyle=yo?GOLD():RC.my.c; x.fill(); if(yo){ x.strokeStyle='#fff'; x.lineWidth=.9; x.stroke(); } });
   { const [a,c2]=mm(f.ball.x,f.ball.y); x.beginPath(); x.arc(a,c2,2.5,0,7); x.fillStyle='#fff'; x.fill(); x.strokeStyle='#000'; x.lineWidth=.7; x.stroke(); }
 }
 
