@@ -21,6 +21,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `tools/hist-valores.js` | Repara los `players-hist-*.js`: el extractor guardaba el **traspaso** como valor de mercado (Fase 103). `node tools/hist-valores.js --verdad` valida contra 2026, `--escribir` reescribe. Idempotente |
 | `tools/excel-dls.js` + `tools/excel-dls.py` | Los Excel "para DLS", uno por temporada, con las cuentas del juego (Fase 112): `node tools/excel-dls.js <carpeta> 2000 … 2026` y `python3 tools/excel-dls.py <carpeta>/2026.json "DT DLS 2026.xlsx"` |
 | `tools/atributos11.js` | ¿Se nota la ficha en la cancha? (Fase 147): los MISMOS partidos con un atributo de todo tu equipo bajo y alto. `node tools/atributos11.js 8 1 --solo=sho,alt [--file=otro.html]` |
+| `tools/jugada-real.js` | ¿Se JUEGA como en un partido de verdad? (Fase 148): jugada por jugada (cuánto la tiene cada uno, pases, dónde y cómo se pierde, quién llega al área) contra los mismos dos partidos reales. `node tools/jugada-real.js 4 1 [--set="FM148.on=false"]`. Para comparar versiones, 4 semillas |
 | `extractor.html` | Herramienta para bajar datos de SportDB/Transfermarkt |
 | `netlify/functions/sportdb.js` | Proxy (soporta transfermarkt, flashscore, tmapi, tmcoach) |
 | `netlify/functions/kit.js` | Dibuja camisetas y escudos en PNG para cargarlos en otro juego (Fase 108). `/kit/<c1>-<c2>-<tipo>.png` |
@@ -33,7 +34,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148` |
 
 ## Formato de `players-db.js`
 
@@ -12432,6 +12433,86 @@ o las llegadas no la cambia.
 - 🛑 Sin medir en un celular de verdad.
 
 `tests/fase147.js`, **39 checks** (~1,3 minutos).
+
+## Fase 148: el ritmo de un partido de verdad (y la pestaña vieja)
+
+El presidente mandó una captura de la compu y pidió: *"seguí buscando mejoras
+para el partido, mirate el modo simulación y comparalo con uno real"*.
+
+### ⚠️ La captura era de la versión 140
+
+Barra negra arriba, gente de cubos, manchas de barro: nada de eso existe desde la
+143. Una pestaña que queda abierta sigue con el juego del día que se abrió, y
+nadie avisaba. Ahora **el inicio dice "Versión 148"** y, si se publica otra con el
+juego abierto, sale **"Hay una versión nueva · Actualizar"** (`verAviso`, guarda
+antes; nunca adentro de un partido). ⚠️ **`DT_VERSION` del juego va igual que
+`DT_VER` de `sw.js`**: el test lo exige. Antes de creerle a una captura, mirá qué
+versión es.
+
+### La cuenta (`tools/jugada-real.js`)
+
+La vara de la 146 mira dónde están los 22; ésta, la jugada. La versión anterior
+era un ping-pong: la pelota se perdía 2-3 veces más seguido, el que la agarraba la
+tenía la mitad y se atacaba por el medio con uno solo.
+
+| | antes | ahora | real |
+|---|---|---|---|
+| posesiones por minuto | 9.64 | **9.11** | 5.88 - 5.65 |
+| segundos por posesión | 4.07 | **3.76** | 5 - 4.2 |
+| pases que llegan % | 76.2 | **77.9** | 82.2 - 87 |
+| pases de más de 25 m % | 15.1 | **11.9** | 11.9 - 9.1 |
+| la tiene (s) | 0.5 | **0.61** | 1.08 - 1 |
+| la tiene más de 3 s % | 2.4 | **5.1** | 14.3 - 11 |
+| conduce, p90 (m) | 6.56 | **8.01** | 11.05 - 9.91 |
+| velocidad conduciendo (m/s) | 3.81 | **3.24** | 2.53 - 2.47 |
+| rival al recibir (m) | 4.04 | **4.65** | 5.4 - 5.33 |
+| pierde cuerpo a cuerpo /min | 2.51 | **1.86** | 1.04 - 0.89 |
+| pierde el pase corto /min | 2.18 | **2.43** | 1.6 - 1.35 |
+| pierde el pelotazo /min | 1.68 | **1.06** | 0.39 - 0.36 |
+| pelota suelta % | 51.6 | **44.4** | 38.9 - 37.8 |
+| por las bandas % | 28.7 | **39.2** | 48 - 52 |
+| última línea detrás de la pelota (m) | 10.75 | **17.02** | 18.84 - 17.87 |
+| compañeros en el área con la pelota a 16 m | 1.09 | **1.84** | 2.7 - 3.1 |
+| remates por partido | 11.8 | 12.3 | |
+| al arco por partido | 7.9 | 6.7 | |
+| córners por partido | 1.8 | 3.9 | |
+| faltas por partido | 4.4 | 2.5 | |
+| goles por partido | 2.1 | 1.9 | |
+
+⚠️ 90 minutos van en ~4: 12 remates en ese rato son pelotas que se pierden sí o
+sí. A 5,7 posesiones por minuto no se llega sin dejar de patear.
+
+### Las causas (`FM148`; `on:false` da la 147 byte por byte)
+
+- **Se robaba por rozar la pelota**: el rival pegado, y hasta el que acababan de
+  gambetear, se la quedaba por tocarla con el cuerpo (`fmBodyBall`). Ahora hay que
+  meter la pierna (`fm142Roba`).
+- **El primero que presiona corría a fondo atrás de cada pase**, también en campo
+  ajeno: era el 47% de los rivales encima al recibir. `fm148Cont`: aprieta en su
+  campo; en el del otro lo deja salir (la presión del equipo y la orden lo achican).
+- **El pase se estrellaba contra el marcador**: se miraba la línea hacia donde ESTÁ
+  el compañero y sale hacia donde VA. Se vuelve a mirar (`pega`, `tapa`).
+- **2 de cada 3 conducciones eran piques**: ahora hace falta contra, espacio o
+  ganas (`pique`, `calma`), y cerca del área sin compañía espera (`pausa`).
+- **Nadie acompañaba**: con la pelota a 15 m del arco los delanteros estaban a 30,
+  caminando. Suben corriendo (`sube`), entran el extremo del otro lado y un volante
+  (`llega`) y arriba sólo uno baja a ofrecerse (`arriba`).
+- **La última línea volvía tarde**: retrocede desde los 54 m (`hunde`).
+- Menos pelotazos (`largo`, `picado`, `lejosD`), pase normal de 9 a 14 m y más banda
+  (`anchoP`, `adentro`).
+
+⚠️ **Tres perillas "no hacían nada"** (la marca más suelta, la calma, el tiempo
+antes de meter la pierna) porque otra rama mandaba en esos casos. Antes de mover un
+número, contá qué rama del motor está corriendo.
+⚠️ **El que recibe un pase que pasó rozando a un rival no la perdió**: la primera
+cuenta decía 7,7 robos por minuto y eran 2,6.
+
+- **Radar** (`fmRadarCol`): un azul oscuro con borde blanco terminaba siendo un
+  punto blanco igual al del otro equipo. Cada uno con un color que se lee.
+- `fm145Atras`: el rival que venía lanzado al arquero planta y se da vuelta.
+
+`tests/fase148.js`, **23 checks** (~1,5 minutos). 🛑 Sin medir en un celular
+de verdad.
 
 ## Deploy
 
