@@ -45,7 +45,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
 
   console.log('\n═══ LA CANCHA ═══');
   const E = await p2.evaluate(async () => {
-    const o = {}, S = _FM3.E.S, N = {}; S.traverse(m => { if (m.name) N[m.name] = (N[m.name] || 0) + 1; }); o.N = N; let pasto = 0; S.traverse(m => { if (m.material && m.material.customProgramCacheKey && m.material.customProgramCacheKey() === 'pasto143') pasto++; }); o.pasto = pasto;
+    const o = {}, S = _FM3.E.S, N = {}; S.traverse(m => { if (m.name) N[m.name] = (N[m.name] || 0) + 1; }); o.N = N; let pasto = 0; S.traverse(m => { if (m.material && m.material.customProgramCacheKey && /^pasto143/.test(m.material.customProgramCacheKey())) pasto++; }); o.pasto = pasto;
     let n = 0; const r0 = Math.random; Math.random = () => { n++; return r0(); }; for (let i = 0; i < 12; i++) fm3DFrame(); Math.random = r0; o.azar = n;
     const gl = _FM3.R.getContext(); o.gl = gl.getError(); o.prog = _FM3.R.info.programs.every(p => !p.diagnostics || p.diagnostics.runnable !== false);
     // el banderín del córner no puede quedar adentro de la tribuna

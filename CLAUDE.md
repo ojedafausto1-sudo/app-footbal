@@ -12410,6 +12410,13 @@ la versión 146 y el mismo criterio:
 Balance: 40 partidos mirados, 2,1 → 2,4 goles, 10 → 11,5 remates; jugando con el
 bot (20 partidos), 0,85-1,65 → 0,80-1,30.
 
+⚠️ **Las órdenes de la Fase 141 hubo que volver a medirlas**: «contra» había
+bajado (10 → 7,5 m ganados; con `fwdContra` 0,95 y `conAcc` 0,105 vuelve a 9,1
+contra 5,5) y «el nueve: que patee» era una moneda. Ahora los compañeros lo buscan
+cerca del arco (`tiroBusca`) y él la suelta menos: 4,0 contra 2,0 remates suyos.
+Mentalidad: 0,82 contra 0,62 en el área (50 partidos); mover `menArea`, `menTope`
+o las llegadas no la cambia.
+
 ### La imagen
 
 - **`e3dTono147`**: curva de color propia dentro del sombreador (el ACES apagaba

@@ -221,7 +221,7 @@ const ARRANCAR = (watch) => {
   await pg.setViewportSize({ width: 844, height: 390 });
   await pg.waitForTimeout(800);
   const mm = await pg.evaluate(() => { const c = getComputedStyle(_FM3.hud.mm); return { top: c.top, right: c.right, w: c.width }; });
-  chk('celular acostado: el radar va arriba a la derecha y más chico', mm.top === '10px' && mm.right === '10px' && parseFloat(mm.w) <= 130, JSON.stringify(mm));
+  chk('celular acostado: el radar va arriba a la derecha y más chico', parseFloat(mm.top) <= 60 /* Fase 147: debajo de los botones */ && mm.right === '10px' && parseFloat(mm.w) <= 130, JSON.stringify(mm));
   await pg.setViewportSize({ width: 1100, height: 640 });
   await pg.evaluate(() => { try { fmQuit(); } catch (e) { } try { fmClean(); } catch (e) { } FM = null; document.getElementById('fm-ov')?.remove(); closeMod(); });
   // el estadio del menú (visor) se arma con la cancha nueva sin errores
