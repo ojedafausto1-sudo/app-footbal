@@ -12734,6 +12734,10 @@ defendiendo ocupábamos 43 m por 48 (real 30 por 37). Todo cuelga de `FM154` (`o
 - Los carteles de los técnicos van en un renglón, y con el celular parado la cámara muestra más
   cancha por delante de la jugada.
 
+- **La mentalidad corre el bloque entero** (`men` en `fm154Lugar`): 40 partidos, 0,85 contra 0,6 en el área y
+  1,5 contra 1,05 goles. Con la paciencia sola casi no se notaba.
+- El tope de `fase142` (13 de 20 en el tercio de la pelota) estaba mal: en los partidos reales son 12,6.
+
 ⚠️ **Lo que sigue lejos**: llegan 0,7-1,2 compañeros al área (real 1,8-2,9) y la tiene 0,6 s (real 1).
 Subir más la paciencia o el aguante baja los remates.
 

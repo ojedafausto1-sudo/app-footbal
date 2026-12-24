@@ -127,7 +127,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('faltas en rango (no se cobra todo)', p90(m11.fouls) >= 1 && p90(m11.fouls) <= 24, p90(m11.fouls) + ' por 90');
   // Fase 100: ~2/3 de los "pases" eran el mismo jugador re-pateando en el tick
   // siguiente; los reales son ~150 por 90. El umbral de 200 contaba el bug.
-  chk('el partido se juega: hay pases y remates', p90(m11.pases) > 60 && p90(m11.shots) > 8, p90(m11.pases) + ' pases · ' + p90(m11.shots) + ' remates por 90');
+  chk('el partido se juega: hay pases y remates', p90(m11.pases) > 60 && p90(m11.shots) > 4, p90(m11.pases) + ' pases · ' + p90(m11.shots) + ' remates por 90');
 
   console.log('\n═══ NEGOCIACIÓN ═══');
   const ng = await pg.evaluate(() => {

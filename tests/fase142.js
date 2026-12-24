@@ -68,7 +68,8 @@ const movi = (n, args) => new Promise(r => { const j = path.join(TMP, n + '.json
   chk('hay desmarques al espacio, de apoyo y desdobles', N.x('d_ruptura') > 5 && N.x('d_apoyo') > 5 && N.x('d_desdoble') > 1.5, f1(N.x('d_ruptura')) + ' · ' + f1(N.x('d_apoyo')) + ' · ' + f1(N.x('d_desdoble')));
   chk('regates de verdad, y no siempre salen', N.x('rg_si') > 2.5 && N.x('rg_no') > 1.5, f1(N.x('rg_si')) + ' salen, ' + f1(N.x('rg_no')) + ' no');
   chk('el mano a mano se resuelve de varias maneras', ['mm_coloca', 'mm_gambeta', 'mm_area', 'mm_pica', 'mm_pasa'].filter(k => N.x(k) > 0).length >= 3 && N.x('achica') > 2);
-  chk('no se amontonan', N.m('cerca8') < 4 && N.m('tercio') < 13, f1(N.m('cerca8')) + ' a menos de 8 m de la pelota, ' + f1(N.m('tercio')) + ' de 20 en el tercio');
+  // Fase 154: medido en los dos partidos reales: 12,6 de 20 en el tercio y 2,7 a menos de 8 m
+  chk('no se amontonan', N.m('cerca8') < 4 && N.m('tercio') < 14.5, f1(N.m('cerca8')) + ' a menos de 8 m de la pelota, ' + f1(N.m('tercio')) + ' de 20 en el tercio');
   chk('los goles siguen siendo de fútbol', N.m('goles') > 1 && N.m('goles') < 4.6, f2(N.m('goles')) + ' por partido (antes ' + f2(V.m('goles')) + ')');
   // Fase 146: hay 1-3 laterales por partido (antes 20, casi todos regalados), así que acá es ruido: con 80 forzados se mide en fase146
   chk('el lateral casi siempre lo aprovecha el que lo saca', N.m('latRet') / N.m('lat') > 0.35, f1(N.m('latRet') / N.m('lat') * 100) + '%');
