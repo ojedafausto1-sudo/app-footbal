@@ -59,7 +59,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     irSec('central');
     return { ids, huerfanas, sinSec, res, hubs, ovTiles: document.querySelectorAll('#ovTiles .ht').length };
   });
-  chk('las 15 pestañas tienen tarjeta', nav.ids.length === 15 && !nav.huerfanas.length, nav.huerfanas.join(',') || nav.ids.length + ' pestañas');
+  chk('todas las pestañas tienen tarjeta', nav.ids.length >= 16 && !nav.huerfanas.length, nav.huerfanas.join(',') || nav.ids.length + ' pestañas');
   chk('todas tienen sección', !nav.sinSec.length, nav.sinSec.join(','));
   const vacias = Object.entries(nav.res).filter(([, v]) => v.txt < 40).map(([k]) => k);
   chk('cada pestaña entra con contenido', !vacias.length, vacias.join(',') || 'ninguna vacía');
