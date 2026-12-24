@@ -12677,6 +12677,14 @@ de su lado y saltan un instante antes de que baje. Además:
   arranca en 0): `fm153Alto` la saca de la altura de la cabeza (dibujo, `b._hB`).
 - El que pierde ya no vuelve a saltar.
 
+**La pelota quieta y sin dueño se iba a buscar al trote** y quedaba sola hasta 3 segundos: ahora se
+corre (`fm153Suelta`, 174 → 30 ticks). Balance mirado, 32 partidos contra la 152: goles 2,06
+contra 1,97.
+
+⚠️ **Con 6 a 10 partidos por lado casi nada se puede afirmar.** Tres chequeos viejos dieron rojo sólo
+por la muestra: los goles de `fase145`, el pase de `fase147` (de +2 a +14 según la semilla; ahora dos) y
+«que el nueve patee» de `fase141` (ahora cinco semillas: 3,5 contra 1,9 remates).
+
 🛑 Sin medir en la compu ni en el celular del presidente. `tests/fase153.js`, **23 checks** (~1 minuto).
 
 ## Deploy

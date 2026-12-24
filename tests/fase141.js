@@ -24,7 +24,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
     ['tempo rápido / lento', "G.tempo='Rápido'", "G.tempo='Lento'", r => r.ritmo, 1.8, 'pases por tiempo de posesión'],
     ['mentalidad ofensiva / defensiva', "G.tactic.mentality='Ofensivo'", "G.tactic.mentality='Defensivo'", r => r.alArea, 0.12, 'gente en el área', [7, 3, 11, 5, 13]],   // Fase 147: 50 partidos (0,82 contra 0,62): con 30 la diferencia caía justo en el umbral
     ['lateral: se suma / se queda', J(1, '{sube:1}'), J(1, '{sube:-1}'), r => r.jug[1][1], 5, '% de cancha'],
-    ['el nueve: que patee / que no', J(9, '{tiro:1}'), J(9, '{tiro:-1}'), r => r.jug[9][4], 0.6, 'remates suyos'],
+    ['el nueve: que patee / que no', J(9, '{tiro:1}'), J(9, '{tiro:-1}'), r => r.jug[9][4], 0.6, 'remates suyos', [7, 3, 11, 5, 13]],   // Fase 153: 32 partidos, 3,2 contra 2,0; con pocos va de +0,4 a +2,6
   ];
   const cola = PARES.flatMap((p, i) => [[i, 0, p[1]], [i, 1, p[2]]]), R = PARES.map(() => []);
   const medido = Promise.all([0, 1, 2, 3].map(async () => { while (cola.length) { const [i, k, c] = cola.shift(); const T = []; for (const SEED of PARES[i][6] || [7]) T.push(await correr(b, c, { N: 10, SEED })); R[i][k] = { ...T[0], res: T.flatMap(t => t.res), errs: T.flatMap(t => t.errs || []) }; } }));   // la mentalidad se mide con 30 partidos: con 10 el ruido se la come
