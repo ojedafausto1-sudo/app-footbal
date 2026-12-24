@@ -22,6 +22,26 @@ let v = 0, x = 0; const chk = (n, c, d) => { c ? v++ : x++; console.log((c ? '  
   chk('la fecha de la cabecera tiene el color de la cabecera', A[0].fecha && B[0].fecha && C[0].fecha);
   const css = fs.readFileSync(path.join(dir, 'fonts/fonts.css'), 'utf8');
   chk('los íconos salen del archivo arreglado para Windows', /IconosDT2\.woff2/.test(css) && fs.existsSync(path.join(dir, 'fonts/IconosDT2.woff2')) && !fs.existsSync(path.join(dir, 'fonts/IconosDT.woff2')));
+  // ── el partido: dos bloques, y el que falla el quite queda atrás ──
+  const pg = await b.newPage({ viewport: { width: 1280, height: 680 } }); pg.on('pageerror', e => errs.push(e.message)); await pg.addInitScript(() => { try { localStorage.setItem('dt_fondo3d', '0'); localStorage.setItem('dt_fm3d', '0'); } catch (e) { } }); await pg.goto('file://' + path.join(dir, 'director-tecnico.html'));
+  await pg.evaluate(() => { document.getElementById('teamSelect').style.display = 'none'; startGame('boca'); autoFill(); try { preseasonSaltear(); closeMod(); } catch (e) { } G.day = 7; startFullMatch(true); }); await pg.waitForTimeout(1200);
+  const M = await pg.evaluate(() => { const f = FM; cancelAnimationFrame(f.raf); f.phase = 'play'; f.restart = null; window.matchWeather = 'soleado'; const s = f.myAttRight ? 1 : -1, o = {};
+    const esc = on => { FM154.on = on; f._gkHold = null; f.phase = 'play'; f.restart = null; const c = f.my.find(q => !q.isGK), r = f.opp.find(q => !q.isGK); [...f.my, ...f.opp].forEach((q, i) => { q._cb = null; q._rg = null; q._desT = 0; q._fu154 = 0; q.vx = q.vy = 0; if (q !== c && q !== r && !q.isGK) { q.x = f.VW / 2 - s * 900; q.y = 100 + i * 60; } });
+      const X = f.VW / 2 - s * 100, Y = 800; c.x = X; c.y = Y; c._cb = { t0: f.ticks - 10, u: f.ticks, a: s > 0 ? 0 : Math.PI }; f._due142 = c; f.ball.x = X + s * 18; f.ball.y = Y; f.ball.vx = f.ball.vy = f.ball.air = 0; f.ball.isShot = null; f._lastTouch = 'my'; r.x = X + s * 26; r.y = Y + 6; r._fu154 = f.ticks + 38; r._desT = 18;
+      let suya = 0, d = 0; for (let i = 0; i < 24; i++) { fmTick(1); if (f.poss === r) suya++; d = Math.hypot(r.x - f.ball.x, r.y - f.ball.y); } return { suya, d }; };
+    o.con = []; for (let i = 0; i < 12; i++) o.con.push(esc(true)); FM154.on = true;
+    const E = f.my, L = (B, def) => { const q = E.filter(p => !p.isGK).map(p => fm154Lugar(f, p, 'my', E, f.myAttRight, B, def, { line: .5, width: .5 })); const xs = q.map(z => z[0]), ys = q.map(z => z[1]); return { largo: (Math.max(...xs) - Math.min(...xs)) / 26.4, ancho: (Math.max(...ys) - Math.min(...ys)) / 23.5, cy: (Math.max(...ys) + Math.min(...ys)) / 2, atras: Math.min(...xs.map(x => Math.abs(x - (f.myAttRight ? f.leftGL : f.rightGL)))) / 26.4 }; };
+    o.medio = L({ x: f.VW / 2, y: 800 }, true); o.banda = L({ x: f.VW / 2, y: 200 }, true); o.fondo = L({ x: f.myAttRight ? f.leftGL + 60 : f.rightGL - 60, y: 800 }, true);
+    const w = document.getElementById('fm-watchbar').getBoundingClientRect(); o.barra = w.height; return o; });
+  chk('el que falló el quite no se la queda por estar al lado', M.con.filter(z => z.suya === 0).length >= 11, M.con.map(z => z.suya).join(' '));
+  chk('y queda atrás de la pelota', M.con.filter(z => z.d > 40).length >= 10, M.con.map(z => Math.round(z.d)).join(' '));
+  chk('defendiendo, el equipo ocupa 32 por 39 metros', Math.abs(M.medio.largo - 32) < 1 && M.medio.ancho < 41 && M.medio.ancho > 30, M.medio.largo.toFixed(1) + ' × ' + M.medio.ancho.toFixed(1));
+  chk('y se corre hacia el lado de la jugada', M.banda.cy < M.medio.cy - 200, Math.round(M.medio.cy - M.banda.cy) + ' px');
+  chk('con la pelota en su área, la última línea no se mete en el arco', M.fondo.atras >= 8.9, M.fondo.atras.toFixed(1) + ' m');
+  chk('los carteles de los técnicos van en un renglón', M.barra < 50, Math.round(M.barra) + ' px'); await pg.close();
+  const { medir } = require('../tools/vara-real.js'), Z = await Promise.all([[1, ''], [2, ''], [1, 'FM154.on=false'], [2, 'FM154.on=false']].map(([seed, set]) => medir(b, { n: 4, seed, set }))), pr = (k, i) => (Z[i].v[k] + Z[i + 1].v[k]) / 2;
+  chk('en el partido, el equipo que defiende es más corto que antes', pr('largo defendiendo', 0) < pr('largo defendiendo', 2) - 2.5, pr('largo defendiendo', 2).toFixed(1) + ' → ' + pr('largo defendiendo', 0).toFixed(1) + ' m (real 30)');
+  chk('y más angosto', pr('ancho defendiendo', 0) < pr('ancho defendiendo', 2) - 1, pr('ancho defendiendo', 2).toFixed(1) + ' → ' + pr('ancho defendiendo', 0).toFixed(1) + ' m (real 37)');
   chk('0 errores de página', !errs.length, errs[0]);
   await b.close(); console.log(x ? `❌ ${v} en verde · ${x} en rojo` : `✅ ${v} en verde · 0 en rojo`); process.exit(x ? 1 : 0);
 })();

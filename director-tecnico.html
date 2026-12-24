@@ -29377,7 +29377,7 @@ function fmBodyBall(p,b,team){
       // hombre parado. Se sube la base y se aflojan los castigos por potencia y
       // por lo pegado al palo que va el remate.
       const llega = Math.max(0.20,Math.min(0.92,
-                    ref/100*1.17 - power*0.022 - lejos*0.26 + (b.air>2?-0.06:0.04) + FM104.llega + (FM154.on?FM154.gk:0) + (shooter==='my'&&b._d153&&!f.watch&&!f._auto?b._d153*FM153.gkLejos:0)
+                    ref/100*1.17 - power*0.022 - lejos*0.26 + (b.air>2?-0.06:0.04) + FM104.llega + (!FM154.on?0:f.watch||f._auto?FM154.gk:shooter==='my'?0:FM154.gkHum) + (shooter==='my'&&b._d153&&!f.watch&&!f._auto?b._d153*FM153.gkLejos:0)
                     - (FM147.on&&f._fmScorer&&(shooter==='my'?f.my:f.opp).indexOf(f._fmScorer)>=0?(at142(f._fmScorer,'sho')-72)*FM147.tiroGK:0)
                     - (FM146.on&&!FM.watch&&!FM._auto&&shooter==='my'?FM146.humG:0)
                     - (_rem131?FM131.altoAtaja*Math.max(0,_hGK131-FM131.altoDesde):0)));   // Fase 131: el ángulo de arriba cuesta
@@ -30020,14 +30020,13 @@ function fmSetupWatch(){
   if(gm){
     const bar=document.createElement('div');
     bar.id='fm-watchbar';
-    bar.style.cssText='position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;z-index:12;flex-wrap:wrap;justify-content:center';
-    const chip=(dt,al,modeId)=>`<div style="background:rgba(6,10,18,.85);border:1px solid rgba(var(--ov),.18);border-radius:6px;padding:4px 10px;text-align:${al};max-width:210px">
-      <div style="font-family:'Rajdhani';font-size:11px;font-weight:800;color:var(--txf)">${dt.name}</div>
-      <div style="font-size:8.5px;color:rgba(var(--ov),.55)">${(DT_TRAIT_FX[dt.trait]||{icon:''}).icon} ${dt.trait} · ${dt.style} · ${dt.str||''}</div>
-      <div id="${modeId}" style="font-size:8.5px;color:var(--gold);font-weight:700"></div>
+    bar.style.cssText='position:absolute;bottom:8px;left:0;right:0;display:flex;gap:10px;align-items:center;z-index:12;justify-content:center;pointer-events:none';   // Fase 154: un solo renglón (se partía en dos y tapaba la jugada)
+    const chip=(dt,al,modeId)=>`<div style="background:rgba(6,10,18,.85);border:1px solid rgba(var(--ov),.18);border-radius:6px;padding:4px 10px;text-align:${al};width:230px;box-sizing:border-box;white-space:nowrap;overflow:hidden" title="${dt.trait} · ${dt.style} · ${dt.str||''}">
+      <div style="font-family:'Rajdhani';font-size:12px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis">${dt.name}</div>
+      <div style="font-size:11px;color:rgba(255,255,255,.72);overflow:hidden;text-overflow:ellipsis">${dt.trait} · ${dt.style} <span id="${modeId}" style="color:#ffc94d;font-weight:700"></span></div>
     </div>`;
     bar.innerHTML=chip(G.dt,'left','fm-mode-my')+
-      `<div style="display:flex;gap:3px;align-items:center">
+      `<div style="display:flex;gap:3px;align-items:center;pointer-events:auto">
         <button class="fm-spdbtn on" onclick="fmSetSpeed(1,this)">1x</button>
         <button class="fm-spdbtn" onclick="fmSetSpeed(2,this)">2x</button>
         <button class="fm-spdbtn" onclick="fmSetSpeed(4,this)">4x</button>
@@ -33804,7 +33803,7 @@ var FM146={ on:true,
   blanda:0.30,                     // contactos que el árbitro deja seguir
   abre:true, anchoP:320, abreY:0.43, abreK:1.42, raya:1.3, centro:2.4, fondoP:60, espera:120, jockey:2.6, mD:12, lee:1, hunde:36, hundeMin:7.5, hundeB:12, hundeC:8,      // el que juega por afuera se queda afuera, y la pelota lo busca
   aereo:true, dado:30, llegaC:9, empujon:0.05, cabErr:0.40,        // el duelo por arriba
-  hombro:true, humH:6, humQ:0.9, humV:1.0, humR:-0.06, humG:-0.02, /* Fase 153: eran 20 · 2 · 1,15 · 0,18 · 0,10, para compensar que no se podía recuperar ni correr */    // al que manejás: 
+  hombro:true, humH:6, humQ:0.75, humV:0.96, humR:-0.14, humG:-0.02, /* Fase 154: 0,9 · 1 · -0,06 con el bloque nuevo daba 1,38 a 0,31; ahora 0,97 a 0,69 (32 partidos). Fase 153: eran 20 · 2 · 1,15 · 0,18 · 0,10, para compensar que no se podía recuperar ni correr */    // al que manejás: 
                                    // hombro, espera del rival antes de meter la pierna, velocidad con la pelota,
                                    // quite del rival y arquero. Sin tus delanteros adelantados, llegar costaba el doble
   protesta:true, protC:120, protL:190, protAma:0.05, protFalta:0.22,
@@ -33821,10 +33820,11 @@ var FM154={ on:true,
   lineaA:17, largoA:36, correA:0.16,
   libre:0.40, libreMax:240,             // al pasarla, cuánto vale cada px sin rivales alrededor del que recibe
   frena:0.90, aire:46, corre:0.9,       // el que falló frena, y queda a esto (px) de la pelota
+  fueraHum:14,                          // al que manejás se le tira de nuevo antes: si no, era imposible sacártela
   fuera:38,                             // ticks que tarda en volver a jugarla el que falló el quite o quedó gambeteado
   pacDesde:45, pacM:7, pacFwd:0.30, pacHz:0.6,   // m · m de atraso promedio · cuánto menos busca para adelante y cuánto más la aguanta mientras espera
   lineaMaxA:62,                         // atacando, los centrales llegan hasta mitad de cancha
-  tiro:{area:1.6,borde:1.5,lejos:1.4}, gk:-0.10,   // contra una defensa ordenada se llega menos: se remata más y el arquero se recalibra (32 partidos: 1,97 goles contra 1,91)
+  tiro:{area:1.6,borde:1.5,lejos:1.4}, gk:-0.10, gkHum:-0.20,   // contra una defensa ordenada se llega menos: se remata más y el arquero se recalibra (32 partidos: 1,97 goles contra 1,91)
   llegaPct:0.45, llegaMed:0.48,         // antes, el extremo del otro lado y el volante también entran
   acompP:0.50,                          // desde esta altura los de arriba y los volantes acompañan a fondo
   marcaY:0.42 };                        // cuánto sigue a su marca a lo ancho (era 0,65)
@@ -34177,7 +34177,7 @@ function fm142Marca(p,team,dt,C,ap){
   const def=at142(p,'def'), reg=at142(c,'dri'), area=Math.abs(p.x-ownGX)<fieldW*0.165&&Math.abs(p.y-mid)<f.GH*1.25;
   const w=cl142(K.quiteBase+(def-reg)/95+(p.roleStyle==='Marcador'||p.roleStyle==='Destructor'?0.05:0)-(p.stam!==undefined?(85-p.stam)/400:0)-(hum&&FM146.on?FM146.humR:0),0.12,0.74);
   if(Math.random()<w){ fm142Roba(p,team,c,f); fmX('q_si'); return; }
-  fmX('q_no'); p._desT=Math.max(p._desT||0,18); p._fu154=f.ticks+FM154.fuera;
+  fmX('q_no'); p._desT=Math.max(p._desT||0,18); p._fu154=f.ticks+(hum?FM154.fueraHum:FM154.fuera);
   // Fase 145: meter la pierna es de parado; al piso va cada tanto, y se levanta
   if(d>30&&Math.hypot(p.vx||0,p.vy||0)>0.9&&Math.random()<0.24){ p._slideT=26; p._desT=36; } else { p._toqK=TOQ106.quite; p._toqT=f.ticks; }
   const am=(p.roleStyle==='Destructor'||p.roleStyle==='Marcador')?1.4:1;
@@ -34611,7 +34611,10 @@ function fm154Pagando(f,dt){
     if(p.isGK||!((p._fu154||0)>f.ticks)) continue;
     const dx=p.x-b.x, dy=p.y-b.y, d=Math.hypot(dx,dy)||1; if(d>90) continue;
     const q=Math.pow(FM154.frena,dt); p.vx=(p.vx||0)*q; p.vy=(p.vy||0)*q;
-    if(d<FM154.aire){ const k=Math.min(FM154.aire-d,FM154.corre*dt); p.x+=dx/d*k; p.y+=dy/d*k; }
+    if(d<FM154.aire){ // lo deja pagando de costado: si estaba justo adelante, el que la lleva se lo chocaba de nuevo
+      const v=Math.hypot(b.vx||0,b.vy||0); let ux=dx/d, uy=dy/d;
+      if(v>0.5){ const vx=b.vx/v, vy=b.vy/v, l=dx*-vy+dy*vx, s=l>=0?1:-1; ux=-vy*s-vx*0.35; uy=vx*s-vy*0.35; const n=Math.hypot(ux,uy); ux/=n; uy/=n; }
+      const k=Math.min(FM154.aire-d,(FM154.corre+v*0.6)*dt); p.x+=ux*k; p.y+=uy*k; }
     if(!(!f.watch&&!f._auto&&c===f.my[f.ctrl])) pide153(c);
   }
 }
@@ -35525,7 +35528,7 @@ function fmAI(p,team,idx,dt){
         // Quite: depende del DEF del marcador vs el REG/nivel del que lleva la pelota
         // ⚠️ Fase 153: el que la acababa de perder la recuperaba en el tick siguiente por
         // acá (55% por tick, sin mirar a quién): el quite del humano no servía nunca.
-        if(bd<KICK_R&&!(b.air>2)&&theyHave&&!(FM153.on&&!f.watch&&!f._auto&&!isM&&(p._desT>4||f._rob153&&f._rob153.car===p&&f.ticks-f._rob153.t<26||(f.my[f.ctrl]&&f.my[f.ctrl]._inm146||0)>f.ticks))){
+        if(bd<KICK_R&&!(b.air>2)&&theyHave&&!(FM154.on&&(p._fu154||0)>f.ticks)&&!(FM153.on&&!f.watch&&!f._auto&&!isM&&(p._desT>4||f._rob153&&f._rob153.car===p&&f.ticks-f._rob153.t<26||(f.my[f.ctrl]&&f.my[f.ctrl]._inm146||0)>f.ticks))){
           const carrier=f.poss;
           const defA=(p.attrs&&p.attrs.DEF)||p.rat||70;
           const carA=carrier?((carrier.attrs&&carrier.attrs.REG)||carrier.rat||70):68;
@@ -41733,7 +41736,7 @@ function offlineRegistrar(){
 // presidente estaba mirando la 140 con la 147 ya publicada. El navegador revisa
 // sw.js; si hay uno nuevo, aparece un aviso para actualizar (nunca adentro de un
 // partido, y guarda antes). ⚠️ DT_VERSION va igual que DT_VER de sw.js.
-const DT_VERSION='v154-1';
+const DT_VERSION='v154-2';
 function verTxt(){ return 'Versión '+DT_VERSION.replace(/^v/,'').replace(/-1$/,'').replace('-','.'); }
 async function verMirar(){
   if(!offlineSoportado()) return false;
@@ -45209,7 +45212,7 @@ function fm3DFrame(){
     else { const G7=FM147G.on, lz=cz*0.85-1; cam.position.set(cx,G7?FM147G.camY:16.5,cz*(G7?0.72:0.55)+(G7?FM147G.camZ:27)); cam.lookAt(cx,0,lz-(G7?0.6:0)); _zoom(cx,0,lz); }
   }
   else if(_FM3.modo==='tv'){
-    if(vert) _parada(34,26,14,10,cz*0.5,cz*0.85);
+    if(vert) _parada(34,17,10,10,cz*0.5,cz*0.85);
     else { cam.position.set(cx*0.85,23,A/2+E.M+3); cam.lookAt(cx*0.85,0,b[1]*0.25); _zoom(cx*0.85,0,b[1]*0.25); }
   }
   else if(_FM3.modo==='cerca'){ if(vert){ cam.position.set(cx,22,cz+19); cam.lookAt(cx,0.5,cz-2); _zoom(cx,0.5,cz-2); } else { cam.position.set(cx,13.5,cz+24); cam.lookAt(cx,0.5,cz-3); _zoom(cx,0.5,cz-3); } }

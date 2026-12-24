@@ -12705,7 +12705,39 @@ Una captura del presidente (Real Madrid 2002, su Chrome en Windows) mostró cuat
 - La fecha de la cabecera era blanca siempre: con camiseta clara no se leía.
 - El sueldo salía con dos números en la misma ficha: los dos usan `negPretension`.
 
-`tests/fase154.js`, **10 checks**.
+## Fase 154 (segunda parte): dos bloques, y el que falla el quite queda atrás
+
+*"seguí buscando mejoras para el partido"*. Contra los dos partidos reales, lo peor era la FORMA:
+defendiendo ocupábamos 43 m por 48 (real 30 por 37). Todo cuelga de `FM154` (`on:false`, el motor de la 153).
+
+| | antes | ahora | real |
+|---|---|---|---|
+| largo · ancho defendiendo | 43,4 · 48,3 m | **37-38 · 45 m** | 30 · 37 |
+| largo atacando | 45,8 m | 42 m | 34 |
+| compañero más cercano | 11,6 m | 10,7 m | 10 |
+| pierde cuerpo a cuerpo /min | 2,4-3,1 | **1,6** | 1 |
+| segundos por posesión | 4,1-4,6 | 5,1 | 4,2-5 |
+| pases que llegan | 77% | **82%** | 82-87% |
+| goles mirando (32 partidos) | 1,91 | 1,91 | |
+
+- **El lugar de cada uno sale del BLOQUE** (`fm154Lugar`), no del dibujo estirado por la cancha: última
+  línea a 18 m de la pelota (nunca a menos de 9 de su arco), 32 m de largo, 39 de ancho y corrido hacia
+  la jugada. ⚠️ Es posicional y SÍ se movió: las Fases 25-32 corregían el objetivo final; acá
+  cambia la cuenta de la que sale, y hay con qué medirlo.
+- **La mitad de las pelotas "perdidas" no eran un quite**: el que había FALLADO se quedaba parado
+  encima, pegado al que la llevaba. `_fu154`: 38 ticks sin poder jugarla, frena y queda de costado
+  (`fm154Pagando`); el otro sale con un pique.
+- Al pasarla, vale cada metro libre alrededor del que recibe (`libre`).
+- **Si el equipo viene atrasado, el que la tiene espera** (`fm154Solo`): los ataques duraban 2 segundos.
+- Un bloque ordenado bajaba los goles a 1,1-1,3: se compensa con más remate (`tiro`) y el arquero (`gk`).
+- Jugando vos: bot, 32 partidos, 0,97 a favor y 0,69 en contra (`humQ`, `humR`, `humV`, `gkHum`).
+- Los carteles de los técnicos van en un renglón, y con el celular parado la cámara muestra más
+  cancha por delante de la jugada.
+
+⚠️ **Lo que sigue lejos**: llegan 0,7-1,2 compañeros al área (real 1,8-2,9) y la tiene 0,6 s (real 1).
+Subir más la paciencia o el aguante baja los remates.
+
+`tests/fase154.js`, **18 checks**.
 
 ## Deploy
 

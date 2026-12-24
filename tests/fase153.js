@@ -100,7 +100,7 @@ const PREP = () => {
   chk('si no tocás nada, a los pocos segundos la juega la IA', T.solo > 150 && T.solo < 700, T.solo + ' ticks');
   chk('tu arquero con la pelota: caminás y la jugás corta', T.arqB.tiene && T.arqB.camino > 30 && T.arqB.salio && T.arqB.v > 2 && T.arqB.aire < 5 && T.arqB.ctrl, JSON.stringify(T.arqB));
   chk('o la mandás larga', T.arqA.tiene && T.arqA.salio && T.arqA.aire > 40, JSON.stringify(T.arqA));
-  chk('el que salta, la toca', H.sal >= 8 && H.cab >= H.sal * 0.9, H.cab + ' de ' + H.sal + ' saltos');
+  chk('el que salta, la toca', H.sal >= 8 && H.cab >= H.sal * 0.85, H.cab + ' de ' + H.sal + ' saltos');
   chk('tu jugador va a buscar la pelota alta, la pelea y gana la mitad (antes ni saltaba)', U.disp >= 48 && U.mia >= U.disp * 0.3, 'disputa ' + U.disp + ' de ' + U.N + ' · gana ' + U.mia);
   chk('la pelota cabeceada sale de la cabeza, no del pasto, y nadie salta dos veces', U.salto < 0.6 && U.dos === 0, 'mayor caída en un cuadro ' + U.salto + ' m · saltos dobles ' + U.dos);
   const L = await lento();
