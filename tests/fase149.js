@@ -76,6 +76,8 @@ const mezcla = `(function(){
   console.log('═══ EN EL CELULAR ═══');
   const cel = await abre('boca', 360); const sale = await cel.evaluate(() => { const o = []; Object.keys(TAB_SEC).forEach(t => { irTab(t); if (document.documentElement.scrollWidth > 361) o.push(t + ' ' + document.documentElement.scrollWidth); }); return o; });
   chk('ninguna página se sale en 360 px', !sale.length, sale.join());
+  const anchos = []; for (const w of [320, 390, 601, 667, 740, 844, 932, 1024, 1080, 1280]) { await cel.setViewportSize({ width: w, height: w > 600 ? 390 : 800 }); const x = await cel.evaluate(() => { irTab('ov'); return document.documentElement.scrollWidth - document.documentElement.clientWidth; }); if (x > 1) anchos.push(w + ': +' + x); }
+  chk('la cabecera entra en cualquier ancho (también con el celular acostado)', !anchos.length, anchos.join());
   chk('0 errores de página', !err.length, [...new Set(err)].slice(0, 3).join(' | '));
   console.log(`\n${mal ? '❌' : '✅'} ${ok} en verde · ${mal} en rojo`); await b.close(); process.exit(mal ? 1 : 0);
 })();

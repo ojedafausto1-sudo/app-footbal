@@ -12551,11 +12551,13 @@ tarjetas todas iguales, rótulos en MAYÚSCULAS y un emoji por renglón.
   Draft y el Mundial (`.osc`, `.fj`, `.pitch`, `#drOv`…). **Presidente de la liga** usa la
   interfaz nueva (`#lpOv` y `body.enliga #drOfer`): estaba ilegible de día y lo encontró
   una captura, no un test.
+- ⚠️ La cabecera nueva ensanchaba la página con el celular ACOSTADO y tapaba la ✕ del
+  partido: el test la prueba de 320 a 1280 px.
 - `tests/fase149.js` mide el **contraste de verdad** (texto contra el fondo compuesto) en 13
   páginas, 16 ventanas y toda la liga, en las dos luces. Si agregás una pantalla,
   sumala ahí.
 
-`tests/fase149.js`, **22 checks**. Se actualizaron `fase96`, `fase107` y `fase117`, que
+`tests/fase149.js`, **23 checks**. Se actualizaron `fase96`, `fase107` y `fase117`, que
 verificaban el aspecto viejo.
 
 ## Fase 150: Fichajes, y quién decide qué
