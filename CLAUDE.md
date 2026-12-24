@@ -23,6 +23,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `tools/atributos11.js` | ¿Se nota la ficha en la cancha? (Fase 147): los MISMOS partidos con un atributo de todo tu equipo bajo y alto. `node tools/atributos11.js 8 1 --solo=sho,alt [--file=otro.html]` |
 | `tools/jugada-real.js` | ¿Se JUEGA como en un partido de verdad? (Fase 148): jugada por jugada (cuánto la tiene cada uno, pases, dónde y cómo se pierde, quién llega al área) contra los mismos dos partidos reales. `node tools/jugada-real.js 4 1 [--set="FM148.on=false"]`. Para comparar versiones, 4 semillas |
 | `tools/ritmo11.js` | ¿A qué ritmo se juega? (Fase 153): en segundos de PANTALLA, cuánto corren, a cuánto va la pelota y cuánto del rato es juego, contra los dos partidos reales. `node tools/ritmo11.js 6 1 [--set=] [--file=] [--real=<carpeta>]` |
+| `tools/iconos-windows.py` | Arregla `fonts/IconosDT2.woff2` para Windows (Fase 154). Idempotente; correrla si se rehace la tipografía de íconos |
 | `extractor.html` | Herramienta para bajar datos de SportDB/Transfermarkt |
 | `netlify/functions/sportdb.js` | Proxy (soporta transfermarkt, flashscore, tmapi, tmcoach) |
 | `netlify/functions/kit.js` | Dibuja camisetas y escudos en PNG para cargarlos en otro juego (Fase 108). `/kit/<c1>-<c2>-<tipo>.png` |
@@ -35,7 +36,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154` |
 
 ## Formato de `players-db.js`
 
@@ -12686,6 +12687,25 @@ por la muestra: los goles de `fase145`, el pase de `fase147` (de +2 a +14 según
 «que el nueve patee» de `fase141` (ahora cinco semillas: 3,5 contra 1,9 remates).
 
 🛑 Sin medir en la compu ni en el celular del presidente. `tests/fase153.js`, **23 checks** (~1 minuto).
+
+## Fase 154 (primera parte): el Madrid de 2002 es un grande, y los íconos en Windows
+
+Una captura del presidente (Real Madrid 2002, su Chrome en Windows) mostró cuatro cosas:
+
+- **Ferdinand no quería "un club de nuestro nivel".** La reputación de los clubes generados salía del
+  valor del plantel **en plata de ese año**: 72, y una figura pide 75. Ahora se mide con la de hoy
+  (`val × inflFactor()`, también en `clubRank`); la caja y los precios siguen en la de su año. Y
+  `jugadorTeAtiende` mira lo mejor entre tu reputación y el nivel del club, así una partida ya
+  empezada también se arregla sin migrar el save. En 2026 el factor es 1: no cambia nada.
+- **Todos los íconos llevaban la bandera a cuadros encima.** `IconosDT` tiene capas de color y Windows
+  dibujaba además el primer glifo (la bandera era el glifo 1, la primera capa y los primeros datos).
+  `tools/iconos-windows.py` pone ahí un dibujo que no se ve. El archivo cambió de nombre
+  (`IconosDT2.woff2`) para que ningún caché sirva el viejo. 🛑 **No se pudo verificar en Windows**: en
+  Linux se veía bien antes y después.
+- La fecha de la cabecera era blanca siempre: con camiseta clara no se leía.
+- El sueldo salía con dos números en la misma ficha: los dos usan `negPretension`.
+
+`tests/fase154.js`, **10 checks**.
 
 ## Deploy
 

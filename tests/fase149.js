@@ -61,7 +61,7 @@ const mezcla = `(function(){
   const ic = await boca.evaluate(async () => { await document.fonts.ready; return { ico: document.fonts.check('16px IconosDT', '🏆'), let: document.fonts.check('16px ArchivoVF'), fam: getComputedStyle(document.body).fontFamily }; });
   chk('la letra y los íconos son locales y están cargados', ic.ico && ic.let && /IconosDT/.test(ic.fam), JSON.stringify(ic));
   const css = fs.readFileSync(path.join(__dirname, '../fonts/fonts.css'), 'utf8');
-  chk('están en la carpeta y en fonts.css (se guardan para jugar sin internet)', /IconosDT\.woff2/.test(css) && fs.existsSync(path.join(__dirname, '../fonts/IconosDT.woff2')));
+  chk('están en la carpeta y en fonts.css (se guardan para jugar sin internet)', /IconosDT2\.woff2/.test(css) && fs.existsSync(path.join(__dirname, '../fonts/IconosDT2.woff2')));
   chk('la licencia de los íconos está en el repo', /Noto Emoji/.test(fs.readFileSync(path.join(__dirname, '../fonts/LICENCIA.txt'), 'utf8')));
 
   console.log('═══ LA NAVEGACIÓN ═══');

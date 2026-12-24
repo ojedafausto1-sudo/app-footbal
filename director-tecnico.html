@@ -1978,7 +1978,7 @@ th{color:var(--t2);font-size:12.5px;font-weight:600}
 #phoneBadge{color:#fff!important}
 #stadUpgrades{background:var(--panel);border:1px solid var(--linea);border-radius:var(--r);padding:14px 16px}
 .lp-nb.on{color:var(--tx)}
-#wTop{background:none!important}
+#wTop{background:none!important;color:inherit!important}   /* Fase 154: era blanco fijo: con una camiseta clara la fecha no se veía */
 .fh-d:first-child{padding-left:0}
 .ct{font-size:17px;font-weight:700;margin-bottom:8px}
 .fs{transition:none!important}#fnav .fs{transition:none!important}
@@ -7024,6 +7024,11 @@ function buildAllTeams(liga){
     if(Object.values(TEAMS).some(t=>t.name===name&&(t.liga||'Liga ARG')===lg))return;
     const vals=(fuerza[name]||[]).sort((a,b)=>b-a).slice(0,18);
     const val=vals.reduce((a,x)=>a+x,0);       // valor del plantel en M
+    // Fase 154: la reputación se mide con la plata de HOY. El Real Madrid de 2002
+    // (Zidane, Figo, Raúl) valía 140M de aquellos y salía con rep 72: Ferdinand le
+    // contestaba que no jugaba "en un club de nuestro nivel". El presupuesto y los
+    // precios siguen en plata de ese año.
+    const _hoy=val*inflFactor();
     // Escalas atadas al valor real del plantel, con topes sensatos
     // ═══ QUE LA REPUTACIÓN DISTINGA ═══
     // 40+√val·4.6 con tope 76 saturaba: en las ligas europeas TODOS los clubes
@@ -7031,8 +7036,8 @@ function buildAllTeams(liga){
     // reputación decide qué jugadores te aceptan, qué te exige la Junta y qué
     // objetivos te ponen. Con logaritmo el rango se usa entero: un grande
     // europeo ~88, un chico de ahí ~65, un modesto sudamericano ~42.
-    const rep=Math.max(35,Math.min(90,Math.round(20+10.5*Math.log(Math.max(1.5,val)))));
-    const cap=Math.max(9000,Math.min(48000,Math.round(6000+val*900)));
+    const rep=Math.max(35,Math.min(90,Math.round(20+10.5*Math.log(Math.max(1.5,_hoy)))));
+    const cap=Math.max(9000,Math.min(48000,Math.round(6000+_hoy*900)));
     TEAMS[id]={
       name, abbr:_evL?(_leyBase(name).toUpperCase().replace(/[^A-Z]/g,'').slice(0,3)+String(name).slice(-2)):name.toUpperCase().slice(0,5),
       color:(typeof clubColors==='function'?clubColors(name)[0]:'#2a4a7a'),
@@ -8698,10 +8703,11 @@ function clubRank(){
   // leía un club de ascenso.
   const _mio=G&&G.teamName;
   if(_mio&&G.squad&&G.squad.length){ val[_mio]=G.squad.map(q=>q.val||0); lg[_mio]=ligaMia(); }
+  const _kHoy=inflFactor();        // Fase 154: en un año viejo, el nivel de los clubes en la misma escala que las medias
   const out=[];
   Object.entries(val).forEach(([c,vs])=>{
     const top=vs.sort((a,b)=>b-a).slice(0,15).reduce((a,x)=>a+x,0);
-    out.push({club:c, lg:lg[c]||'', niv:Math.round((52+Math.log10(Math.max(1,top)/5)*17)*10)/10});
+    out.push({club:c, lg:lg[c]||'', niv:Math.round((52+Math.log10(Math.max(1,top*_kHoy)/5)*17)*10)/10});
   });
   out.sort((a,b)=>b.niv-a.niv);
   _rankCache=out; _rankSeason=(G&&G.season);
@@ -10104,7 +10110,7 @@ function openP(id, inSquad){
           const w=wageLabel(p);
           return `<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:7px;padding-top:7px;border-top:1px solid rgba(var(--ov),.06)">
             <span style="font-size:9px;color:var(--t3);letter-spacing:.14em;text-transform:uppercase">💰 Pretensión</span>
-            <span style="font-size:11px;font-weight:700;color:${w.c}">${w.t} · ~${_negWageExpect(p)}k/sem</span></div>
+            <span style="font-size:11px;font-weight:700;color:${w.c}">${w.t} · ~${(G.squad||[]).indexOf(p)>=0?_negWageExpect(p):negPretension(p)}k/sem</span></div>
             <div style="font-size:10px;color:var(--t2);margin-top:2px">${w.d}</div>`;})()}
         ${(()=>{ if(typeof personaInfo!=='function')return '';
           const pi=personaInfo(p);
@@ -10369,7 +10375,10 @@ function jugadorTeAtiende(p){
   // Fase 136: el que se hizo en tu clásico rival no viene (lo decide él: vale
   // también para la cláusula y para un libre)
   try{ const r=trayRival(p); if(r&&r.duro&&!trayCon(p,G.teamName).temps) return {ok:false,rival:r.club,cant:r.cant,temps:r.temps}; }catch(e){}
-  const rep=G.rep||50;
+  // Fase 154: el jugador mira el club, no sólo tu reputación (y una partida vieja
+  // de un año histórico trae la reputación mal medida): un grande es un grande
+  let _niv=0; try{ _niv=nivelClub(G.teamName); }catch(e){}
+  const rep=Math.max(G.rep||50,_niv);
   if(p.rat>=JERARQUIA.ratCrack && rep<JERARQUIA.repMin)
     return {ok:false, falta:Math.round(JERARQUIA.repMin-rep)};
   return {ok:true};
@@ -41666,7 +41675,7 @@ function offlineRegistrar(){
 // presidente estaba mirando la 140 con la 147 ya publicada. El navegador revisa
 // sw.js; si hay uno nuevo, aparece un aviso para actualizar (nunca adentro de un
 // partido, y guarda antes). ⚠️ DT_VERSION va igual que DT_VER de sw.js.
-const DT_VERSION='v153-1';
+const DT_VERSION='v154-1';
 function verTxt(){ return 'Versión '+DT_VERSION.replace(/^v/,'').replace(/-1$/,'').replace('-','.'); }
 async function verMirar(){
   if(!offlineSoportado()) return false;
