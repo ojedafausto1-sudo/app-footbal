@@ -283,7 +283,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('los paneles no muestran basura', !U.sucio);
   chk('la letra nueva está cargada (local)', U.fuente && /ArchivoVF/.test(U.stitle), U.stitle);
   chk('sin vidrio en las filas', !U.blur);
-  chk('el fondo es el de noche de partido', U.fondo === 'rgb(10, 17, 32)', U.fondo);
+  chk('el fondo es el de la luz elegida (Fase 149: de día por defecto)', U.fondo === 'rgb(227, 232, 228)', U.fondo);
 
   console.log('\n═══ GUARDADO ═══');
   const G2 = await pg.evaluate(() => {

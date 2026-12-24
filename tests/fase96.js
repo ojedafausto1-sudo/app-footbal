@@ -30,7 +30,8 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     // un vistazo, números legibles y la sección activa marcada.
     const cont = document.getElementById('fCont');
     o.chapa = !!cont && cont.offsetWidth > 0 && !!document.querySelector('.fhead #fCont');
-    o.placaNum = rgb(cs('#sPts').color) === 'rgb(237,242,249)' && rgb(cs('#sPts').backgroundColor) !== 'rgba(0,0,0,0)';
+    // Fase 149: los números van directo sobre la camiseta del club, sin ficha
+    o.placaNum = ['#bTop', '#fAprob', '#repTop'].every(s => { const e = document.querySelector(s), n = c => c.match(/[\d.]+/g).slice(0, 3).map(Number), a = n(getComputedStyle(e).color), f = n(getComputedStyle(document.querySelector('.fhead')).backgroundColor); return parseFloat(getComputedStyle(e).fontSize) >= 15 && _con149(a, f) >= 4.5; });
     const gold = rgb(getComputedStyle(document.documentElement).getPropertyValue('--gold').trim());
     o.activa = getComputedStyle(document.querySelector('#fnav .fs.on'), '::after').content !== 'none';
     o.tileOscura = !/240,243,247/.test(rgb(cs('.ht:not(.big)').backgroundImage));
@@ -40,19 +41,19 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     o.ids = ['bTop', 'wTop', 'rTop', 'sPts', 'repTop', 'fAprob', 'mktStatusTop', 'teamNameTop', 'dtTop'].every(id => { const e = document.getElementById(id); return e && e.textContent.trim().length > 0; });
     o.rep = getComputedStyle(document.getElementById('repTop')).position === 'static';
     o.botones = ['btnPlay', 'dayBtn', 'btnHastaPartido'].map(id => document.getElementById(id).textContent.trim());
-    o.vidrio = getComputedStyle(document.querySelector('.card')).backdropFilter !== 'none';
-    o.fondo = rgb(getComputedStyle(document.documentElement).getPropertyValue('--dark').trim()) === '#0a1120';   // Fase 107
+    o.vidrio = [...document.querySelectorAll('.card, .mpanel')].every(e => getComputedStyle(e).backdropFilter === 'none');   // Fase 149: sin vidrio
+    o.fondo = rgb(getComputedStyle(document.documentElement).getPropertyValue('--dark').trim()) === '#eef1ee';   // Fase 149: de día, clara
     return o;
   });
   chk('la cabecera es la barra de mando, con Continuar (Fase 107 reemplazó la chapa)', d.chapa);
-  chk('los números de la cabecera van en fichas legibles', d.placaNum);
+  chk('los números de la cabecera se leen (15 px, contraste 4,5)', d.placaNum);
   chk('la sección activa se marca', d.activa);
   chk('el tablero ya no son tarjetas blancas brillantes', d.tileOscura);
   chk('sin mayúsculas forzadas en navegación, títulos, botones y tablas', d.mayus === 0, d.mayus + ' ' + d.mayusEj.join(', '));
   chk('los ids de la cabecera se siguen llenando', d.ids);
   chk('la barra de reputación muestra el número adentro (no corrido)', d.rep);
   chk('los botones del partido dicen lo que hacen, en minúscula', d.botones.every(t => !/[A-ZÁÉÍÓÚ]{5,}/.test(t.replace(/11v11/, ''))), d.botones.join(' | '));
-  chk('el vidrio sigue en las tarjetas y el fondo maestro no cambió', d.vidrio && d.fondo);
+  chk('sin vidrio, y de día la interfaz es clara', d.vidrio && d.fondo);
   // teclado
   await pg.focus('#fnav .fs'); await pg.keyboard.press('Tab');
   const foco = await pg.evaluate(() => { const e = document.activeElement; const c = getComputedStyle(e); return c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2; });

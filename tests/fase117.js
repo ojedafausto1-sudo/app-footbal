@@ -123,9 +123,9 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   await pg.evaluate(() => draftCerrar());
   const md = await pg.evaluate(() => new Promise(r => mdArmarAnio(2026, E => { MD = null; mdNuevo(2026, E, 5); mundialAbrir(); r(Math.max(0, MD.eq.findIndex(e => e.na === 'ARG'))); })));
   const paises = await pg.evaluate(() => ({ n: document.querySelectorAll('#mdOv .md-pais').length, esc: document.querySelectorAll('#mdOv .md-pais svg').length,
-    arg: (() => { const b = [...document.querySelectorAll('#mdOv .md-pais')].find(x => x.textContent.includes('Argentina')); return b ? b.querySelector('svg text').textContent.trim() + ' ' + b.querySelector('stop').getAttribute('stop-color') : ''; })() }));
+    arg: (() => { const b = [...document.querySelectorAll('#mdOv .md-pais')].find(x => x.textContent.includes('Argentina')); return b ? b.querySelector('svg text').textContent.trim() + ' ' + b.querySelector('svg').innerHTML.toLowerCase().includes('#75aadb') : ''; })() }));
   chk('las 32 selecciones en filas con su escudo', paises.n === 32 && paises.esc === 32);
-  chk('el escudo de una selección lleva sus colores y su código', paises.arg === 'ARG #75aadb', paises.arg);
+  chk('el escudo de una selección lleva sus colores y su código', paises.arg === 'ARG true', paises.arg);
   chk('la elección de selección no se sale en 360', (await sale('#mdOv *')).length === 0);
   await pg.evaluate(i => { mdElegir(i); mdJugar(); }, md);
   const mj = await pg.evaluate(() => ({ marc: document.querySelectorAll('#mdOv .dr-marc').length, bar: !!document.querySelector('#mdOv .dr-badge.esc svg'), banco: document.querySelectorAll('#mdOv .dr-banco .dr-disco').length, nb: MD.eq[MD.mi].plantel.length - 11, tab: document.querySelectorAll('#mdOv .md-tab svg').length }));

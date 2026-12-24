@@ -34,7 +34,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151` |
 
 ## Formato de `players-db.js`
 
@@ -572,6 +572,12 @@ con un callback adentro, va a fallar ahí.
   mirarla desbloqueada hace falta `dtIsMine()`.
 
 ## Sistema de diseño — Tactical Dark Glassmorphism
+
+🛑 **HISTORIA. Desde la Fase 149 la interfaz es «La sede» y esta sección ya no
+describe lo que se ve** (ni vidrio, ni azul noche, ni oro fijo, ni Chakra Petch).
+Lo vigente está en la Fase 149. Quedan válidas las reglas de fondo: el color
+comunica, el canvas no resuelve variables CSS (`GOLD()`), y nada de
+`backdrop-filter` en filas.
 
 ⚠️ **Desde la Fase 107 los valores de esta tabla los pisa el bloque "NOCHE DE
 PARTIDO"** (al final del `<head>`): fondo `#0a1120`, paneles `#111b2d` /
@@ -12520,6 +12526,85 @@ Las 15 órdenes de la 141 se siguen notando.
 `tests/fase148.js`, **23 checks** (~2,5 minutos: con 10 partidos por lado la
 llegada al área es ruido, hacen falta 16). 🛑 Sin medir en un celular
 de verdad.
+
+## Fase 149: «La sede» — la interfaz nueva
+
+El presidente: *"cambiá toda la interfaz, hacela mejor, no tan parecida a hecha con
+una IA, más natural"*. Lo que la delataba: azul casi negro con dorado, vidrio,
+tarjetas todas iguales, rótulos en MAYÚSCULAS y un emoji por renglón.
+
+- **Todo el color sale del club** (`tema149(club)`): la cabecera es la camiseta
+  (`--kit1/--kit2/--kitx`), abajo corre la **bufanda** con el dibujo de `KIT_DIS`
+  (`--bufanda`) y el acento sale de ahí, corregido hasta que se lea (`--ac-l` de día,
+  `--ac-d` de noche; `--gold` apunta al que toque).
+- **Luz de día (la de siempre) o de noche** (`dt_luz`, Oficina → Apariencia, junto con el
+  acento, los retratos y el fondo 3D, que ahora arranca apagado). Es del navegador.
+- **Una letra (Archivo) y un juego de íconos propio** (`fonts/IconosDT.woff2`, Noto Emoji
+  monocromo): los emojis del código se dibujan en una tinta, con el color del texto.
+- Navegación: las cinco secciones y, abajo, **siempre a la vista, las páginas de la
+  sección** (`#fsub`, sale de `HUBS`). «Mensajes» vive en la barra. El plantel es una
+  planilla que se ordena tocando la columna.
+- ⚠️ **Tokens**: `--ov` es el rgb de los velos (blanco de noche, oscuro de día): un
+  `rgba(255,255,255,.05)` escrito a mano no se ve de día. `--dark` es el texto SOBRE el
+  acento. No escribas un hex suelto: `--green/--red/--amb/--oro/--pur/--azul`, `--t2/--t3`.
+- ⚠️ **Siguen de noche a propósito** el partido, la pizarra, la cabecera de la ficha, el
+  Draft y el Mundial (`.osc`, `.fj`, `.pitch`, `#drOv`…). **Presidente de la liga** usa la
+  interfaz nueva (`#lpOv` y `body.enliga #drOfer`): estaba ilegible de día y lo encontró
+  una captura, no un test.
+- `tests/fase149.js` mide el **contraste de verdad** (texto contra el fondo compuesto) en 13
+  páginas, 16 ventanas y toda la liga, en las dos luces. Si agregás una pantalla,
+  sumala ahí.
+
+`tests/fase149.js`, **22 checks**. Se actualizaron `fase96`, `fase107` y `fase117`, que
+verificaban el aspecto viejo.
+
+## Fase 150: Fichajes, y quién decide qué
+
+Página nueva **Mercado → Fichajes** (`tab-sec`, `rFich`): las cuentas (caja menos lo
+comprometido, sueldos libres, cupo) y cuatro solapas.
+
+- **En curso**: las negociaciones por etapa (con el jugador · con su club · cerrados) con sus
+  botones, y las ofertas por los tuyos.
+- **Plan de fichajes** (`G.planFich`): puesto, tipo, media, tope y edad; propone el técnico
+  (`necesidadPlantel`) y `planCandidatos` muestra quién encaja y cuánto mejora al que juega.
+  Respeta la niebla (`ratEst`), el clásico, la jerarquía y **el cupo** (lleno, no propone a los
+  que ocupan plaza). El que llega tacha su puesto (`planCumplir`, en `movAnota`).
+- **Salidas**: intocable (hasta 4, `p._intoc`: 80% menos de llamados y el que insiste paga
+  ×1,3), en venta, para ceder y **Ofrecer** (`G.ofrecidos`): contestan a la semana según lo que
+  pedís, y al jugador no le gusta.
+- **Contratos**: cuánto cobra y cuánto pide cada uno.
+- La ficha del mercado dice **cómo queda en tu plantel** (`fichaEncaje`).
+- **«Tu función»** (Oficina, `funcionModal`): quién decide cada cosa en tu rol y qué tenés
+  delegado. Delegaciones nuevas: `ofertas` (el director corta las bajas) y `juv`.
+- ⚠️ **Siendo DT se podía ceder, sacar de la venta y arreglar términos**: `loanPlayer`,
+  `unlistPlayer`, `negStartPlayer`, `negOpenClub`, `negSendClub` y `buyHalfPass` no estaban en
+  `MODO_SOLO_PRES`. Ahora sí, y la ficha ofrece pedírselo al presidente. Pedidos nuevos:
+  `ceder`, `juv`, y `puesto` con media y edad.
+
+`tests/fase150.js`, **24 checks**.
+
+## Fase 151: las inferiores
+
+`Plantel → Inferiores` (`rJuv`, `#juvBox`), todo en `G.youth` en datos planos.
+
+- **Tres categorías por edad** (Sub-16, Sub-18, Reserva) que juegan **su torneo** contra nueve
+  clubes de tu liga, cada dos semanas (`juvFecha`, 18 fechas): tabla, notas, goles y figura.
+- **Profes** por categoría (`juvProfesLibres`: fijos por temporada, recargar no trae mejores),
+  **carga** de entrenamiento, **en qué trabaja** cada pibe y hasta tres con Primera.
+  ⚠️ Sin tocar nada crecen **exactamente** como antes (`juvMul` = 1, verificado).
+- **Captación** (`JUV_ZONA`): viajes que tardan y traen pibes con techo estimado; los de
+  afuera ocupan plaza de extranjero al subir (`p.ext`).
+- **Primer contrato**: al que promete (80+) y no tiene, lo viene a buscar otro club; en tres
+  semanas firma, se vende o se va (~65%) por monedas.
+- ⚠️ **Los pibes no cumplían años nunca.** Ahora sí (`juvTemporada`), y a los 22 el que no subió
+  queda libre, con aviso en la semana 34. Al subir lleva lo que entrenó y su contrato.
+- La red que sube pibes cuando falta plantel (`youthSafetyNet`) los subía con `'ARG'` y
+  `'Liga ARG'` fijos en cualquier liga: corregido.
+- **Roles**: el DT entrena, elige la carga y sube; la plata (profes, captación, contratos) la
+  pone el presidente, y el DT se la pide (`juvPedidoResp`).
+
+`tests/fase151.js`, **27 checks**. Carreras completas (Madrid, Lanús DT, San Martín): caja
+cuadrada y 0 errores. 🛑 Sin medir en un celular de verdad.
 
 ## Deploy
 
