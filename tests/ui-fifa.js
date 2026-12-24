@@ -153,21 +153,25 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
       // localStorage.clear() del principio dejó en el default).
       setTimeout(() => {
         const on = !!document.querySelector('#fm3d canvas') && document.getElementById('fm-cv').style.visibility === 'hidden';
-        // ⚠️ FM.ticks NO es monótono (se reinicia): se mide el minuto y la pelota.
-        const m0 = FM.minute, x0 = FM.ball.x, y0 = FM.ball.y;
-        setTimeout(() => {
+        // Sin placa de video el 3D va a pocos cuadros y el saque inicial tarda:
+        // se espera a que ALGO se mueva, con tope de 20 s (trabado = rojo).
+        const m0 = FM.minute, x0 = FM.ball.x, y0 = FM.ball.y, t0 = Date.now();
+        const iv = setInterval(() => {
           const corre = FM.minute > m0 || Math.hypot(FM.ball.x - x0, FM.ball.y - y0) > 1;
+          if (!corre && Date.now() - t0 < 20000) return;
+          clearInterval(iv);
+          window._msCorre = Date.now() - t0;
           fm3DToggle();
           const off = !document.getElementById('fm3d') && document.getElementById('fm-cv').style.visibility === '';
           try { fmQuit(); } catch (e) {}
           document.getElementById('fm-ov')?.remove(); closeMod();
-          r({ on, corre, off });
-        }, 4000);
+          r({ on, corre, off, ms: window._msCorre });
+        }, 250);
       }, 900);
     }, 900);
   }));
   chk('el partido en 3D tapa el 2D', fm.on);
-  chk('el 11v11 sigue corriendo debajo', fm.corre);
+  chk('el 11v11 sigue corriendo debajo', fm.corre, fm.ms + ' ms');
   chk('apagarlo devuelve el 2D', fm.off);
 
   console.log('\n═══ EL JUEGO SIGUE ANDANDO ═══');
