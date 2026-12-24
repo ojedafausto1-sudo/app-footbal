@@ -1,5 +1,5 @@
 // Fase 148 — el ritmo de un partido de verdad, el aviso de versión nueva y el radar.
-//   node tests/fase148.js        (~1,5 min)
+//   node tests/fase148.js        (~2,5 min)
 const path = require('path'), fs = require('fs'), http = require('http'), { chromium } = require('playwright'), { jugadas, jugar } = require('../tools/jugada-real.js');
 const RAIZ = path.join(__dirname, '..'), FILE = path.join(RAIZ, 'director-tecnico.html'); let ok = 0, mal = 0; const chk = (n, c, x) => { c ? ok++ : mal++; console.log((c ? '✅ ' : '❌ ') + n + (x !== undefined && x !== '' ? '  — ' + x : '')); };
 (async () => {
@@ -41,7 +41,7 @@ const RAIZ = path.join(__dirname, '..'), FILE = path.join(RAIZ, 'director-tecnic
       const fn = []; (function w(x, k, n) { if (n > 5 || !x || typeof x !== 'object') return; for (const q in x) { if (typeof x[q] === 'function') fn.push(k + q); else w(x[q], k + q + '.', n + 1); } })(G, '', 0); o.fn = fn; try { fmClean(); } catch (e) { } return o;
     });
   };
-  const partidos = async set => { const R = await Promise.all([1, 2].map(s => jugar(b, { file: FILE, seed: s, n: 5, set }))); R.forEach(r => errs.push(...r.errs)); const st = {}; R.forEach(r => Object.entries(r.st).forEach(([k, v]) => st[k] = (st[k] || 0) + v / 2)); return { J: jugadas(R.flatMap(r => r.tramos)), st }; };
+  const partidos = async set => { const R = await Promise.all([1, 2, 3, 4].map(s => jugar(b, { file: FILE, seed: s, n: 4, set }))); R.forEach(r => errs.push(...r.errs)); const st = {}; R.forEach(r => Object.entries(r.st).forEach(([k, v]) => st[k] = (st[k] || 0) + v / 4)); return { J: jugadas(R.flatMap(r => r.tramos)), st }; };
   await version(); const M = await motor();
   console.log('\n— El motor —');
   chk('al que la lleva no se la sacan por rozarla (antes, sí)', M.roza === false && M.rozaAntes === true);
@@ -51,13 +51,13 @@ const RAIZ = path.join(__dirname, '..'), FILE = path.join(RAIZ, 'director-tecnic
   chk('el rival que venía lanzado al arquero frena y retrocede', M.freno[0] > -30 && M.freno[1] > 20, M.freno.join(' / ') + ' px');
   chk('en el radar los dos equipos se distinguen, y del pasto', !M.rad.length, M.rad.length ? M.rad.slice(0, 4).join(' | ') : M.radN + ' cruces de camisetas');
   chk('0 funciones en G', !M.fn.length, M.fn.join());
-  console.log('\n— Diez partidos de cada lado, con la cuenta de un partido real —');
-  const [A, Z] = await Promise.all([partidos('FM148.on=false'), partidos('')]), v = k => A.J[k] + ' → ' + Z.J[k];
+  console.log('\n— Dieciséis partidos de cada lado (con diez la llegada al área es ruido), con la cuenta de un partido real —');
+  const A = await partidos('FM148.on=false'), Z = await partidos(''), v = k => A.J[k] + ' → ' + Z.J[k];
   let k = 'pierde cuerpo a cuerpo /min'; chk('se pierden menos pelotas en el cuerpo a cuerpo (real 1,0)', Z.J[k] < A.J[k] * 0.9, v(k));
   k = 'pierde el pelotazo /min'; chk('y menos pelotazos (real 0,4)', Z.J[k] < A.J[k], v(k));
   k = 'pases que llegan %'; chk('llegan más pases (real 82-87)', Z.J[k] > A.J[k] && Z.J[k] >= 74, v(k));
   k = 'por las bandas %'; chk('se juega más por afuera (real 50)', Z.J[k] > A.J[k] + 4, v(k));
-  k = 'compañeros en el área con la pelota a 16 m'; chk('llegan más compañeros al área (real 3)', Z.J[k] > A.J[k] * 1.15, v(k));
+  k = 'compañeros en el área con la pelota a 27 m'; chk('llegan más compañeros al área (real 1,8)', Z.J[k] > A.J[k] * 1.15, v(k));
   k = 'última línea detrás de la pelota (m)'; chk('la defensa espera donde espera una defensa (real 18)', Math.abs(Z.J[k] - 18.3) < Math.abs(A.J[k] - 18.3) && Z.J[k] > 14, v(k));
   chk('los goles siguen en rango', Z.st.goles >= 1.2 && Z.st.goles <= 4.4, A.st.goles.toFixed(1) + ' → ' + Z.st.goles.toFixed(1) + ' por partido');
   chk('y los remates', Z.st.shots >= 7 && Z.st.shots <= 20, A.st.shots.toFixed(1) + ' → ' + Z.st.shots.toFixed(1));

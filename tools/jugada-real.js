@@ -19,7 +19,7 @@ const md = a => { a = a.filter(x => x != null && !isNaN(x)).sort((x, y) => x - y
 const av = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, pq = (a, q) => { a = a.slice().sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(a.length * q))] : 0; };
 // tramos de pelota viva: [{t, bx, by, p:[[x, y, arquero, id, equipo 0/1]], d: hacia dónde ataca el equipo 0}] a 10 por segundo, en metros
 function jugadas(tramos) {
-  const holds = [], carr = [], vel = [], recib = [], pases = [], pos = [], alto = [], area = [], zy = [0, 0, 0]; let vivo = 0, n = 0, suelta = 0;
+  const holds = [], carr = [], vel = [], recib = [], pases = [], pos = [], alto = [], area = [], area27 = [], zy = [0, 0, 0]; let vivo = 0, n = 0, suelta = 0;
   for (const s of tramos) {
     if (s.length < 5) continue; vivo += s[s.length - 1].t - s[0].t; const runs = []; let cur = null;
     s.forEach((f, i) => { n++; let b = null, bd = 99; for (const p of f.p) { const d = Math.hypot(p[0] - f.bx, p[1] - f.by); if (d < bd) { bd = d; b = p; } } if (bd > 1.5) { suelta++; return; }
@@ -36,17 +36,17 @@ function jugadas(tramos) {
     });
     for (let i = 0; i < s.length; i += 5) { const f = s[i]; let ow = null; for (const r of R) if (r.i0 <= i) ow = r; if (!ow) continue; const dir = (ow.tm === 0 ? 1 : -1) * f.d, X = x => dir > 0 ? x : 105 - x, bx = X(f.bx); zy[f.by < 17 ? 0 : f.by < 51 ? 1 : 2]++;
       const df = f.p.filter(p => p[4] !== ow.tm && !p[2]).map(p => X(p[0])).sort((a, b) => b - a); if (df.length > 4) alto.push(av(df.slice(0, 4)) - bx);
-      if (bx > 88.5) area.push(f.p.filter(p => p[4] === ow.tm && !p[2] && X(p[0]) > 88.5 && Math.abs(p[1] - 34) < 20.2).length); }
+      if (bx > 78) { const c = f.p.filter(p => p[4] === ow.tm && !p[2] && X(p[0]) > 88.5 && Math.abs(p[1] - 34) < 20.2).length; area27.push(c); if (bx > 88.5) area.push(c); } }
   }
   const M = vivo / 60 || 1, ok = pases.filter(p => p.ok), mal = pases.filter(p => !p.ok), r = x => +x.toFixed(2), pc = (a, b) => +(100 * a / Math.max(1, b)).toFixed(1);
   return { 'minutos vivos': r(M), 'posesiones por minuto': r(pos.length / M), 'segundos por posesión': r(md(pos.map(p => p.t1 - p.t0))), 'pases que llegan %': pc(ok.length, pases.length), 'pases de más de 25 m %': pc(ok.filter(p => p.L > 25).length, ok.length),
     'la tiene (s)': r(md(holds)), 'la tiene más de 3 s %': pc(holds.filter(x => x > 3).length, holds.length), 'conduce, p90 (m)': r(pq(carr, 0.9)), 'velocidad conduciendo (m/s)': r(md(vel)), 'rival al recibir (m)': r(md(recib)),
     'pierde cuerpo a cuerpo /min': r(mal.filter(p => p.L < 2.5).length / M), 'pierde el pase corto /min': r(mal.filter(p => p.L >= 2.5 && p.L < 25).length / M), 'pierde el pelotazo /min': r(mal.filter(p => p.L >= 25).length / M),
-    'pelota suelta %': pc(suelta, n), 'por las bandas %': pc(zy[0] + zy[2], zy[0] + zy[1] + zy[2]), 'última línea detrás de la pelota (m)': r(md(alto)), 'compañeros en el área con la pelota a 16 m': r(av(area)) };
+    'pelota suelta %': pc(suelta, n), 'por las bandas %': pc(zy[0] + zy[2], zy[0] + zy[1] + zy[2]), 'última línea detrás de la pelota (m)': r(md(alto)), 'compañeros en el área con la pelota a 27 m': r(av(area27)), 'compañeros en el área con la pelota a 16 m': r(av(area)) };
 }
 const REAL = { 'posesiones por minuto': [5.88, 5.65], 'segundos por posesión': [5, 4.2], 'pases que llegan %': [82.2, 87], 'pases de más de 25 m %': [11.9, 9.1], 'la tiene (s)': [1.08, 1], 'la tiene más de 3 s %': [14.3, 11], 'conduce, p90 (m)': [11.05, 9.91],
   'velocidad conduciendo (m/s)': [2.53, 2.47], 'rival al recibir (m)': [5.4, 5.33], 'pierde cuerpo a cuerpo /min': [1.04, 0.89], 'pierde el pase corto /min': [1.6, 1.35], 'pierde el pelotazo /min': [0.39, 0.36], 'pelota suelta %': [38.9, 37.8], 'por las bandas %': [48, 52],
-  'última línea detrás de la pelota (m)': [18.84, 17.87], 'compañeros en el área con la pelota a 16 m': [2.7, 3.1] };
+  'última línea detrás de la pelota (m)': [18.84, 17.87], 'compañeros en el área con la pelota a 27 m': [1.89, 1.75], 'compañeros en el área con la pelota a 16 m': [2.79, 3.03] };
 const FILE0 = path.join(__dirname, '..', 'director-tecnico.html');
 async function jugar(b, { file, seed = 1, n = 4, set = '' } = {}) {
   const pg = await b.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message));

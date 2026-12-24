@@ -12472,6 +12472,7 @@ tenía la mitad y se atacaba por el medio con uno solo.
 | pelota suelta % | 51.6 | **43.9** | 38.9 - 37.8 |
 | por las bandas % | 28.7 | **38.8** | 48 - 52 |
 | última línea detrás de la pelota (m) | 10.75 | **17.6** | 18.84 - 17.87 |
+| compañeros en el área con la pelota a 27 m | 0.65 | **1.1** | 1.89 - 1.75 |
 | compañeros en el área con la pelota a 16 m | 1.09 | **1.7** | 2.7 - 3.1 |
 | remates por partido | 11.8 | 11.6 | |
 | al arco por partido | 7.9 | 6.9 | |
@@ -12509,14 +12510,15 @@ número, contá qué rama del motor está corriendo.
 ⚠️ **El que recibe un pase que pasó rozando a un rival no la perdió**: la primera
 cuenta decía 7,7 robos por minuto y eran 2,6.
 
-Jugando vos (bot, 20 partidos): 1,20 a favor y 1,30 en contra (la 147, 0,90 y 1,55).
+Jugando vos (bot, 40 partidos): 0,80 a favor y 1,45 en contra (la 147, 0,95 y 1,50).
 Las 15 órdenes de la 141 se siguen notando.
 
 - **Radar** (`fmRadarCol`): un azul oscuro con borde blanco terminaba siendo un
   punto blanco igual al del otro equipo. Cada uno con un color que se lee.
 - `fm145Atras`: el rival que venía lanzado al arquero planta y se da vuelta.
 
-`tests/fase148.js`, **23 checks** (~1,5 minutos). 🛑 Sin medir en un celular
+`tests/fase148.js`, **23 checks** (~2,5 minutos: con 10 partidos por lado la
+llegada al área es ruido, hacen falta 16). 🛑 Sin medir en un celular
 de verdad.
 
 ## Deploy
