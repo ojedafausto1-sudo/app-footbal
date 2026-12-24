@@ -241,6 +241,26 @@ let workerLacksFree = false;
 // 500 clubes son 500 pedidos perdidos, cada uno con su espera. Se detecta la
 // caída una vez y no se la vuelve a consultar en toda la corrida.
 let tmapiDown = false;
+// ═══ FASE 152: CUANDO TRANSFERMARKT NO QUIERE DAR UNA PÁGINA ═══
+// Un 202 no es un error pasajero: es el sitio pidiendo comprobar que del otro
+// lado hay una persona. Insistir no sirve y sólo suma pedidos (medido en una
+// corrida real: 9 por club, más la espera). No se intenta esquivarlo:
+//   · en las ESTADÍSTICAS, a los 3 clubes seguidos se dejan de pedir y la
+//     corrida sigue con los planteles, que es lo que importa;
+//   · en los PLANTELES, a los 4 seguidos la corrida se PAUSA sola: si siguiera,
+//     el año se cerraría con todos esos clubes vacíos.
+const ST_FALLOS = 3, TM_FALLOS = 4;
+let _stSeg = 0, _stOff = false, _tmSeg = 0, _tmCorte = false;
+function tmReset() { _stSeg = 0; _stOff = false; _tmSeg = 0; _tmCorte = false; }
+function tmBloqueo(apiType) {
+  if (apiType === 'tmleist' || _xCorre !== 'hist') return;   // las estadísticas las cuenta histPlantel, por club
+  if (++_tmSeg >= TM_FALLOS && !_tmCorte) {
+    _tmCorte = true; _xPausa = true;
+    log(`\n🛑 Transfermarkt dejó de contestar los planteles (${_tmSeg} pedidos seguidos). Pauso para no cerrar el año con clubes vacíos.`);
+    log('   Lo bajado está guardado. Probá ▶ Retomar en un rato.');
+  }
+}
+
 async function apiGet(path, apiType) {
   apiType = apiType || getApiChoice();
   const isFree = (apiType === 'tmapi' || apiType === 'tmcoach');
@@ -284,6 +304,14 @@ async function apiGet(path, apiType) {
       // en silencio y el equipo desaparecía de la base. Así fue como se
       // perdieron Santos (Brasil) y Porto (Portugal): están en el sitio, pero
       // ese día el pedido falló y nadie se enteró.
+      if (res.status === 502 && /^tm(kader|clubs|leist)$/.test(apiType)) {
+        let b = null; try { b = JSON.parse(await res.clone().text()); } catch (e) {}
+        if (b && b.status === 202) {
+          log(`  ⛔ Transfermarkt no dio la página de ${path} (${apiType === 'tmleist' ? 'estadísticas' : apiType === 'tmclubs' ? 'lista de clubes' : 'plantel'}): pide verificación`);
+          tmBloqueo(apiType);
+          return null;
+        }
+      }
       if (!res.ok && res.status >= 500 && intento < 2) {
         log(`  ⏳ ${res.status} en ${path} — reintento ${intento+1}/2`);
         await sleep(2500 * (intento + 1));
@@ -306,7 +334,9 @@ async function apiGet(path, apiType) {
         }
         return null;
       }
-      return await res.json();
+      const _j = await res.json();
+      if (apiType === 'tmkader' || apiType === 'tmclubs') _tmSeg = 0;
+      return _j;
     } catch (e) {
       // Un corte de red devolvía null sin reintentar ni una vez
       if (intento < 2) {
@@ -2102,7 +2132,8 @@ function copyOutput() {
 // tendría que cargar siempre, aunque juegues 2026.
 
 async function histClubes(compId, year) {
-  const r = await apiGet(`/wettbewerb/${compId}/saison/${year}`, 'tmclubs');
+  let r = await apiGet(`/wettbewerb/${compId}/saison/${year}`, 'tmclubs');
+  if (!r) { await sleep(5000); r = await apiGet(`/wettbewerb/${compId}/saison/${year}`, 'tmclubs'); }
   if (!r) { log(`    ✗ no contestó la lista de clubes de ${compId} ${year}`); return []; }
   if (r.diag) log(`    (clubes: ${JSON.stringify(r.diag)})`);
   return r.clubs || [];
@@ -2120,9 +2151,15 @@ async function histPlantel(clubId, year, conStats) {
   // Fase 138: la página de rendimiento del club (partidos, goles, asistencias,
   // minutos). Se pega a cada jugador por el id de TM, y si no, por nombre.
   // Si falla, el plantel sirve igual: sólo quedan sin estadísticas.
-  if (conStats && r && (r.players || []).length) {
+  if (conStats && !_stOff && r && (r.players || []).length) {
     try {
       const st = await apiGet(`/verein/${clubId}/saison/${year}`, 'tmleist');
+      if (st) _stSeg = 0;
+      else if (++_stSeg >= ST_FALLOS) {
+        _stOff = true;
+        log(`\n📊 Las estadísticas no salen (${_stSeg} clubes seguidos): no las pido más en esta corrida.`);
+        log('   Los planteles, los valores y los puestos siguen bajando igual, y más rápido.');
+      }
       const L = (st && st.players) || [];
       const porId = {}, porNom = {};
       L.forEach(q => { if (q.id) porId[q.id] = q; porNom[histNorm(q.name)] = q; });
@@ -2475,6 +2512,7 @@ async function extraerHistorico(opt) {
             stats: !!(document.getElementById('histStats') || {}).checked };
   }
   await histRunGuardar(run);
+  tmReset();
   xCorriendo('hist');
   window._histRun = {};
   try {
@@ -2559,6 +2597,11 @@ async function extraerHistorico(opt) {
         });
         (porLiga[liga] = porLiga[liga] || {})[nom] = 1;
       }
+    }
+    if (_tmCorte) {          // el corte cayó en los últimos clubes: el año NO se da por terminado
+      await histRunGuardar(run);
+      log(`\n⏸ PAUSADO en ${y} (${run.clubsAct} clubes de ese año guardados). Tocá ▶ Retomar arriba de todo para seguir.`);
+      return;
     }
     if (dupFilas) log(`  (${dupFilas} filas repetidas descartadas)`);
 

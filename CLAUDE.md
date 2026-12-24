@@ -34,7 +34,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152` |
 
 ## Formato de `players-db.js`
 
@@ -12607,6 +12607,25 @@ comprometido, sueldos libres, cupo) y cuatro solapas.
 
 `tests/fase151.js`, **27 checks**. Carreras completas (Madrid, Lanús DT, San Martín): caja
 cuadrada y 0 errores. 🛑 Sin medir en un celular de verdad.
+
+## Fase 152: cuando Transfermarkt no quiere dar una página
+
+Primera corrida del presidente con 📊 estadísticas (24/12/2026, por el Worker):
+**los planteles bajan y la página de rendimiento contesta 202** en las tres
+direcciones, club por club. Un 202 ahí es el sitio pidiendo verificar que hay una
+persona. **No se intenta esquivar.** El extractor pedía esa página 9 veces por club
+(3 intentos × 3 URLs) más 7,5 s de espera.
+
+- `apiGet` reconoce el 202 (viene en el cuerpo del 502 del Worker) y no reintenta.
+- **Estadísticas**: a los `ST_FALLOS`=3 clubes SEGUIDOS sin contestar no se piden más
+  en esa corrida; los planteles siguen. Al retomar se vuelve a probar.
+- **Planteles y listas de clubes**: a los `TM_FALLOS`=4 pedidos seguidos la corrida se
+  pausa sola y **el año no se da por terminado** (si no, se cerraba con esos clubes
+  vacíos). `histClubes` tiene ahora segunda oportunidad, como `histPlantel`.
+- ⚠️ Las estadísticas de la Fase 138 siguen sin tener un solo dato real: los lectores
+  se verificaron con HTML bajado desde la compu del presidente, no por el Worker.
+
+`tests/fase152.js`, **11 checks** (Worker simulado). No toca el juego ni el Worker.
 
 ## Deploy
 
