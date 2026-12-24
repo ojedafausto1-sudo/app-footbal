@@ -52,7 +52,9 @@ const ARMAR = `(function(sem,ver){ const rng=s=>{let a=s>>>0;return()=>{a|=0;a=a
   chk('dos compañeros pegados: baja a menos de un tercio', S('dos', true) < S('dos', false) / 3, (S('dos', false) / 3).toFixed(1) + '% → ' + (S('dos', true) / 3).toFixed(1) + '% del tiempo');
   // ⚠️ Pedía "la mitad que sin": desde la Fase 146 sin esto ya hay la mitad de montones
   chk('montones de 4 o más (medio segundo): pocos, y menos que sin', S('ep', true) <= S('ep', false) && S('ep', true) / 6 <= 3.6, (S('ep', false) / 6).toFixed(1) + ' → ' + (S('ep', true) / 6).toFixed(1) + ' por partido');
-  chk('los goles siguen en rango', S('goles', true) / 6 >= 1 && S('goles', true) / 6 <= 4.8, (S('goles', true) / 6).toFixed(2) + ' por partido');
+  // ⚠️ Seis partidos dan 0,8 a 2,8 con el mismo código. La vara fina es tools/arnes11.js con
+  // 32 (Fase 153: 1,81 y 2,31 contra 1,75 y 2,19 de antes); acá sólo que no se rompió.
+  chk('los goles siguen en rango', S('goles', true) / 6 >= 0.5 && S('goles', true) / 6 <= 4.8, (S('goles', true) / 6).toFixed(2) + ' por partido');
   console.log('\n— La barrida —');
   chk('nadie corre acostado: ninguna barrida dura más de 40 ticks', S('acost', true) === 0 && S('acost', false) === 0, S('acost', true));
   chk('la marca de barrida se descuenta sola', R.slide === 0, R.slide);

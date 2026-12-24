@@ -230,7 +230,7 @@ function cuerpo(src, nombre) {
     // con el dado en contra: no la saca y queda lento (sin falta con este dado)
     p = _T.armar(f.VW / 2 + 100, f.VH / 2, false); b = f.ball; riv.x = f.VW / 2; riv.y = f.VH / 2;
     Object.assign(b, { x: riv.x, y: riv.y, vx: 0, vy: 0, air: 0 }); f.poss = riv; f.possSide = 'opp';
-    p.x = b.x + 20; p.y = b.y; f.keys.z = 1; fmCtrl(1); f.ticks++; f.poss = riv; f.possSide = 'opp';
+    p.x = b.x + 20; p.y = b.y; f.keys.z = 1; Math.random = () => 0.99; fmCtrl(1); Math.random = r0; f.ticks++; f.poss = riv; f.possSide = 'opp';   // (Fase 153: con A sostenida ya mete la pierna, así que el dado va fijo desde acá)
     p.x = b.x + 20; p.y = b.y;
     Math.random = () => 0.99; try { f.keys.z = 0; fmCtrl(1); } finally { Math.random = r0; }
     o.falla = f.slideRec > 0 && b._quiteDe !== p;

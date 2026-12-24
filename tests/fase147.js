@@ -29,6 +29,7 @@ const arma = async (b, o) => { const p = await b.newPage({ viewport: o.vp || { w
   // ── se nota en la cancha (los mismos partidos, un atributo bajo contra alto) ──
   { const T = [['pac', 55, 92, 'velMax', 0.5], ['dri', 55, 92, 'regOk', 25], ['def', 55, 92, 'quiteOk', 18], ['phy', 55, 92, 'hombro', 30], ['pas', 50, 95, 'paseOk', 5], ['alt', 170, 195, 'aereo', 15], ['phy', 55, 92, 'stamFin', 2.5], ['ref', 50, 95, 'atajaPct', 8]], J = [], R = {}; T.forEach(([k, l, h]) => { [l, h].forEach(v => { if (!J.some(q => q[0] === k && q[1] === v)) J.push([k, v]); }); }); let i = 0;
     await Promise.all([0, 1, 2, 3].map(async () => { while (i < J.length) { const j = J[i++]; R[j.join()] = await correr(b, j[0], j[1], { N: 7, SEED: 3 }); } }));
+    { const [x, y] = await Promise.all([50, 95].map(v => correr(b, 'pas', v, { N: 7, SEED: 1 }))); [['pas,50', x], ['pas,95', y]].forEach(([k, r]) => { R[k].v.paseOk = (R[k].v.paseOk + r.v.paseOk) / 2; }); }   // el pase se mide con dos semillas: con siete partidos da entre +2 y +14
     T.forEach(([k, l, h, q, m]) => { const x = R[k + ',' + l].v[q], y = R[k + ',' + h].v[q]; c(`${k} ${l} → ${h}: ${q}`, y - x >= m, x.toFixed(1) + ' → ' + y.toFixed(1)); }); const e = Object.values(R).flatMap(r => r.errs); c('98 partidos sin errores', !e.length, e[0]); const g = Object.values(R).reduce((a, r) => a + r.v.goles + r.v.golesC, 0) / Object.keys(R).length; c('los goles siguen en su lugar', g > 1.4 && g < 4, g.toFixed(2)); }
   // ── lo que se ve ──
   { const { p, errs } = await arma(b, { tres: 1, jugar: 1 });
