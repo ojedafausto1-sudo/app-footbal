@@ -22,6 +22,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `tools/excel-dls.js` + `tools/excel-dls.py` | Los Excel "para DLS", uno por temporada, con las cuentas del juego (Fase 112): `node tools/excel-dls.js <carpeta> 2000 … 2026` y `python3 tools/excel-dls.py <carpeta>/2026.json "DT DLS 2026.xlsx"` |
 | `tools/atributos11.js` | ¿Se nota la ficha en la cancha? (Fase 147): los MISMOS partidos con un atributo de todo tu equipo bajo y alto. `node tools/atributos11.js 8 1 --solo=sho,alt [--file=otro.html]` |
 | `tools/jugada-real.js` | ¿Se JUEGA como en un partido de verdad? (Fase 148): jugada por jugada (cuánto la tiene cada uno, pases, dónde y cómo se pierde, quién llega al área) contra los mismos dos partidos reales. `node tools/jugada-real.js 4 1 [--set="FM148.on=false"]`. Para comparar versiones, 4 semillas |
+| `tools/ritmo11.js` | ¿A qué ritmo se juega? (Fase 153): en segundos de PANTALLA, cuánto corren, a cuánto va la pelota y cuánto del rato es juego, contra los dos partidos reales. `node tools/ritmo11.js 6 1 [--set=] [--file=] [--real=<carpeta>]` |
 | `extractor.html` | Herramienta para bajar datos de SportDB/Transfermarkt |
 | `netlify/functions/sportdb.js` | Proxy (soporta transfermarkt, flashscore, tmapi, tmcoach) |
 | `netlify/functions/kit.js` | Dibuja camisetas y escudos en PNG para cargarlos en otro juego (Fase 108). `/kit/<c1>-<c2>-<tipo>.png` |
@@ -34,7 +35,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153` |
 
 ## Formato de `players-db.js`
 
@@ -12626,6 +12627,57 @@ persona. **No se intenta esquivar.** El extractor pedía esa página 9 veces por
   se verificaron con HTML bajado desde la compu del presidente, no por el Worker.
 
 `tests/fase152.js`, **11 checks** (Worker simulado). No toca el juego ni el Worker.
+
+## Fase 153: el modo jugable, de verdad (y por qué se veía en cámara lenta)
+
+El presidente: *"el ritmo de partido es muy lento; en el modo jugable no se puede recuperar
+la pelota, los laterales, saques de arco, córners y el arquero se hacen solos, no me deja
+correr, si pateo da un pase o no llega, estaría bueno el cambio automático, y en el duelo
+aéreo se bugean y no cabecean"*. Todo cuelga de `FM153` (`on:false` lo apaga).
+
+### ⚠️ La lentitud era la compu, no el motor
+
+`fmLoop` topeaba el cuadro en 100 ms: sin placa de video y en Full HD el partido corría a
+**11 de los 59 pasos por segundo** (un quinto de la velocidad), a 1,9 cuadros. Ahora el tope
+es 600 ms y la calidad se achica por TIEMPO de cuadro (`fm3DLite`: pasto barato, malla liviana,
+resolución), y lo que le anduvo queda en `localStorage` (`dt_3dq`). Medido igual: **velocidad
+completa, ~8-11 cuadros**. Y en el motor faltaban los piques: la punta del que manejás pasa de
+6,0 a **7,3 m/s** (real 7,6).
+
+### Lo que estaba roto, medido (`tests/fase153.js`)
+
+| | antes | ahora |
+|---|---|---|
+| recuperarla manteniendo A · corriéndole | 43% · 23% | ~80% · ~50% |
+| el remate de 30 m llega al arco | 0 | siempre |
+| goles solo contra el arquero a 10 / 15 / 22 / 29 m | — | 42 / 22 / 8 / 8% |
+| tu jugador disputa la pelota alta | 0 de 60 | **60 de 60**, gana la mitad |
+
+- **El quite que ganabas se perdía en el tick siguiente**: el rival se la volvía a quedar por
+  cercanía. El robado no la puede tener por 26 ticks (`_rob153` / `_no153`).
+- **Pique**: Shift o el joystick al borde; gasta y se recarga (`pk153`). La IA también pica.
+- **Las pelotas paradas te esperan** (`fm153Espera` / `Saca`): lateral, córner, saque de arco y
+  tiro libre; el stick mueve un blanco en el pasto, B corto, A/C largo. Con el arquero que la
+  tiene en las manos caminás y elegís (`fm153Arquero`). Si no tocás nada, la juega la IA. ⚠️ El
+  piloto automático seguía prendido al cobrarse: `fmSetRestart` lo apaga.
+- **Remate**: la fuerza alcanza la distancia, se puede cargar con la pelota un metro adelante, y de
+  lejos se abre (`b._d153`; antes, de 25 m era medio gol).
+- **Cambio automático** (`fm153Cambio`): al que mejor llega a cortar, no al más cercano.
+- En la compu los botones muestran la tecla y se pueden tocar con el mouse.
+- **El rival se compensó** (`FM146.hum*`): sin eso un bot ganaba 12 de 16. Bot, 24 partidos: 1,13 a
+  favor y 0,75 en contra.
+
+### El duelo por arriba (`fm146Aereo`)
+
+Se miraba UNA vez, cuando ya era tarde: saltaban al aire. Ahora leen el vuelo antes, llegan cada uno
+de su lado y saltan un instante antes de que baje. Además:
+- `fmBodyBall` se la daba al primero que rozaba antes del duelo: el que saltó no la toca hasta
+  que se decide.
+- **La pelota cabeceada bajaba de 2,2 m al pasto en un cuadro y volvía a subir** (todo vuelo nuevo
+  arranca en 0): `fm153Alto` la saca de la altura de la cabeza (dibujo, `b._hB`).
+- El que pierde ya no vuelve a saltar.
+
+🛑 Sin medir en la compu ni en el celular del presidente. `tests/fase153.js`, **23 checks** (~1 minuto).
 
 ## Deploy
 
