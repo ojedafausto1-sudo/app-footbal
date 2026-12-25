@@ -12954,7 +12954,7 @@ patrocinadores; y que los cambios de posición, los entrenamientos, etc., sólo 
   para titular no alcanza busca un recambio. Avisa cuando quedan 9 días de mercado (`pedCierre`). ⚠️ `presPedidosTick` ya no existe.
 - **Oficina → Gestión** (`GES`): estadio, campo, socios, seguridad, comunicación, legales y barrio, de 0 a 98 con presupuesto
   ajustado / normal / fuerte. ⚠️ **En 60 el efecto es exactamente cero y no cuesta nada** (`gesE`): el balance de siempre no se
-  movió. 21 asuntos (`ASU`), 10 por temporada; el que no contestás en 3 semanas se decide solo.
+  movió. 21 asuntos (`ASU`), unos 8 por temporada; el que no contestás en 3 semanas se decide solo.
 - **La Comisión tiene nombres** (`cdGente`, derivados): a cada uno le importa un área, y juntarte con uno lo acerca. Cinco
   propuestas más en las sesiones.
 - **Sponsors por charla** (`spnAbrir`, `spnPropone`, `spnArg`): firma, semanal, plazo, premio por objetivo y lo que pone el club
