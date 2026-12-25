@@ -251,21 +251,20 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
       o.adelanta = _FM3.lead.x - quieta; o.tope = Math.hypot(_FM3.lead.x, _FM3.lead.z) <= FM109.camMax + 1e-6;
       // la pelota pegada del que la lleva se ve tocada (va y viene)
       const P = f.opp.find(q => !q.isGK); f.poss = P; P.vx = 1.6; P.vy = 0;
-      const pos = [];
-      for (let i = 0; i < 40; i++) { P.x = f.VW / 2 + i * 1.6; P.y = f.VH / 2; Object.assign(b, { x: P.x + 22, y: P.y, vx: 1.6, vy: 0, air: 0 }); b._hB = 0;
-        const [bx] = _FM3.J.sync(); const [px] = _FM3.J.toW(P); pos.push(bx - px); }
+      // (Fase 162: el dibujo va con el reloj, así que cada cuadro avanza 1/60 s)
+      const pos = [], now0 = performance.now.bind(performance); let T0 = now0(); performance.now = () => T0; const an = []; const ci0 = f.my.length + f.opp.indexOf(P);
+      for (let i = 0; i < 150; i++) { T0 += 1000 / 60; P.x = f.VW / 2 - 100 + i * 1.6; P.y = f.VH / 2; Object.assign(b, { x: P.x + 22, y: P.y, vx: 1.6, vy: 0, air: 0 }); b._hB = 0;
+        const [bx] = _FM3.J.sync(); const [px] = _FM3.J.toW(P); if (i > 25) { pos.push(bx - px); an.push(_FM3.J.jugs[ci0].pd.cad.rotation.x); } }
+      o.pierna = Math.max(...an) - Math.min(...an); performance.now = now0;
       o.vaivien = Math.max(...pos) - Math.min(...pos);
-      // el toque tuyo se ve en la pierna
-      const c = f.my[f.ctrl], ci = f.my.indexOf(c); c._toq109 = f.ticks - 3; c._kickT = 0;
-      fm3DFrame(); const J = _FM3.J.jugs[ci]; o.pierna = Math.abs(J.pd.cad.rotation.x);
     } finally { Math.random = r0; }
     o.azar = n;
     return o;
   });
   chk('la cámara se adelanta hacia donde va la pelota', D.adelanta > 2, D.adelanta.toFixed(2) + ' m');
   chk('con tope', D.tope);
-  chk('la pelota pegada del que la lleva va y viene al ritmo del paso', D.vaivien > 0.15 && D.vaivien < 0.6, D.vaivien.toFixed(2) + ' m');
-  chk('el toque de la conducción mueve la pierna', D.pierna > 0.3, D.pierna.toFixed(2));
+  chk('la pelota pegada del que la lleva va y viene al ritmo del paso', D.vaivien > 0.15 && D.vaivien < 1.6, D.vaivien.toFixed(2) + ' m');
+  chk('y las piernas lo acompañan con la zancada', D.pierna > 0.7, D.pierna.toFixed(2));
   chk('0 Math.random al dibujar', D.azar === 0, 'llamadas ' + D.azar);
 
   chk('sin errores de página', errs.length === 0, errs.slice(0, 3).join(' | '));

@@ -34,11 +34,12 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `draft-cartas.js` + `tools/draft-cartas.js` | Las 9.104 cartas del modo Draft (Fase 113, regeneradas en la 135 con `v:3`), **generadas**: `node tools/draft-cartas.js` las saca con las medias del juego de cada temporada. No se editan a mano (los índices son el código de un equipo) |
 | `trayectorias.js` + `tools/trayectorias.js` | Los ex clubes de los 12.721 jugadores de la base de hoy que pasaron por 2+ clubes o salieron de una cantera (Fase 136), **generados** cruzando las temporadas históricas: `node --max-old-space-size=4096 tools/trayectorias.js`. Se carga a demanda al arrancar una partida (0,9 MB) |
 | `jugador3d.js` + `tools/jugador3d.js` | El jugador 3D (Fase 140), **generado**: un cuerpo propio esculpido con cuentas (SDF → malla → huesos). `node tools/jugador3d.js` lo rehace en ~15 s (`--rapido` para probar). No se edita a mano |
+| `mov3d.js` + `tools/movimientos.js` | Cuatro minutos de movimientos de personas reales (Fase 162), **generado** desde las capturas de la Carnegie Mellon (uso libre, piden nombrarlos) |
 | `three.min.js` | three.js r160, **local** (el juego no pide nada por red). Se carga recién cuando hace falta 3D (Fase 71) |
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162` |
 
 ## Formato de `players-db.js`
 
@@ -12985,6 +12986,31 @@ patrocinadores; y que los cambios de posición, los entrenamientos, etc., sólo 
   clásico salía dos veces en el diario; la tarjeta de socios decía 15% por título (es 4% desde la Fase 83).
 
 `tests/fase161.js`, **26 checks** (~10 s).
+
+## Fase 162: se mueven como personas (capturas de movimiento de verdad)
+
+El presidente mandó un video de un juego de consola: *"que el juego se vea con esta naturalidad, esa soltura, esos
+movimientos; no tiene que ser igual"*. Comparado cuadro por cuadro, lo que faltaba no era un número: los pasos salían de una
+fórmula. **El motor no se tocó** (arnés contra la 161: `0↑ 0↓` en las 11). Todo cuelga de `FM162` (`on:false`, la zancada vieja).
+
+- **`mov3d.js`**: 252 s de gente corriendo, arrancando, frenando, doblando, de costado, marcando y pateando una pelota,
+  pasados a nuestro esqueleto. Cada jugador busca ~7 veces por segundo (`_m162Busca`) el cuadro que mejor sigue su velocidad,
+  a dónde va y dónde tiene los pies, y se pasa a ése con inercia (`_m162Salta`), sin mezclar poses. Los pies se clavan con
+  cinemática inversa (`S.pies`) y el largo y el rumbo del paso se ajustan a lo que avanza de verdad.
+- Medido, cuánto se corre el pie apoyado: caminando **68% → 4%** de lo que avanza, corriendo 15% → 6%. Cuesta 0,5 ms por cuadro.
+- **La pelota sale cuando el pie le pega** (`e3dPelota162`): el motor patea en un tick y la pierna necesita armarse, así que se
+  dibuja `hold`=7 ticks más tarde (3 si pateás vos) y en un tercio de segundo alcanza a la del motor. Conduciendo se adelanta
+  hasta 1,6 m y la vuelve a alcanzar.
+- **Cámara de juego** (`dls` acostado, `fm162Cam`): de lejos y con zoom, como una transmisión. Está adentro de la platea: el plano
+  cercano (`fm162Near`) corta lo que hay antes de la línea de cal.
+- Los gestos de cuerpo entero (`SOLO162`: estirada, lateral, chilena…) siguen con su pose; un regate o un cabezazo va encima del
+  movimiento. El arquero con la pelota cerca espera en guardia. Las jugadas clave usan lo mismo.
+- ⚠️ **La «D» del esqueleto es la IZQUIERDA de la persona** (+x mirando a +z): los diestros pateaban con la zurda desde la
+  Fase 140. `J.A.zurdo` quedó dado vuelta en `e3dFab140` por eso.
+- ⚠️ **El dibujo va con el reloj** (`performance.now`): un test que llama a `sync()` sin que pase el tiempo no ve moverse a nadie.
+- ⚠️ Para mirar movimiento hacen falta tiras de cuadros con reloj falso (30 por segundo); una foto suelta no dice nada.
+
+`tests/fase162.js`, **16 checks** (~25 s). 🛑 Sin medir en un celular de verdad.
 
 ## Deploy
 
