@@ -32,7 +32,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     o.es = [1, 4, 5, 6, 7, 20].map(p => tierPorPuesto(p, 'España'));
     o.mx = [1, 4, 5].map(p => tierPorPuesto(p, 'Liga MX'));
     _arr('Boca Juniors', 'Liga ARG'); o.boca = G.calendar.filter(m => /Libertadores/.test(m.comp)).length;
-    _arr('San Martín (SJ)', 'Liga ARG');
+    _arr('Estudiantes RC', 'Liga ARG');
     o.smSud = G.calendar.filter(m => /Sudamericana|Libertadores/.test(m.comp)).length;
     o.smTier = _tierCont(G.teamId, 'Liga ARG');
     // save de antes de la fase: sin tierCont y con qualifiedLib=false sigue en la chica
@@ -54,7 +54,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('LaLiga: 4 a la Champions, 2 a la Europa League', JSON.stringify(c.es) === '[1,1,2,2,0,0]', JSON.stringify(c.es));
   chk('Liga MX: sin segunda copa', JSON.stringify(c.mx) === '[1,1,0]', JSON.stringify(c.mx));
   chk('Boca arranca en la Libertadores', c.boca > 0, c.boca + ' partidos');
-  chk('San Martín (SJ) arranca SIN copa internacional (antes jugaba la Sudamericana)', c.smSud === 0 && c.smTier === 0, 'tier ' + c.smTier + ', ' + c.smSud + ' partidos');
+  chk('Estudiantes RC arranca SIN copa internacional (antes jugaba la Sudamericana)', c.smSud === 0 && c.smTier === 0, 'tier ' + c.smTier + ', ' + c.smSud + ' partidos');
   chk('un save viejo con qualifiedLib=false sigue en la copa chica', c.viejo === 2);
   chk('tier 0 se respeta', c.cero === 0);
   chk('Real Madrid 7º: sin copa; 5º: Europa League; 3º: Champions', c.esp7 === 0 && c.esp7lib === false && c.esp5 === 2 && c.esp3 === 1, `${c.esp7} · ${c.esp5} · ${c.esp3}`);

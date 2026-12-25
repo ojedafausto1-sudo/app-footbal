@@ -1495,6 +1495,7 @@ async function extractTM(selected, run) {
           assists: parseInt(p.assists) || 0,
           apps: parseInt(p.appearances || p.matches) || 0,
           marketVal: parseMarketVal(p.marketValue || p.value || p.currentMarketValue || ''),
+          loan: prestadoTxt(p),            // Fase 158
           number: parseInt(p.shirtNumber || p.number || p.jerseyNumber) || 0,
           // ═══ VENCIMIENTO DE CONTRATO ═══
           // El juego lo necesita de verdad: define si un jugador se abarata,
@@ -1635,6 +1636,11 @@ async function extractFS(selected) {
 }
 
 // Parse market value strings like "€25.00m", "€500k", or numeric values
+// Fase 158: «On loan from X until…» en cualquier campo de texto de la ficha
+function prestadoTxt(p) {
+  for (const k in p) { if (typeof p[k] !== 'string' || /end of loan/i.test(p[k])) continue; const m = p[k].match(/(?:on loan from|loaned from|leihe von|cedido (?:por|de)|(?:a|en) pr[eé]stamo de)\s*:?\s*(.+)$/i); if (m) return m[1].split(/[;(]|\s(?:until|bis|hasta)\s/i)[0].trim(); }
+  return '';
+}
 function parseMarketVal(val) {
   if (!val) return 0;
   // Números crudos en euros (>= 1000) → millones; menores se asumen ya en millones
@@ -2048,8 +2054,11 @@ function generateOutput() {
     const seen = new Set();
     const unique = [];
     for (const p of allPlayers) {
-      const key = String(p.name || '').toLowerCase();
-      if (key && !seen.has(key)) {
+      // Fase 158: con el nombre SOLO se borraban los homónimos: había un Marquinhos en el PSG y otro
+      // en Cruzeiro y quedaba uno. Repetido es el mismo nombre en el mismo club de la misma liga.
+      if (!p.name) continue;
+      const key = [p.name, p.club, p.league || p.country].map(x => String(x || '').toLowerCase()).join('|');
+      if (!seen.has(key)) {
         seen.add(key);
         unique.push(p);
       }
@@ -2059,7 +2068,7 @@ function generateOutput() {
     // Decía Nacionalidad2 en la 5ª columna cuando ahí va el Pie, y la 2ª
     // nacionalidad se escribe última: todo lo que leyera este CSV por nombre de
     // columna quedaba corrido un lugar de la 5ª en adelante.
-    let csv = 'Nombre,Posicion,Edad,Nacionalidad,Pie,Club,Liga,Goles,Asistencias,Partidos,ValorMercado,ContratoHasta,AlturaCm,Pos2,Clausula,Nacionalidad2\n';
+    let csv = 'Nombre,Posicion,Edad,Nacionalidad,Pie,Club,Liga,Goles,Asistencias,Partidos,ValorMercado,ContratoHasta,AlturaCm,Pos2,Clausula,Nacionalidad2,PrestamoDe\n';
     let js = '  // === JUGADORES EXTRAIDOS DE SPORTDB ===\n';
 
     for (const p of unique) {
@@ -2068,7 +2077,7 @@ function generateOutput() {
       const pos = mapPos(p.pos);
       const nat = mapNat(p.nat);
       const lg = mapLeague(p.country, p.league);
-      const val = p.marketVal || 1;
+      const val = p.marketVal || 0.1;      // sin tasar no es €1M: un amateur valía más que uno de Primera
       const num = p.number || (pos === 'ARQ' ? 1 : pos.includes('DF') ? 4 : pos.includes('MC') || pos === 'MCD' ? 8 : 9);
 
       // Formato de players-db.js (las columnas nuevas van AL FINAL para que
@@ -2088,7 +2097,7 @@ function generateOutput() {
       const cl = p.clauseM || 0;
       const gl = p.goals || 0, as = p.assists || 0, ap = p.apps || 0;
       js += `[${num},'${pName.replace(/'/g,"\\'")}','${pos}',${p.age||25},'${nat}','${pClub.replace(/'/g,"\\'")}','${lg}',${val},'${foot}',${cUntil},${hCm},'${p2}',${cl},${gl},${as},${ap},'${nat2}'],\n`;
-      csv += `"${pName}","${pos}",${p.age||''},"${nat}","${p.foot||''}","${pClub}","${lg}",${gl},${as},${ap},${val},${cUntil||''},${hCm||''},"${p2}",${cl||''},"${nat2}"\n`;
+      csv += `"${pName}","${pos}",${p.age||''},"${nat}","${p.foot||''}","${pClub}","${lg}",${gl},${as},${ap},${val},${cUntil||''},${hCm||''},"${p2}",${cl||''},"${nat2}","${String(p.loan||'').replace(/"/g,'')}"\n`;
     }
 
     js += `  // Total: ${unique.length} jugadores extraidos\n`;
@@ -2203,6 +2212,7 @@ async function probarWorker() {
     return;
   }
   if (j && j.ok && j.historicos) {
+    if (!j.prestamos) log('   ⚠️ Todavía no lee quién está A PRÉSTAMO: pegá el cloudflare-worker/sportdb-cache.js nuevo del repo.');
     log(`   ✅ ACTUALIZADO — versión ${j.version}`);
     log(j.estadisticas ? '   📊 Puede bajar estadísticas (partidos, goles, asistencias, minutos).'
       : '   ⚠️ Esta versión NO baja estadísticas: para la casilla 📊, actualizalo con el archivo del repo.');
@@ -3458,6 +3468,8 @@ function histFila(p, club, liga) {
   // con traspaso, tools/hist-valores.js lo estima desde el traspaso.
   if (p.fee > 0 || p.minutos > 0) fila.push(0, 0, p.fee || 0);
   if (p.minutos > 0) fila.push(0, p.minutos);
+  // Fase 158: r[22] = de quién es, si está a préstamo. Lo lee tools/prestamos.js.
+  if (p.loan) { while (fila.length < 22) fila.push(fila.length === 11 || fila.length === 16 ? '' : 0); fila.push(histClubNombre(p.loan)); }
   return fila;
 }
 

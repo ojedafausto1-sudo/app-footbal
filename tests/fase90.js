@@ -28,7 +28,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     return { btn: !!btn, txt: btn ? btn.textContent : '', n }; });
   chk('el paso 3 tiene la tarjeta "Fundá tu club"', w.btn && /Fundá tu club/.test(w.txt));
   chk('el presupuesto sale de la liga (90% del club mediano)', Math.abs(w.n.presu - w.n.med * 0.9) < 0.2 && w.n.presu > 5, w.n.presu + 'M de ' + w.n.med + 'M');
-  chk('en la Liga ARG la plaza la cede San Martín (SJ)', w.n.cede === 'San Martín (SJ)', w.n.cede);
+  chk('en la Liga ARG la plaza la cede Estudiantes RC', w.n.cede === 'Estudiantes RC', w.n.cede);
 
   // ── el modal y la validación ──
   const v = await pg.evaluate(() => { fundarModal();
@@ -68,7 +68,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('la academia también arranca verde (nivel 1, pibes de 48 o menos)', g.lvl === 1 && g.youthMax <= 48, 'máx ' + g.youthMax);
   chk('el presupuesto es el de la liga', Math.abs(g.budget - w.n.presu) < 0.05, g.budget + 'M');
   chk('juega las zonas: 30 clubes con el tuyo adentro', g.zonas === 30 && g.enZona);
-  chk('el club que cedió la plaza no juega', g.cede === 'San Martín (SJ)' && !g.cedeEnZona);
+  chk('el club que cedió la plaza no juega', g.cede === 'Estudiantes RC' && !g.cedeEnZona);
   chk('sus jugadores quedaron libres', g.libresCede >= 15 && g.quedanEnCede === 0, g.libresCede + ' libres');
   chk('el tope salarial sale de la liga, no de los 18 pibes', g.wageCap > g.wages * 2 && g.wageCap > 300, g.wageCap + ' contra ' + g.wages);
   chk('el mercado está abierto y lo dice', g.ventana && /Armado del plantel/.test(g.estado));

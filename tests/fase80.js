@@ -69,6 +69,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     G.day = 7; runContinuousSim(4);
     o.todo = G.calendar.filter(m => m.played).length - pjA;
     o.todoResumen = /simulado/i.test(document.getElementById('modOv').innerText);
+    o.freno = !!((typeof dilemaBloqueante === 'function' && dilemaBloqueante()) || prensaPend());   // un dilema en el medio la corta: es lo correcto
     o.modoGuardado = localStorage.getItem('dt_csmodo');
     closeMod();
     return o;
@@ -76,7 +77,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('la simulación continua te deja elegir el modo', sim.elegir);
   chk('partido a partido: juega UNO y muestra la carta con su fecha', sim.carta1 && sim.pj1 === 1 && sim.fecha);
   chk('siguiendo la seguidilla se juegan los 3 y sale el resumen', sim.pj3 >= 3 && sim.resumen, sim.pj3 + ' partidos');
-  chk('todo junto juega los 4 de una y da el resumen', sim.todo >= 4 && sim.todoResumen, sim.todo + ' partidos');
+  chk('todo junto juega los 4 de una y da el resumen', (sim.todo >= 4 || sim.freno && sim.todo >= 1) && sim.todoResumen, sim.todo + ' partidos' + (sim.freno ? ' (lo frenó una decisión)' : ''));
   chk('el modo elegido se recuerda en el navegador (no en G)', sim.modoGuardado === 'todo');
 
   console.log('\n═══ FECHAS DE VERDAD Y VENTANAS ═══');

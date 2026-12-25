@@ -42,12 +42,12 @@
 
 // Se sube cada vez que cambia algo que el extractor necesita saber.
 // `?api=ping` la devuelve: es la forma de verificar que el deploy tomó.
-const WORKER_VERSION = '2026.12-stats2';
+const WORKER_VERSION = '2026.12-prestamos';
 // Fase 103: el parser de planteles cambió (el valor de mercado ya no es el
 // traspaso). La clave del caché de tmkader lleva esta marca para que un
 // plantel parseado con el código viejo NO vuelva a salir del KV durante 30
 // días: con la misma clave, actualizar el Worker no habría cambiado nada.
-const KADER_PARSER = 'v3';   // Fase 139: dorsal sin comillas, contrato sólo con su columna
+const KADER_PARSER = 'v4';   // Fase 158: de quién es el que está a préstamo
 const LEIST_PARSER = 'v2';     // Fase 138: el caché de tmleist lleva la versión del parser (v2, Fase 139: la última fila)
 
 const DEFAULT_TTL = 60 * 60 * 24 * 30; // 30 días — los valores TM cambian pocas veces por temporada
@@ -93,6 +93,7 @@ export default {
         salas: true,
         // Fase 138: estadísticas por temporada (partidos, goles, asistencias, minutos)
         estadisticas: true,
+        prestamos: true,
       });
     }
     if (api === 'sala') return salaApi(request, env, u);
@@ -350,6 +351,21 @@ function valorEnMillones(s) {
   return Math.round(v * 1000) / 1000;
 }
 
+// ═══ ¿ESTÁ A PRÉSTAMO? (Fase 158) ═══
+// Transfermarkt lo dice en el `title` de un ícono de la fila («On loan from Chelsea FC until
+// Jun 30, 2027») o en el del escudo de «Llegó de» («Chelsea FC: Ablöse Leihe»). La vuelta de un
+// préstamo («End of loan», «Leih-Ende») es lo contrario: ése ya es de este club.
+// 🛑 Escrito sin poder abrir el sitio: el `diag.conPrestamo` de la respuesta dice si engancha.
+function prestadoDe(f) {
+  const T = [...f.matchAll(/(?:title|alt|data-tooltip)=(?:"([^"]+)"|'([^']+)')/gi)].map(m => (m[1] || m[2]).replace(/&amp;/g, '&').replace(/&#0?39;/g, "'").trim());
+  for (const t of T) {
+    if (/end of loan|loan end|returned from loan|leih-?\s?ende|fin de (la )?(cesi|pr[eé]stamo)/i.test(t)) continue;
+    let m = t.match(/(?:on loan from|loaned from|leihe von|ausgeliehen von|leihspieler von|cedido (?:por|de)|(?:a|en) pr[eé]stamo de)\s*:?\s*(.+)$/i);
+    if (!m) { const q = t.match(/^([^:]{3,60}):\s*(.*)$/); if (q && /\b(loan transfer|loan fee|loan|leihe|leihgeb[üu]hr|cesi[óo]n|cedido|pr[ée]stamo)\b/i.test(q[2])) m = q; }
+    if (m) return m[1].split(/[;(]|\s(?:until|bis|hasta)\s|,\s*(?:return|r[üu]ckkehr|vuelve)/i)[0].trim();
+  }
+  return '';
+}
 function parseKader(html, year) {
   const filas = rowsDe(html);
   // ⚠️ Fase 139: en las temporadas pasadas la tabla NO tiene columna de
@@ -422,12 +438,13 @@ function parseKader(html, year) {
 
     players.push({ id: pid, name, num, pos, age, birth,
       nat: nats[0] || '', nat2: nats[1] || '',
-      height, foot, contract, joined, value, fee });
+      height, foot, contract, joined, value, fee, loan: prestadoDe(f) });
   }
   return { players, _rawFirst: raw,
     diag: { filas: filas.length, parseados: players.length,
       conValor: players.filter(p => p.value > 0).length,
       conTraspaso: players.filter(p => p.fee > 0).length,
+      conPrestamo: players.filter(p => p.loan).length,
       conNac: players.filter(p => p.nat).length,
       conPos: players.filter(p => p.pos).length,
       conDorsal: players.filter(p => p.num).length,

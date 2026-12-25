@@ -24,6 +24,8 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `tools/jugada-real.js` | ¿Se JUEGA como en un partido de verdad? (Fase 148): jugada por jugada (cuánto la tiene cada uno, pases, dónde y cómo se pierde, quién llega al área) contra los mismos dos partidos reales. `node tools/jugada-real.js 4 1 [--set="FM148.on=false"]`. Para comparar versiones, 4 semillas |
 | `tools/ritmo11.js` | ¿A qué ritmo se juega? (Fase 153): en segundos de PANTALLA, cuánto corren, a cuánto va la pelota y cuánto del rato es juego, contra los dos partidos reales. `node tools/ritmo11.js 6 1 [--set=] [--file=] [--real=<carpeta>]` |
 | `tools/iconos-windows.py` | Arregla `fonts/IconosDT2.woff2` para Windows (Fase 154). Idempotente; correrla si se rehace la tipografía de íconos |
+| `tools/fusionar-base.js` | **Integrar una extracción nueva** (Fase 158): `node tools/fusionar-base.js <players_sportdb.csv> <dts-db.js> [--escribir]`. Nunca pises `players-db.js` a mano. Después: `tools/trayectorias.js`, `tools/prestamos.js` y `tools/dts-anios.js` |
+| `prestamos.js` + `tools/prestamos.js` | Quién está a préstamo cada temporada y de quién es (Fase 158), **generado** |
 | `extractor.html` | Herramienta para bajar datos de SportDB/Transfermarkt |
 | `netlify/functions/sportdb.js` | Proxy (soporta transfermarkt, flashscore, tmapi, tmcoach) |
 | `netlify/functions/kit.js` | Dibuja camisetas y escudos en PNG para cargarlos en otro juego (Fase 108). `/kit/<c1>-<c2>-<tipo>.png` |
@@ -36,7 +38,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158` |
 
 ## Formato de `players-db.js`
 
@@ -12847,6 +12849,43 @@ buscó por otro lado: la auditoría (6 carreras), pantallas y sonido.
   ayudante cubra; el partido se juega con once.
 
 `tests/fase157.js`, **32 checks** (~15 s).
+
+## Fase 158: la base de diciembre de 2026 y los prestados que vuelven
+
+El presidente mandó una extracción nueva (25.232 filas) y pidió *"tené en cuenta a los que están a préstamo: que
+cuando termine vuelvan a su club de origen"*.
+
+### La base (`tools/fusionar-base.js`): 17.388 → **25.415 jugadores**, 619 → **919 clubes**, **44 categorías jugables**
+
+- ⚠️ **El extractor borraba a los homónimos**: sacaba repetidos por NOMBRE, así que había un Marquinhos en el PSG y otro en
+  Cruzeiro y quedaba uno (igual Gabriel, Wesley, André, Emiliano Martínez…). Ya compara nombre + club + liga. Los que
+  estaban en la base anterior se rescataron (483); **los que nunca estuvieron faltan hasta la próxima extracción**.
+- ⚠️ **Al jugador sin tasar le ponía €1M**: un club amateur valía más que Colo-Colo. Ahora 0,1.
+- **Cada categoría es exacta.** El archivo viene en orden (1ª, 2ª, 3ª) y `CORTES` lo parte y etiqueta; antes el juego
+  adivinaba la 2ª por valor. Si el archivo no trae la cantidad de clubes esperada, la fusión **se planta**.
+- Del ascenso argentino no trajo nada (36 clubes rescatados de la base anterior), de Alemania trajo 32 clubes regionales en
+  vez de la 3. Liga (afuera) y de la MLS, 31 equipos de reserva sin tasar (afuera).
+- **Los nombres de club de la base mandan** (`RENOMBRES`: Man United → Man Utd, FC Bayern → Bayern Munich…): de ellos cuelgan
+  estadios, clásicos, camisetas, históricos, cartas y las partidas guardadas.
+- Categorías nuevas: Segunda RFEF (la 4ª de España), Paraguay 2, Venezuela 2. `LIGA_TAM_HOY` = los tamaños de 2026; un año
+  histórico sigue con `LIGA_TAM`. La Primera argentina es la de 2026 (Gimnasia (M) y Estudiantes RC por Godoy Cruz y San
+  Martín (SJ)); una partida empezada sigue con los 30 de su torneo (`clubesPrimera` lee `G.arZones`).
+- ⚠️ Un guardado de una 2ª tiene a todos con la etiqueta del país: `esLgMia` lo contempla (`_mercadoViejo`).
+- DTs: 957 (910 clubes), los curados siguen. Las cartas del Draft NO se regeneraron (cambiaría la versión de los códigos).
+
+### Los préstamos (`loanFin` = la temporada en que termina)
+
+- **Los que cedía la IA no volvían nunca.** Ahora `prestFin()` (en `nextSeason`) devuelve a todos: del mercado a su dueño, de tu
+  plantel al suyo, y los tuyos que estaban afuera a vos. Mientras dura, nadie lo puede vender ni pedir prestado.
+- **Temporadas viejas**: `tools/prestamos.js` lo deduce de dónde jugó cada uno (A → B un año → A). Una venta con recompra hace lo
+  mismo (Bonucci, Lukaku), así que descarta si pagaron un pase, si tiene más de 28 o si B es más fuerte que A: **2.318** en 25
+  años. El que se fue y no volvió no se ve. Casemiro 2014 juega en Porto y vuelve al Real Madrid.
+- 🛑 **La temporada de hoy no se puede deducir** (todavía no volvió nadie) y el archivo no trae el dato. El Worker
+  (`2026.12-prestamos`, `prestadoDe`) y el extractor ya lo leen (columna `PrestamoDe`, r[22]); **hay que pegar el Worker nuevo y volver
+  a extraer**. Escrito sin poder abrir Transfermarkt: `diag.conPrestamo` dice si engancha.
+- Un guardado viejo no tiene `loanFin`: esos quedan donde están.
+
+`tests/fase158.js`, **23 checks**.
 
 ## Deploy
 

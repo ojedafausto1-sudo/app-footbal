@@ -76,8 +76,8 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   }, [ARRANCA(lg, club)]);
   const boca = await temp('Liga ARG', 'Boca Juniors');
   chk('Boca: tus puntos esperados quedan cerca de los de la IA con el mismo plantel (±0,25)', Math.abs(boca.yo - boca.ia) <= 0.25, boca.yo + ' contra ' + boca.ia + ' en ' + boca.n + ' partidos');
-  const sm = await temp('Liga ARG', 'San Martín (SJ)');
-  chk('San Martín (SJ): también, del otro lado de la tabla (±0,25)', Math.abs(sm.yo - sm.ia) <= 0.25, sm.yo + ' contra ' + sm.ia);
+  const sm = await temp('Liga ARG', 'Estudiantes RC');
+  chk('Estudiantes RC: también, del otro lado de la tabla (±0,25)', Math.abs(sm.yo - sm.ia) <= 0.25, sm.yo + ' contra ' + sm.ia);
 
   console.log('\n═══ LA DIFICULTAD SE CAMBIA EN LA PARTIDA ═══');
   const d = await pg.evaluate((A) => {

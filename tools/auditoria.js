@@ -24,7 +24,7 @@ const SC = {
   boca: { club: 'Boca Juniors', lg: 'Liga ARG' },
   madrid: { club: 'Real Madrid', lg: 'España' },
   lanusdt: { club: 'Lanús', lg: 'Liga ARG', modo: 'dt' },
-  sanmartin: { club: 'San Martín (SJ)', lg: 'Liga ARG', diff: 2 },
+  sanmartin: { club: 'Estudiantes RC', lg: 'Liga ARG', diff: 2 },
   fundar: { lg: 'Premier', fundar: true },
   boca2005: { club: 'Boca Juniors', lg: 'Liga ARG', y: 2005 },
   flamengo: { club: 'Flamengo', lg: 'Brasil' },
