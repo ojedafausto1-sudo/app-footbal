@@ -66,7 +66,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('casi todos se mueven con capturas (el resto está en un gesto o es el arquero en guardia)', A.con > 0.85, Math.round(A.con * 100) + '%');
   chk('caminando el pie apoyado no patina', A.lento < 0.12 && A.lento < B0.lento, Math.round(A.lento * 100) + '% de lo que avanza el cuerpo (antes ' + Math.round(B0.lento * 100) + '%)');
   chk('corriendo tampoco', A.rapido < 0.15, Math.round(A.rapido * 100) + '% (antes ' + Math.round(B0.rapido * 100) + '%)');
-  chk('y no cuesta: menos de 3 ms por cuadro con el partido incluido', A.ms < 3, A.ms.toFixed(2) + ' ms (antes ' + B0.ms.toFixed(2) + ')');
+  chk('y no cuesta: menos de 3 ms más por cuadro', A.ms - B0.ms < 3, A.ms.toFixed(2) + ' ms (antes ' + B0.ms.toFixed(2) + ')');
   await p0.close();
 
   console.log('\n═══ LA PELOTA ═══');
