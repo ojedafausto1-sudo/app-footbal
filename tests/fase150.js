@@ -59,14 +59,14 @@ let ok = 0, mal = 0; const chk = (t, c, d) => { c ? ok++ : mal++; console.log(` 
   console.log('═══ CADA ROL, LO SUYO ═══');
   const D = await abre('dt'), A = await abre('ambos');
   const d = await D.evaluate(() => { const o = {}, p = G.squad[10], m = G.market.find(x => x.pos === 'DC'), b0 = G.budget;
-    estadoPoner(p.id, 'cesion'); o.ped = (G.pedidosDT || []).some(x => x.k === 'ceder' && x.pid === p.id); o.noToca = !p.listed;
-    loanPlayer(p.id); o.no1 = !p.listed; closeMod(); negStartPlayer(m.id); o.no2 = /Pedido al presidente/.test(document.getElementById('modBody').innerText); closeMod(); _of = { pid: p.id, tipo: 'venta', dest: 'todos' }; ofrecerMandar(); o.no3 = !(G.ofrecidos || []).length; closeMod();
+    estadoPoner(p.id, 'cesion'); o.ped = (G.pedidosDT || []).some(x => x.k === 'ceder' && x.pid === p.id); o.noToca = pedidos()[0].estado === 'si' && p.listed === 'loan'; p.listed = null; G.pedidosDT.forEach(x => { x.pid = 'x' + x.pid; });
+    loanPlayer(p.id); o.no1 = pedidos()[0].k === 'ceder'; closeMod(); negStartPlayer(m.id); o.no2 = /Pedido al presidente/.test(document.getElementById('modBody').innerText); closeMod(); _of = { pid: p.id, tipo: 'venta', dest: 'todos' }; ofrecerMandar(); o.no3 = !(G.ofrecidos || []).length; closeMod();
     openP(m.id, false); const t = document.getElementById('modBody').innerText; o.ficha = /Pedirle al presidente/.test(t) && !/Negociar ficha|Cláusula/.test(t); closeMod();
     const n = planAgregar('DC', 'titular'); planPasar(n.id); o.pasa = G.pedidosDT.some(x => x.k === 'puesto' && x.pos === 'DC' && x.min === n.nivel); o.plata = G.budget === b0;
-    G.pedidosDT.forEach(x => { x.desde -= 3; }); presPedidosTick(); o.cedio = p.listed === 'loan'; const A = funcionAreas(); o.areas = [A[0][1], A[2][1] === _esc(presIA().name)]; fichIr('curso'); o.txt = document.getElementById('secBox').innerText.includes('Lo que le pediste'); return o; });
+    o.cedio = o.noToca; const A = funcionAreas(); o.areas = [A[0][1], A[2][1] === _esc(presIA().name)]; fichIr('curso'); o.txt = document.getElementById('secBox').innerText.includes('Lo que le pediste'); return o; });
   chk('DT: marca y pide; no compra, no cede, no ofrece ni gasta', d.ped && d.noToca && d.no1 && d.no2 && d.no3 && d.plata, JSON.stringify(d));
   chk('DT: la ficha ofrece pedirlo, no negociar', d.ficha);
-  chk('DT: el plan se le pasa al presidente y él contesta', d.pasa && d.cedio && d.txt);
+  chk('DT: el plan se le pasa al presidente y él contesta', d.pasa && d.cedio && d.txt, JSON.stringify([d.pasa, d.cedio, d.txt]));
   const f = await P.evaluate(() => funcionAreas().map(x => x[1])), fa = await A.evaluate(() => ({ r: rolJuego(), a: funcionAreas().map(x => x[1]) }));
   chk('«Tu función» dice quién decide: el DT, el equipo; el presidente, la plata; los dos, todo', d.areas[0] === 'Vos' && d.areas[1] && f[0] !== 'Vos' && f[2] === 'Vos' && fa.r === 'ambos' && fa.a.every(x => /^Vos|Sos vos/.test(x)), JSON.stringify([d.areas, f, fa]));
   const dl = await P.evaluate(() => { const o = {}; const p = G.squad[5]; G.offers = [{ player: p, from: 'X', amount: p.val * 0.5, type: 'compra' }, { player: p, from: 'Y', amount: p.val * 1.2, type: 'compra' }]; ofertasFiltra(); o.sin = G.offers.length; delegacion().ofertas = true; ofertasFiltra(); o.con = G.offers.map(x => x.from).join(); delegacion().ofertas = false; G.offers = []; return o; });

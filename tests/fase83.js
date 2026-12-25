@@ -75,9 +75,9 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const c0 = G.squad[0].contract; openContract(G.squad[0].id); closeMod(); o.noRenov = G.squad[0].contract === c0;
     // pedido: un presidente ambicioso, con caja y buena relación, lo trae
     G.presIA.perfil = 'ambicioso'; G.presIA.rel = 95; G.budget = 400; G.wageCap = 99999;
-    pedido('jugador', p.id); o.pend = pedidosAbiertos().length;
     const m0 = Math.random; Math.random = () => 0.01;
-    G.week = 5; presPedidosTick();
+    pedido('jugador', p.id); o.pend = pedidosAbiertos().length;
+    for (let i = 0; i < 12 && pedidos()[0].estado === 'espera'; i++) { G.day = (G.day || 1) % 7 + 1; negotiationsTick(); }
     Math.random = m0;
     o.resp = pedidos()[0].estado; o.firma = (G.firmas || []).some(f => f.pid === p.id);
     // una oferta muy buena por un suplente: la acepta él

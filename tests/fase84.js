@@ -29,9 +29,8 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     o.clase = document.body.classList.contains('modo-dt');
     o.banner = !!document.querySelector('#tab-pat > .modo-banner') && !!document.querySelector('#tab-stad > .modo-banner');
     // la charla presidente → DT no se abre siendo DT
-    closeMod(); let abrio = false;
-    try { openDtTalk(); abrio = document.getElementById('modOv') && document.getElementById('modOv').classList.contains('open') && /pedido|Pedile/i.test(document.getElementById('modOv').innerText); } catch (e) { }
-    o.charla = /openDtTalk/.test(JSON.stringify(MODO_SOLO_PRES));
+    closeMod(); 
+    hablar('dt'); o.charla = document.getElementById('hbBox').innerText.includes(presIA().name);   // Fase 160: va al presidente
     closeMod();
     // carrera: te echan y te llegan ofertas de tu nivel para abajo
     const mio = nivelClub(G.teamName);
@@ -49,7 +48,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   }, ARRANCA('boca', 'dt'));
   chk('siendo DT, el cuerpo de la página lleva modo-dt (los botones del presidente van apagados)', d.clase);
   chk('Patrocinadores y Estadio avisan que eso lo maneja el presidente', d.banner);
-  chk('la charla "presidente → DT" está en la tabla de lo que sólo hace el presidente', d.charla);
+  chk('siendo DT, la charla es con el presidente (no con vos mismo)', d.charla);
   chk('si te echan, te llegan ofertas de clubes de tu nivel o de abajo', d.nOf >= 1 && d.abajo && d.html, d.ofs.join(' · '));
   chk('aceptar te lleva al club nuevo con TU técnico y seguís siendo DT', d.esOferta && d.mismoDT && d.sigueDT, d.nuevo);
 

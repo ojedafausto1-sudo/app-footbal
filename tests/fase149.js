@@ -38,7 +38,7 @@ const mezcla = `(function(){
 
   console.log('═══ SE LEE ═══');
   for (const [n, p] of [['de día', boca], ['de noche', river]]) {
-    const r = await p.evaluate(() => { const o = []; ['ov', 'sq', 'mkt', 'sec', 'juv', 'trn', 'ct', 'cal', 'stats', 'pres', 'stad', 'pat', 'news'].forEach(t => { irTab(t); __audita(document.getElementById('tab-' + t)).forEach(x => o.push(t + ': ' + x)); }); return o; });
+    const r = await p.evaluate(() => { const o = []; ['ov', 'sq', 'mkt', 'sec', 'juv', 'trn', 'ct', 'cal', 'stats', 'pres', 'stad', 'pat', 'ges', 'news'].forEach(t => { if (t === 'ges' && !gesEst().as.length) ['recital', 'juicio'].filter(k => ASU[k]).forEach(k => gesAsunto(k)); irTab(t); __audita(document.getElementById('tab-' + t)).forEach(x => o.push(t + ': ' + x)); }); return o; });
     chk(`${n}: el texto de las páginas pasa el contraste (hasta 6 excepciones)`, r.length <= 6, r.length + ' ' + [...new Set(r)].slice(0, 45).join(' | '));
   }
   for (const [n, p] of [['de día', boca], ['de noche', river]]) {

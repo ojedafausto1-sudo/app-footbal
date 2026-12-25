@@ -131,7 +131,11 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     eval(A); const o = {}; const rnd = Math.random;
     const xi = Object.values(G.slots).filter(Boolean).map(id => G.squad.find(p => p.id === id)).filter(p => p && p.pos !== 'ARQ');
     const sup = G.squad.find(p => !Object.values(G.slots).includes(p.id));
+    const aIA = xi[5], prf = dtProfile(G.dt);
     const lesiona = (p, w) => { p.injured = true; p.injuredWeeks = w; p.injTotal = w; p.injType = 'Desgarro muscular'; };
+    // Fase 160: con técnico de la IA la lesión la maneja el cuerpo médico y no frena el club
+    lesiona(aIA, 5); lesionDecision(aIA); o.ia = !dilemaBloqueante() && (G.phoneMsgs || []).some(m => (m.body || '').includes(aIA.name)); aIA.injured = false; aIA.injuredWeeks = 0;
+    G.dt.customProf = prf;                       // de acá en más el técnico sos vos
     lesiona(sup, 5); o.suplente = !lesionDecision(sup); sup.injured = false; sup.injuredWeeks = 0;
     const a = xi[0]; lesiona(a, 5); o.dil = lesionDecision(a) && dilemaBloqueante() && dilemaBloqueante().did === '_lesion';
     dilemaResolver(dilemaBloqueante().id, 0); o.opera = a.injuredWeeks === 7 && a.reinjuryRisk === 0;
@@ -147,8 +151,10 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     // el plan acelerado ya no se puede deshacer gratis
     const f = xi[4]; lesiona(f, 5); f.recPlan = null;
     setRecovery(f.id, 'accel'); setRecovery(f.id, 'normal'); o.trampa = f.injuredWeeks === 5 && !f.reinjuryRisk;
+    delete G.dt.customProf;
     return o;
   }, ARRANCA('boca'));
+  chk('con técnico de la IA la lesión no frena al presidente: se lo cuentan', les.ia);
   chk('al suplente no se le pregunta (no frena el club)', les.suplente);
   chk('el titular lesionado 3+ semanas abre la decisión', les.dil);
   chk('operar: ×1,4 de tiempo y sin riesgo de recaída', les.opera);

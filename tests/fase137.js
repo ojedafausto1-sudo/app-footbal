@@ -23,6 +23,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const o = {};
     // un pibe de 17, titular, para ver que sale del once
     const p = G.squad.find(x => x.pos !== 'ARQ' && x.age <= 20) || G.squad[5];
+    G.dt.customProf = dtProfile(G.dt);          // Fase 160: la filial es cosa del técnico
     p.age = 17; p.pot = Math.max(p.pot || 0, p.rat + 15);
     const k = Object.keys(G.slots)[3]; G.slots[k] = p.id;
     openP(p.id, true); o.boton = /A la filial/.test(document.body.innerText); closeMod();
@@ -52,8 +53,10 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     G.staffLevels.reserva = 0; const a = filialRf(); G.staffLevels.reserva = 2; const b2 = filialRf(); G.staffLevels.reserva = 0;
     o.reserva = [a, b2];
     o.staff = STAFF_ROLES.some(r => r.id === 'reserva') && STAFF_ROLES.find(r => r.id === 'asst').role.includes('Ayudante de campo');
+    delete G.dt.customProf; const jv = G.squad.find(x => x.age <= 19 && x.pos !== 'ARQ') || p; jv.age = 18; openP(jv.id, true); o.dtHabla = !/A la filial/.test(document.getElementById('modBody').innerText) && /Hablarlo con/.test(document.getElementById('modBody').innerText); closeMod();
     return o;
   });
+  chk('con técnico de la IA, la ficha manda a hablarlo con él', Fi.dtHabla);
   chk('la ficha de un pibe ofrece mandarlo a la filial', Fi.boton);
   chk('en la filial sale del once (y se tapa el hueco) y del banco', Fi.flag && Fi.fueraOnce && Fi.once === 11 && Fi.fueraBanco, 'once ' + Fi.once);
   chk('autoFill y el banco del partido no lo usan', Fi.autoFill && Fi.pool);

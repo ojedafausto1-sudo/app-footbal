@@ -38,7 +38,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160` |
 
 ## Formato de `players-db.js`
 
@@ -728,8 +728,8 @@ arriba del 4,5 de AA. Es el mismo falso positivo de los botones dorados.
   proyección pseudo-3D (`proj(wx, wz, wy)`); ataque y defensa son cenitales.
 - **Mercado con tiempos reales**: `G.negs`, `negStartPlayer` → `negOpenClub` →
   `weeklyNegotiations`. Hay precontratos, libres y competencia de otros clubes.
-- **Relación con el DT**: `G.dtRel` (0-100), `setDtRel`, `dtAskList` (pedidos del
-  presidente al DT, que puede retrucar).
+- **Relación con el DT**: `G.dtRel` (0-100), `setDtRel`, `hbPedido` / `hbPide` (lo que
+  le pide el presidente, que puede retrucar; Fase 160).
 
 ## Pretemporada: plata contra desgaste
 
@@ -888,22 +888,9 @@ gatealo también.
 - Retro-compatible sin migrar: un save viejo no tiene `scouted` en nadie y
   `undefined` es exactamente "sin informe".
 
-⚠️ **Ojo con los nombres — `dtDemands` ≠ `dtAskList`**. Van en direcciones
-opuestas y ya hubo una colisión por esto:
-
-| | `dtDemands(d)` | `dtAskList()` |
-|---|---|---|
-| dirección | **DT → presidente** | **presidente → DT** |
-| qué es | lo que el técnico exige al FIRMAR | los pedidos que vos le hacés |
-| argumentos | recibe un DT (`d`) | ninguno (lee `G.dt`, `G.squad`) |
-| devuelve | array de **strings** | array de **objetos** `{id,label,desc,resist,argue,apply}` |
-| dónde se usa | `dtNegOpen` / `confirmDtHire` | la charla con el técnico (3 call sites) |
-| dónde queda | `G.dt.contract.demands`, no se toca más | se aplica y el DT puede retrucar |
-
-Si tocás la relación con el técnico es `dtAskList`; si tocás la firma del
-contrato es `dtDemands`. La regresión (`scratchpad/reg.js`) verifica que sigan
-separadas: aridad, tipo de retorno y que `dtAskList` devuelva objetos con
-`apply`.
+⚠️ `dtDemands(d)` es lo que el técnico exige al FIRMAR (strings, en
+`G.dt.contract.demands`). Lo que le pide el presidente es otra cosa: `hbPedido`
+(Fase 160; antes era `dtAskList`, que ya no existe).
 
 ## Cómo probar (Playwright)
 
@@ -12945,6 +12932,39 @@ puertas conservan su nombre (`openNeg`, `negStartPlayer`, `openSwap`, `negLoanOf
   `FIN_RUBROS`. Lo encontró la caja de `tools/auditoria.js`.
 
 `tests/fase159.js`, **42 checks** (~5 s).
+
+## Fase 160: la charla con el técnico y con el presidente, y un club que hay que cuidar
+
+El presidente: *"que haya más aspectos que cuidar, una charla más fluida con el DT, y siendo DT con el presidente; que si le
+pido un fichaje no tarde todo el mercado, que intente cuanto antes, si falla falla pero que me avise con tiempo; mejorá los
+patrocinadores; y que los cambios de posición, los entrenamientos, etc., sólo los maneje el DT"*.
+
+- **Una sola charla** (`hablar(q)`, `G.cv` = de qué venían hablando, hilo en `G.chats[q]`, tope 60): la misma en su ventana y
+  en el celular, con el técnico (`dt`), el presidente (`pres`) o el ayudante (`ayu`) según tu rol (`hbQuien`). Se escribe
+  (`hbLee`: jugadores del plantel y del mercado, puesto, "de 74", "menos de 8 palos", joven, otro, más barato) o se toca un botón.
+  Reemplaza a `openDtTalk`, `dtAskList`, `presMsg`, `weeklyDtVoice`, etc.: ya no existen.
+- **Pedirle algo al técnico** (`hbPedido` / `hbPide`): lo acepta, o lo discute y podés contestarle con razones (sirven si son
+  verdad), ceder u ordenárselo (`dtRel` −11, autoridad +4). La respuesta sale de un hash: repreguntar no la cambia. Lo acordado
+  queda en `_dtPlan()` y en `G.acu` (un refuerzo prometido, puntos en 5 partidos) y `acuTick` lo cobra.
+- **La cancha es del técnico.** Con técnico de la IA (`soloDT()`), entrenar, reconvertir, la filial, la recuperación y lo que
+  entrena cada pibe abren la charla (`MODO_SOLO_DT` + `soloDtInstalar`, como `MODO_SOLO_PRES`) y `dtTrabaja()` lo hace solo cada
+  semana. Entrenamiento es una página para mirar (`trnMira`). ⚠️ `doTrain` es el botón; el trabajo es `sesionHacer`.
+- **Siendo DT, el pedido se contesta en el acto** (`pedArranca`) y se negocia desde el día siguiente (`pedDia`, `o.f`, hasta 4
+  rondas): medido, **3-4 días y 7 como mucho**, sale el 50% (77% con un ambicioso) y si no sale dice por qué y a quién iría. Si
+  para titular no alcanza busca un recambio. Avisa cuando quedan 9 días de mercado (`pedCierre`). ⚠️ `presPedidosTick` ya no existe.
+- **Oficina → Gestión** (`GES`): estadio, campo, socios, seguridad, comunicación, legales y barrio, de 0 a 98 con presupuesto
+  ajustado / normal / fuerte. ⚠️ **En 60 el efecto es exactamente cero y no cuesta nada** (`gesE`): el balance de siempre no se
+  movió. 21 asuntos (`ASU`), 10 por temporada; el que no contestás en 3 semanas se decide solo.
+- **La Comisión tiene nombres** (`cdGente`, derivados): a cada uno le importa un área, y juntarte con uno lo acerca. Cinco
+  propuestas más en las sesiones.
+- **Sponsors por charla** (`spnAbrir`, `spnPropone`, `spnArg`): firma, semanal, plazo, premio por objetivo y lo que pone el club
+  (`SPN_COMP`). Negociar rinde +13 a +25%. `spnBuscar` manda a buscar para un lugar libre; con la relación (`s.rel`) abajo de 30 no
+  renuevan.
+- "La gente está eufórica" llegaba 25 veces por temporada: se avisa cuando el humor cambia (`G._vidaHum`).
+
+⚠️ Lo que necesita `CD_PROPS` va en el segundo `<script>`: por eso `modoInstalar()` se llama dos veces (es idempotente).
+
+`tests/fase160.js`, **29 checks** (~5 s).
 
 ## Deploy
 

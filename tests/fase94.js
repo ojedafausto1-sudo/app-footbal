@@ -11,7 +11,6 @@ const { chromium } = require('playwright');
 const F = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
 let ok = 0, fail = 0;
 const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — ' + d : '')); } else { fail++; console.log('  ✗ ' + n + (d ? ' — ' + d : '')); } };
-const espera = ms => new Promise(r => setTimeout(r, ms));
 
 (async () => {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
@@ -45,7 +44,7 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
     const c = candidatosPara(n, 3); o.cands = c.map(x => x.p.pos + '/' + (x.p.pos2 || '') + ' ' + x.p.rat + ' ' + askingPrice(x.p));
     o.candOk = c.length > 0 && c.every(x => (x.p.pos === pos || x.p.pos2 === pos) && askingPrice(x.p) <= G.budget * 0.6 && x.p.rat >= n.ref - 6 && !G.squad.some(q => q.id === x.p.id));
     o.porque = c.length && /[A-Z]{3} \d+/.test(c[0].porque);
-    const r = dtReplyCtx('refuerzo'); o.reply = r; o.replyNombra = c.length ? r.includes(c[0].p.name) : false;
+    hablar('dt'); hbDecir('_txt', null, '¿qué refuerzo necesitás?'); const r = hbHilo('dt').slice(-2).map(m => m.txt).join(' '); o.reply = r; o.replyNombra = c.length ? c.some(x => r.includes(x.p.name)) : false; hbCierra();
     // el pedido formal también va al puesto que hace falta
     G.dtRequests = []; genDtRequest(); o.req = G.dtRequests[0] ? G.dtRequests[0].pos + ' · ' + G.dtRequests[0].reason : null;
     // ¿por qué no juega?
@@ -57,7 +56,7 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
     openPhone(); o.tab = document.querySelector('.ph-tab[onclick*="\'dt\'"]').textContent;
     phTab('dt'); o.input = !!document.getElementById('phIn'); o.dtNombre = document.getElementById('phScreen').textContent.includes(G.dt.name);
     // escribir algo raro no mete HTML
-    document.getElementById('phIn').value = '<img src=x onerror="window._xss=1">hola'; chatLibre();
+    document.getElementById('phIn').value = '<img src=x onerror="window._xss=1">hola'; chatLibre(); o.contesta = hbHilo('dt').slice(-1)[0].from === 'them';
     o.escapado = !document.querySelector('#phScreen img') && !window._xss;
     closePhone();
     return o;
@@ -65,17 +64,14 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
   chk('el DT detecta el puesto sin recambio', P.hayNec, P.pos + ' · ' + P.nec.join(' '));
   chk('pide nombres de ese puesto, que alcanzan y que mejoran (no del plantel)', P.candOk, P.cands.join(' | '));
   chk('dice por qué le gustan (los atributos de su idea)', P.porque);
-  chk('la respuesta trae el motivo y los nombres', P.replyNombra && /recambio/.test(P.reply), P.reply.slice(0, 120));
+  chk('la respuesta trae el motivo y los nombres', P.replyNombra && /recambio/.test(P.reply), String(P.reply).slice(0, 120));
   chk('el pedido formal del DT va al puesto que hace falta', P.req && P.req.startsWith(P.pos), P.req);
   chk('"¿por qué no juega?" tiene una respuesta concreta', P.porqueBanco.length > 25, P.porqueBanco.slice(0, 90));
   chk('al lesionado se le pregunta por la recuperación y contesta las semanas', /recuperaci/.test(P.botones) && /3 semanas/.test(P.lesion), P.lesion);
   chk('al que se le vence el contrato, botón para hablarlo', /contrato/.test(P.botones));
   chk('en modo presidente la pestaña es "Chat DT", con el DT y caja para escribir', /Chat DT/.test(P.tab) && P.dtNombre && P.input);
   chk('lo que escribís no mete HTML en la pantalla', P.escapado);
-  // Fase 107: esperar a que conteste (tope 5 s) en vez de 1,7 s fijos, que con
-  // la máquina cargada no alcanzaban (la respuesta tarda 0,65-1,35 s).
-  const resp = await pg.waitForFunction(() => { const t = G.chats.dt; return t[t.length - 1] && t[t.length - 1].from === 'them'; }, null, { timeout: 5000 }).then(() => true).catch(() => false);
-  chk('y el DT contesta lo escrito', resp);
+  chk('y el DT contesta lo escrito', P.contesta);
 
   // ── MODO DT: el celular es del presidente ──
   const D = await pg.evaluate(() => {
@@ -84,21 +80,21 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
     const o = { modo: G.modo };
     o.vos = G.dt.name;
     G.phoneMsgs = [];
-    for (let i = 0; i < 40; i++) weeklyDtVoice();
+    for (let i = 0; i < 40; i++) { G.week = 1 + i; presEscribe(); }
     o.deVos = G.phoneMsgs.filter(m => m.from === G.dt.name).length;
     o.dePres = G.phoneMsgs.filter(m => m.from === presIA().name).length;
     openPhone(); o.tab = document.querySelector('.ph-tab[onclick*="\'dt\'"]').textContent;
     phTab('dt'); const scr = document.getElementById('phScreen').textContent;
     o.pres = scr.includes(presIA().name); o.noVos = !/Director Técnico/.test(scr);
     const n0 = pedidosAbiertos().length;
-    presMsg('refuerzo', 'Necesito un refuerzo'); o.pedidos = pedidosAbiertos().length - n0;
-    presMsg('trabajo', '¿Cómo ve mi trabajo?');
+    G.budget = 90; G.week = 2; hbDecir('refuerzo', 'DC', 'Necesito un delantero'); hbDecir('como', '', 'El que le cierre a usted'); o.pedidos = pedidos().filter(x => x.k === 'puesto' && x.pos === 'DC').length - n0;
+    o.que = JSON.stringify([pedidos(), hbHilo('pres').slice(-2).map(m => m.txt)]).slice(0, 400); hbDecir('trabajo', null, '¿Cómo ve mi trabajo?');
     // los jugadores te dicen profe
     const p = G.squad[3]; G.chats.players[p.id] = [{ from: 'them', txt: 'Presidente, quería hablar con usted, presi.', w: 1 }];
     phTab('player'); _phPlayer = p.id; rPhone();
     o.profe = /Profe, quería hablar con usted, profe/.test(document.getElementById('phScreen').textContent);
     o.renuevaBtn = /contrato/.test(chatBotonesJugador(Object.assign(p, { contract: G.season })));
-    const n1 = pedidosAbiertos().length; presMsgPlayerX(p.id, 'contrato', 'Hablemos de tu contrato'); o.pedRenov = pedidosAbiertos().length - n1;
+    const n1 = pedidosAbiertos().length; presMsgPlayerX(p.id, 'contrato', 'Hablemos de tu contrato'); o.pedRenov = pedidos().filter(x => x.k === 'renovar' && x.pid === p.id).length;
     closePhone();
     return o;
   });
@@ -106,10 +102,9 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
   chk('siendo DT no te llegan mensajes "del DT" (que sos vos)', D.deVos === 0, D.deVos + ' de ' + D.vos);
   chk('te escribe el presidente', D.dePres > 0, D.dePres + ' mensajes');
   chk('la pestaña del chat es la del Presidente', /Presidente/.test(D.tab) && D.pres && D.noVos, D.tab);
-  chk('pedirle un refuerzo deja un pedido formal', D.pedidos === 1);
+  chk('pedirle un refuerzo deja un pedido formal', D.pedidos === 1, D.pedidos + ' ' + D.que);
   chk('los jugadores te dicen "profe"', D.profe);
   chk('hablarle del contrato a un jugador le pide la renovación al presidente', D.renuevaBtn && D.pedRenov === 1);
-  await espera(1700);
   const r2 = await pg.evaluate(() => { const t = G.chats.pres || []; return { n: t.filter(m => m.from === 'them').length, fns: (() => { let n = 0; (function sc(o, d) { if (!o || d > 6) return; for (const k in o) { if (typeof o[k] === 'function') n++; else if (typeof o[k] === 'object') sc(o[k], d + 1); } })(G, 0); return n; })() }; });
   chk('el presidente contesta', r2.n >= 2, r2.n + ' respuestas');
   chk('0 funciones en G', r2.fns === 0);

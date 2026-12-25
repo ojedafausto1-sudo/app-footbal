@@ -59,7 +59,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     // nadie te pide nada ni se pelea con vos
     G.dtRequests = []; for (let i = 0; i < 5; i++) genDtRequest(); o.pedidos = G.dtRequests.length;
     const r0 = G.dtRel; setDtRel(-40); o.rel = G.dtRel === r0;
-    let fl = ''; const _f = window.flash; window.flash = (t) => { fl = t; }; openDtTalk(); window.flash = _f; o.charla = fl;
+    hablar('dt'); o.charla = document.getElementById('hbBox').innerText; hbCierra();
     // el celular: el ayudante
     openPhone(); phTab('dt');
     o.tab = document.querySelector('.ph-tab[onclick*="\'dt\'"]').textContent;
@@ -67,7 +67,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     o.informes = Object.keys(AYU_PREG).map(k => ayudanteInforme(k));
     closePhone();
     const _r = Math.random; Math.random = () => 0; const n0 = (G.phoneMsgs || []).length; const id0 = G.phoneMsgs[0] && G.phoneMsgs[0].id;
-    weeklyDtVoice(); Math.random = _r;
+    weeklyAyudanteVoz(); Math.random = _r;
     o.voz = G.phoneMsgs[0] && G.phoneMsgs[0].id !== id0 ? G.phoneMsgs[0].from : '';
     return o;
   });
@@ -81,7 +81,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('lo del presidente no rebota (renovar abre la negociación)', !R.modoDT && R.renovar);
   chk('el DT no te pide refuerzos a vos mismo', R.pedidos === 0);
   chk('la relación con el DT no se mueve (sos vos)', R.rel);
-  chk('la charla con el DT te dice que el técnico sos vos', /técnico sos vos/.test(R.charla));
+  chk('la charla es con el ayudante: el técnico sos vos', /Ayudante de campo/.test(R.charla) && /Sos presidente y técnico/.test(R.charla));
   chk('en el celular te habla el ayudante, con 5 preguntas', /Ayudante/.test(R.tab) && R.botones === 5, R.tab);
   chk('los informes del ayudante tienen datos y no se rompen', R.informes.every(t => t && t.length > 25 && !/undefined|NaN|true sem/.test(t)), R.informes.map(t => t.replace(/<[^>]+>/g, '').slice(0, 40)).join(' | '));
   chk('la voz semanal es del ayudante', R.voz === 'Ayudante de campo', R.voz);
@@ -206,6 +206,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const p = G.squad.find(x => x.pos !== 'ARQ' && x.age > 21 && !x.injured); ensureAttrs(p);
     const techo = techoAttr(p);
     p.attrs.VEL = techo - 1; const f0 = p.fit = 100;
+    const cp0 = G.dt.customProf; G.dt.customProf = dtProfile(G.dt);     // Fase 160: entrena el que es técnico
     G.trainedWeek = 0; doTrain('fis');
     o.sube = p.attrs.VEL === techo; o.cansa = p.fit === f0 - 3;
     G.trainedWeek = 0; doTrain('fis'); o.techo = p.attrs.VEL === techo;
@@ -228,7 +229,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     r.attrs.PAS = Math.min(r.attrs.PAS, techoAttr(r) - 6); const pa = r.attrs.PAS;
     setFoco(r.id, 'PAS'); closeMod();
     for (let i = 0; i < 20; i++) focoSemana(r, 1);
-    o.foco = r.attrs.PAS - pa;
+    o.foco = r.attrs.PAS - pa; if (!cp0) delete G.dt.customProf;
     return o;
   });
   chk('nueve sesiones y el foco individual para todo el plantel', T.ses === 9 && T.ind);
