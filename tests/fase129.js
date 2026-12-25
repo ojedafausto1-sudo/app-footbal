@@ -165,7 +165,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   await arranca('MLS', 'Inter Miami');
   const U = await pg.evaluate(() => ({ f: Object.keys(G.arPhases || {}), cl: G.arPhases && G.arPhases.apertura.clasif,
     fechas: G.calendar.filter(m => m.comp === 'MLS').length, desc: cuposDescenso(), tit: tablaDaTitulo() }));
-  chk('MLS: una rueda, playoffs de 8, sin descenso y la tabla no da el título', U.f.join() === 'apertura' && U.cl === 8 && U.fechas === 23 && U.desc === 0 && !U.tit, JSON.stringify(U));
+  chk('MLS: una rueda, playoffs de 8, sin descenso y la tabla no da el título', U.f.join() === 'apertura' && U.cl === 8 && U.fechas === 29 && U.desc === 0 && !U.tit, JSON.stringify(U));
 
   // ── 8) Boca: el formato argentino intacto ──
   await pg.evaluate(() => { startGame('boca'); try { autoFill(); preseasonSaltear(); closeMod(); } catch (e) { } });

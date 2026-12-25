@@ -17,7 +17,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
 const src = fs.readFileSync(path.join(R, 'cloudflare-worker/sportdb-cache.js'), 'utf8');
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(src.replace(/export default \{[\s\S]*?\n\};\n/, '') + '\nthis.parseLeist=parseLeist;this.parseKader=parseKader;', ctx);
-chk('los cachés cambian de versión (si no, quedaría 30 días lo parseado mal)', /KADER_PARSER = 'v3'/.test(src) && /LEIST_PARSER = 'v2'/.test(src));
+chk('los cachés cambian de versión (si no, quedaría 30 días lo parseado mal)', /KADER_PARSER = 'v[3-9]'/.test(src) && /LEIST_PARSER = 'v2'/.test(src));
 
 // ── plantel ──
 const filaK = (n, id, nom, pos, nac, llega, contrato, valor) => `<tr class="odd"><td class="zentriert rueckennummer bg_Torwart" title="Goalkeeper"><div class=rn_nummer>${n}</div></td>`

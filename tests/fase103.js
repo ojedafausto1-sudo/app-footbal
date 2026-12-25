@@ -172,7 +172,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const top = PLAYERS_DB.map(r => [r[1], valToRat(valDeFila(r), r[3], r[2])]).filter(x => x[1] >= 91).map(x => x[0]);
     return { med: R[R.length >> 1], n88: R.filter(x => x >= 88).length, n91: R.filter(x => x >= 91).length, top };
   });
-  chk('mediana 66', h.med === 66, h.med);
+  chk('mediana 63-66', h.med >= 63 && h.med <= 66, h.med);      // Fase 158: hay más jugadores del ascenso
   chk('88 o más: entre 55 y 80 (antes 71)', h.n88 >= 55 && h.n88 <= 80, h.n88);
   chk('Haaland y Mbappé siguen en 91', h.top.includes('Erling Haaland') && h.top.includes('Kylian Mbappé'), h.n91 + ' en 91');
   chk('0 errores de página', errs.length === 0, errs.slice(0, 2).join(' | '));

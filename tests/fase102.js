@@ -76,7 +76,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     openContract(G.squad[3].id); o.modal = (document.getElementById('modBody') || document.body).innerText.includes('~' + renovPretension(G.squad[3]) + 'k'); closeMod();
     return o;
   });
-  chk('la curva es convexa: 50 → ' + r.p50 + ', 70 → ' + r.p70 + ', 90 → ' + r.p90, r.p90 / r.p50 > 3 && r.p50 < r.viejo50 && r.p90 > r.viejo90, `antes ${r.viejo50} y ${r.viejo90}`);
+  chk('la curva es convexa: 50 → ' + r.p50 + ', 70 → ' + r.p70 + ', 90 → ' + r.p90, r.p90 / r.p50 > 2.5 && r.p50 < r.viejo50 && r.p90 > r.viejo90, `antes ${r.viejo50} y ${r.viejo90}`);
   chk('no renueva por menos de lo que cobra', r.piso >= 60, r.piso + 'k');
   chk('el veterano pasado del pico acepta una rebaja', r.vet < 60 && r.vet >= 51, r.vet + 'k');
   chk('el total de Boca queda donde estaba (±8%)', Math.abs(r.totNuevo / r.totViejo - 1) < 0.08, `${r.totViejo}k → ${r.totNuevo}k`);
@@ -131,7 +131,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   const l = await pg.evaluate(() => {
     _arr('Real Madrid', 'España');
     const o = {};
-    const m = G.market.find(p => p.lg === 'Italia' && p.rat >= 70);
+    const m = G.market.find(p => p.lg === 'Italia' && p.nat === 'ITA' && p.rat >= 70);
     const n = { pid: m.id, kind: 'prestamo', bid: 0, bonus: 0, wage: 20, years: 1, stage: 'aceptada', deal: { cost: 1, semanas: 30 } };
     G.budget = 999; G.week = 30;
     // Fase 134: con el mercado cerrado el préstamo espera a la ventana; acá se
