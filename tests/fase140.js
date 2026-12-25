@@ -44,9 +44,9 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
     // al trote con la pelota atrás va de espaldas (no se da vuelta)
     const D = mk('Defensor', 2, 'Racing Club'); D.yaw = Math.PI; for (let i = 0; i < 60; i++) F.posar(D, { x: 0, z: i * 0.03, mv: 0.7, mira: [0, -12], dts: 0.016 }); o.espaldas = Math.abs(Math.atan2(Math.sin(D.yaw), Math.cos(D.yaw)));
     // la patada: la pierna hábil se adelanta y sube
-    const P = mk('Zurdo Test', 10, 'Boca Juniors', { _j3f: { foot: 'izq', height: 175, nat: 'ARG', age: 25 } }); o.zurdo = P.A.zurdo;
+    const P = mk('Zurdo Test', 10, 'Boca Juniors', { _j3f: { foot: 'izq', height: 175, nat: 'ARG', age: 25 } }); o.zurdo = P.A.zurdo === false;
     for (let i = 0; i < 20; i++) F.posar(P, { x: 0, z: 0, mv: 0, yaw: 0, giro: 1, dts: 0.05, toque: { u: 0.35, f: 1 } }); P.raiz.updateMatrixWorld(true);
-    o.pieP = v.setFromMatrixPosition(P.pi.pie.matrixWorld).toArray(); 
+    o.pieP = v.setFromMatrixPosition(P.pd.pie.matrixWorld).toArray();   // Fase 162: la «D» del esqueleto es la IZQUIERDA de la persona 
     // camisetas y aspecto: cada uno distinto y siempre igual
     o.boca = J.U.uPat.value; o.river = kitDiseno('River Plate', K('River Plate')).pat; o.racing = kitDiseno('Racing Club', K('Racing Club')).pat; o.alterna = kitDiseno('River Plate', { c1: '#111111', c2: '#ffffff' }).pat;
     const asp = ['A B', 'C D', 'E F', 'G H', 'I J', 'K L', 'M N', 'O P'].map(x => JSON.stringify(e3dAspecto({ name: x, nat: 'BRA' }))); o.distintos = new Set(asp).size; o.igual = asp[0] === JSON.stringify(e3dAspecto({ name: 'A B', nat: 'BRA' }));
@@ -94,7 +94,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
     let fondo = 0, alto = 0, red = 0; const K = (f.rightGL - f.leftGL) / 105, tot0 = () => f._rp ? f._rp.tot : 0; let r0 = 0; 
     for (let i = 0; i < 80; i++) { fmTick(1); if (f.phase === 'goal_my') { if (!r0) r0 = tot0(); fondo = Math.max(fondo, (b.x - gl) * s / K); alto = Math.max(alto, b._hB || 0); } _FM3.J.sync(); fm3DRed(); red = Math.max(red, ..._FM3.E.arcos.map(a => a.userData.red.amp)); }
     o.gol = f.myG - g0; o.fondo = fondo; o.alto = alto; o.red = red; o.queda = (b.x - gl) * s / K; o.piso = b._hB || 0; o.graba = tot0() - r0;
-    o.festeja = _FM3.J.jugs.some(j => j.ke === 'gol' || j.ke === 'festeja');
+    o.festeja = _FM3.J.jugs.some(j => /(gol|festeja)$/.test(j.ke));
     return o;
   });
   chk('los 22 son el jugador nuevo y el motor no se entera', M.jugs === 22 && M.con && M.motor && !M.save);
