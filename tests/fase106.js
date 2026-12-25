@@ -341,7 +341,8 @@ const ARRANCAR = (watch) => {
   });
   chk('la estirada rueda el cuerpo de costado', T.roll > 1.0, 'roll ' + T.roll.toFixed(2));
   chk('y lo levanta del piso', T.sube > 0.4, T.sube.toFixed(2) + ' m');
-  chk('la pelota del lateral va arriba de la cabeza', T.pelotaManos > 2.2, T.pelotaManos.toFixed(2) + ' m');
+  chk('la pelota del lateral va arriba de la cabeza', T.pelotaManos > 2.05,   // el que saca mide lo de su ficha: con 1,70 la tiene a 2,19
+     T.pelotaManos.toFixed(2) + ' m');
   chk('la pelota rápida deja estela', T.estela >= 5, T.estela + ' esferas');
   chk('mientras cargás, la línea del pase', T.linea);
   chk('0 Math.random al dibujar', T.azar === 0, 'llamadas ' + T.azar);

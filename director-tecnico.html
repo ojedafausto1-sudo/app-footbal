@@ -5465,6 +5465,7 @@ function arCampeonTabla(phase){
 // ser la última, y esa fecha no se jugaba nunca (sólo la dispara TU partido).
 function arChequearFases(){
   if(!G||!G.arPhases||!G.arFix)return;
+  _mktClub=null;
   try{
     G.arFix.filter(f=>!f.played&&f.week<(G.week||1)&&f.home!==G.teamName&&f.away!==G.teamName).forEach(f=>{
       ensureLeague();
@@ -6672,9 +6673,11 @@ function saveSoon(ms){
   if(_saveT&&_saveDue<=due) return;
   if(_saveT) clearTimeout(_saveT);
   _saveDue=due;
-  _saveT=setTimeout(()=>{ _saveT=null; if(_savePend) saveGame(); }, ms);
+  _saveT=setTimeout(()=>{ _saveT=null; if(_savePend) saveGame(true); }, ms);
 }
-function saveFlush(){ if(_saveT){clearTimeout(_saveT);_saveT=null;} if(_savePend) saveGame(); }
+// Si hay uno comprimiéndose en el hilo aparte (Fase 158) no alcanza con que
+// "ya salió": la página se puede cerrar antes de que vuelva. Se guarda acá.
+function saveFlush(){ if(_saveT){clearTimeout(_saveT);_saveT=null;} if(_savePend||_saveVuelo) saveGame(); }
 try{ window.addEventListener('beforeunload',()=>{ try{saveFlush();}catch(e){} }); }catch(e){}
 // ⚠️ Fase 104: en el celular `beforeunload` casi nunca llega (se cierra la app o
 // se cambia de pestaña y el sistema la mata después). Lo que sí llega es el
@@ -6787,14 +6790,51 @@ function leerSaveMeta(){
   }catch(e){ return null; }
 }
 // Escribe un JSON de partida comprimido, con su ficha. Tira si no entra.
-function escribirSave(json,obj){
-  localStorage.setItem(SAVE_KEY, SAVE_LZ+lzwComp(json));
+// `z` = ya viene comprimido (lo hizo el hilo aparte).
+// ⚠️ No toca `_savePend`: esto corre también cuando vuelve el hilo aparte, y si
+// mientras tanto pediste otro guardado lo anulaba (lo encontró fase104).
+function escribirSave(json,obj,z){
+  _saveSeq++; _saveVuelo=0;
+  localStorage.setItem(SAVE_KEY, SAVE_LZ+(z||lzwComp(json)));
   try{ localStorage.setItem(SAVE_META, JSON.stringify(saveMetaDe(obj))); }catch(e){}
 }
-function borrarSave(){ try{ localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_META); }catch(e){} }
-function saveGame(){
+// ═══ FASE 158: EL GUARDADO AUTOMÁTICO SE COMPRIME EN UN HILO APARTE ═══
+// Con 25.000 jugadores comprimir era lo más caro de guardar y congelaba el
+// juego después de cada partido. `saveGame()` a secas (y `saveFlush`) sigue
+// guardando en el acto; sólo el automático (`saveSoon`) va por acá.
+// ⚠️ `_saveSeq` cambia con cada escritura o borrado: una respuesta vieja nunca
+// pisa una partida más nueva, ni resucita una borrada.
+var _saveSeq=0, _saveVuelo=0, _saveOb=null;      // _saveOb: null sin armar, false no se puede
+function saveObrero(){
+  if(_saveOb!==null) return _saveOb;
+  _saveOb=false;
+  try{
+    const url=URL.createObjectURL(new Blob([String(lzwComp)+'\nonmessage=e=>{const d=e.data;postMessage({n:d.n,z:lzwComp(d.j)});};'],{type:'text/javascript'}));
+    const w=new Worker(url); w._esp={};
+    w.onmessage=e=>{ const d=e.data, f=w._esp[d.n]; delete w._esp[d.n]; if(f) f(d.z); };
+    w.onerror=()=>{ _saveOb=false; if(_saveVuelo){ _saveVuelo=0; saveGame(); } };
+    _saveOb=w;
+  }catch(e){ _saveOb=false; }
+  return _saveOb;
+}
+function borrarSave(){ _saveSeq++; _saveVuelo=0; _savePend=false; try{ localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_META); }catch(e){} }
+function saveGame(aparte){
   if(!G) return;
   _savePend=false;
+  const _yo=G;
+  // Escribe y, si no entra, libera la partida ANTERIOR (nunca la de ahora)
+  const _poner=(json,snap,z)=>{
+    try{ escribirSave(json, snap, z); }
+    catch(e1){
+      // ⚠️ Si no entra y lo que ocupa el lugar es OTRA partida (la anterior a
+      // una nueva), se la borra y se reintenta: dejarla es exactamente el bug
+      // de "siempre arranca la misma". Si es una versión vieja de ESTA
+      // partida no se toca: es mejor que nada.
+      const m=leerSaveMeta();
+      if(m&&snap._pid&&m.pid!==snap._pid){ borrarSave(); escribirSave(json, snap, z); }
+      else throw e1;
+    }
+  };
   try{
     const snap={};
     for(const k in G) snap[k]=G[k];
@@ -6805,16 +6845,21 @@ function saveGame(){
     // así que reconstruirlo daría otros cruces y los resultados ya jugados no
     // encajarían. No vale la pena romper una temporada en curso por 71 KB.
     const json=JSON.stringify(snap);
-    try{ escribirSave(json, snap); }
-    catch(e1){
-      // ⚠️ Si no entra y lo que ocupa el lugar es OTRA partida (la anterior a
-      // una nueva), se la borra y se reintenta: dejarla es exactamente el bug
-      // de "siempre arranca la misma". Si es una versión vieja de ESTA
-      // partida no se toca: es mejor que nada.
-      const m=leerSaveMeta();
-      if(m&&G._pid&&m.pid!==G._pid){ borrarSave(); escribirSave(json, snap); }
-      else throw e1;
+    const w=aparte?saveObrero():null;
+    if(w){
+      // La ficha sale de una copia: `snap` comparte objetos con G, pero los
+      // campos de la ficha son sueltos y ya quedaron fijos.
+      const n=++_saveSeq; _saveVuelo=n;
+      w._esp[n]=z=>{
+        if(n!==_saveSeq) return;           // hubo una escritura más nueva
+        _saveVuelo=0;
+        try{ _poner(json,snap,z); _yo._saveFail=false; }
+        catch(e){ if(G===_yo) saveGame(); }  // el camino de siempre avisa que no entra
+      };
+      w.postMessage({n,j:json});
+      return;
     }
+    _poner(json,snap);
     G._saveFail=false;
   } catch(e){
     // Antes esto era un catch vacío: el jugador seguía jugando creyendo que se
@@ -6855,7 +6900,7 @@ function importSave(input){
       // Se guarda una copia de lo que había: si el archivo importado no carga,
       // se restaura. Antes se pisaba la partida antes de saber si servía.
       const previo=localStorage.getItem(SAVE_KEY), previoM=localStorage.getItem(SAVE_META);
-      escribirSave(txt, d);
+      escribirSave(txt, d); _savePend=false;      // lo pendiente era de la partida que se va
       // ⚠️ UNA PARTIDA DE UN AÑO VIEJO NO SE PUEDE CARGAR ACÁ Y AHORA.
       // Con la carga a demanda, el año de la base lo decide el bloque de
       // arranque leyendo este mismo save; pero `loadGame()` es SÍNCRONO y
@@ -9858,8 +9903,10 @@ function oportunidades(){
   // preguntas puras (clásico y si el jugador te atiende).
   const ok=p=>!mios.has(p.name)&&p.club!==G.teamName&&!esClasico(G.teamName,p.club)&&jugadorTeAtiende(p).ok;
   const out=[], usado=new Set();
-  const pick=(arr,tag)=>{ const p=arr.find(x=>!usado.has(x.id)); if(p){usado.add(p.id);out.push({p,tag});} };
-  const M=G.market.filter(ok);
+  // Fase 158: `ok` es lo caro (mira los ex clubes) y se le pregunta sólo al que ya
+  // quedó primero, no a los 25.000. El resultado es el mismo.
+  const pick=(arr,tag)=>{ const p=arr.find(x=>!usado.has(x.id)&&ok(x)); if(p){usado.add(p.id);out.push({p,tag});} };
+  const M=G.market;
   pick(M.filter(p=>esLibre(p)&&p.rat>=nivel-6).sort((a,b)=>b.rat-a.rat),'🆓 Libre: sólo el contrato');
   pick(M.filter(p=>!esLibre(p)&&contractMonths(p)<=6&&ratEst(p)>=nivel-4).sort((a,b)=>ratEst(b)-ratEst(a)),'📝 Contrato por vencer: precontrato');
   pick(M.filter(p=>p.forceSale||(p.pressuring||0)>=2).sort((a,b)=>b.rat-a.rat),'😤 Quiere irse de su club: lo bajaron de precio');
@@ -14561,11 +14608,16 @@ function _youthNames(lg){
   //    (que corre antes de que exista `G`) se los ponía argentinos a todos.
   const locales=(typeof natsLocales==='function')?natsLocales(L):['ARG'];
   const fn=[], ln=[];
-  (window.PLAYERS_DB||[]).forEach(r=>{
-    if(locales.indexOf(r[4])<0) return;
-    const parts=String(r[1]||'').split(' ').filter(x=>x.length>2);
-    if(parts.length>=2){ fn.push(parts[0]); ln.push(parts[parts.length-1]); }
-  });
+  // Fase 158: los nombres se parten UNA vez por base; al arrancar se piden los de
+  // 44 ligas y partir 25.000 nombres 44 veces se notaba.
+  const D=window.PLAYERS_DB||[];
+  let C=_youthNames._c;
+  if(!C||C.db!==D||C.n!==D.length){
+    C=_youthNames._c={db:D,n:D.length,l:[]};
+    D.forEach(r=>{ const parts=String(r[1]||'').split(' ').filter(x=>x.length>2);
+      if(parts.length>=2) C.l.push([r[4],parts[0],parts[parts.length-1]]); });
+  }
+  for(const x of C.l) if(locales.indexOf(x[0])>=0){ fn.push(x[1]); ln.push(x[2]); }
   // Pool chico (liga con pocos locales en la base) → se cae a lo de siempre.
   const out = fn.length>=25
     ? {fn:[...new Set(fn)], ln:[...new Set(ln)]}
@@ -17078,7 +17130,7 @@ function tallyLeague(A,B,ga,gb){
 }
 function creditScorers(club,n){
   if(!n)return;
-  const cand=G.market.filter(p=>p.club===club&&esLgMia(p.lg)&&['DC','EI','ED','MCO'].includes(p.pos)).sort((a,b)=>b.rat-a.rat).slice(0,5);
+  const cand=mktDeClub(club).filter(p=>esLgMia(p.lg)&&['DC','EI','ED','MCO'].includes(p.pos)).sort((a,b)=>b.rat-a.rat).slice(0,5);
   for(let i=0;i<n;i++){
     const p=cand.length?cand[~~(Math.random()*cand.length)]:null;
     const nm=p?p.name:club+' (varios)';
@@ -17087,7 +17139,7 @@ function creditScorers(club,n){
     if(p)p.goals=(p.goals||0)+1;
     // La asistencia se la lleva otro: alguien se la tuvo que dar
     if(Math.random()<0.62){
-      const asis=G.market.filter(q=>q.club===club&&esLgMia(q.lg)&&
+      const asis=mktDeClub(club).filter(q=>esLgMia(q.lg)&&
                  ['MCO','MC','EI','ED','DFI','DFD'].includes(q.pos)&&(!p||q.id!==p.id))
                  .sort((a,b)=>b.rat-a.rat).slice(0,6);
       const q=asis.length?asis[~~(Math.random()*asis.length)]:null;
@@ -17104,7 +17156,7 @@ function creditScorers(club,n){
 function creditCleanSheet(club,golesRecibidos){
   if(!G.league)return;
   G.league.gk=G.league.gk||{};
-  const arq=G.market.filter(p=>p.club===club&&p.pos==='ARQ').sort((a,b)=>b.rat-a.rat)[0];
+  const arq=mktDeClub(club).filter(p=>p.pos==='ARQ').sort((a,b)=>b.rat-a.rat)[0];
   const nm=arq?arq.name:club;
   if(!G.league.gk[nm])G.league.gk[nm]={club,pj:0,ga:0,cs:0};
   const r=G.league.gk[nm];
@@ -17179,6 +17231,7 @@ function arSimPair(A,B,week){
   return [Math.min(6,pois(xgA)),Math.min(6,pois(xgB))];
 }
 function simLeagueRound(rivalPlayed,weekOverride){
+  _mktClub=null;
   ensureLeague();
   const wk=weekOverride!==undefined?weekOverride:G.week;
   const results=[];
@@ -19100,9 +19153,20 @@ function catDestinoBaja(){ return arCategoriaPuede()?'Primera Nacional':(ligaAba
 function catNom(l){ return (typeof LIGA_NOMBRE!=='undefined'&&LIGA_NOMBRE[l])||l; }
 // Fuerza de un club de la OTRA categoría. `clubPower` filtra por tu liga, y en
 // un año histórico la Nacional tiene etiqueta propia, así que miraría vacío.
+// Fase 158: los jugadores de cada club, agrupados una vez. Comparar clubes al
+// ordenarlos recorría los 25.000 del mercado en CADA comparación. Vive sólo lo
+// que dura la cuenta (se tira al terminar la tarea): nunca queda viejo.
+var _mktClub=null;
+function mktDeClub(club){
+  if(!_mktClub||_mktClub.m!==G.market){
+    const o=new Map(); G.market.forEach(p=>{ const a=o.get(p.club); if(a)a.push(p); else o.set(p.club,[p]); });
+    _mktClub={m:G.market,o}; Promise.resolve().then(()=>{ _mktClub=null; });
+  }
+  return _mktClub.o.get(club)||[];
+}
 function _powCat(club){
   if(club===G.teamName) return clubPower(club);
-  const r=G.market.filter(p=>p.club===club&&(p.lg==='Liga ARG'||p.lg==='Primera Nacional'))
+  const r=mktDeClub(club).filter(p=>(p.lg==='Liga ARG'||p.lg==='Primera Nacional'))
           .map(p=>p.rat).sort((a,b)=>b-a).slice(0,15);
   return r.length?r.reduce((a,x)=>a+x,0)/r.length:60;
 }
@@ -19114,7 +19178,7 @@ function _powCat(club){
 function _powLg(club,lgs){
   if(club===G.teamName) return clubPower(club);
   const set=new Set(lgs.map(l=>ligaDB(l)).concat(lgs));
-  const r=G.market.filter(p=>p.club===club&&set.has(p.lg)).map(p=>p.rat).sort((a,b)=>b-a).slice(0,15);
+  const r=mktDeClub(club).filter(p=>set.has(p.lg)).map(p=>p.rat).sort((a,b)=>b-a).slice(0,15);
   return r.length?r.reduce((a,x)=>a+x,0)/r.length:60;
 }
 function catMovimientoGenerico(t){
@@ -19143,6 +19207,7 @@ function catMovimientoGenerico(t){
   return {bajan,suben,destino,generico:true};
 }
 function arMovimientoCategorias(t){
+  _mktClub=null;      // en una seguidilla síncrona podría quedar el de antes
   if(!arCategoriaPuede()){ try{ return catMovimientoGenerico(t); }catch(e){ console.error('catMovimiento',e); return null; } }
   if(!t||!t.length) return null;
   const prim=[...clubesPrimera()];
@@ -21015,6 +21080,7 @@ function applyMatchResult(m, gf, ga, providedScorers){
     ensureLeague();
     if(_isHome)tallyLeague(m.home,m.away,gf,ga);else tallyLeague(m.home,m.away,ga,gf);
     const rival=_isHome?m.away:m.home;
+    _mktClub=null;      // en una seguidilla síncrona los clubes cambian entre partidos
     creditScorers(rival,ga);
     creditCleanSheet(rival,gf);
     // Mi arquero también entra en la tabla de vallas: si no, el club del
@@ -29356,6 +29422,9 @@ function fmPicaLa(p,gk,b,f,shotAttr,attRight){
   if(!gkSalido) return false;
   return Math.random() < 0.16 + Math.max(0,shotAttr-70)/100*0.5;
 }
+// ⚠️ Fase 158: el remate que le gana al arquero ya se contó "al arco" cuando se
+// lo cruzó; sumarlo otra vez al entrar contaba cada gol dos veces en la planilla.
+function fmSotGol(f,t){ const b=f.ball; if(b._sotT&&f.ticks-b._sotT<120){ b._sotT=0; return; } fmStat(t,'sot'); }
 function fmBodyBall(p,b,team){
   if(FM&&FM153.on&&FM146.on&&p._saT&&FM.ticks-p._saT<34&&b.air>=7) return false;   // Fase 153: saltó a disputarla, lo decide el duelo
   if(FM&&FM146.on&&(b._aeW===p||b._aeL===p)&&FM.ticks-(b._aeT||-99)<16) return false;   // Fase 146: recién la cabeceó
@@ -29444,7 +29513,7 @@ function fmBodyBall(p,b,team){
         f._lastTouch=team;
         return true;
       }
-      if(shooter&&shooter!==team)fmStat(shooter,'sot'); // tiro al arco del que disparó
+      if(shooter&&shooter!==team){ fmStat(shooter,'sot'); b._sotT=f.ticks; } // tiro al arco del que disparó
       // ═══ TERCER RESULTADO: QUE NO LLEGUE ═══
       // Antes, si la pelota entraba en su radio, el arquero la atajaba o la
       // rechazaba — NUNCA era gol. Los únicos goles eran los que pasaban fuera
@@ -29457,7 +29526,9 @@ function fmBodyBall(p,b,team){
       // fórmula un arquero de REF 75 llegaba al 28% de los remates: era un
       // hombre parado. Se sube la base y se aflojan los castigos por potencia y
       // por lo pegado al palo que va el remate.
-      const llega = Math.max(0.20,Math.min(0.92,
+      // ⚠️ Fase 158: el mínimo era 0,20 y, con lo que restan las Fases 154-155, casi
+      // todos los arqueros caían ahí: uno de 50 atajaba igual que uno de 75.
+      const llega = Math.max(FM155.on?FM155.gkMin:0.20,Math.min(0.92,
                     ref/100*1.17 - power*0.022 - lejos*0.26 + (b.air>2?-0.06:0.04) + FM104.llega + (!FM154.on?0:f.watch||f._auto?(FM155.on?FM155.gk:FM154.gk):shooter==='my'?0:FM155.on?FM155.gkHum:FM154.gkHum) + (shooter==='my'&&b._d153&&!f.watch&&!f._auto?b._d153*FM153.gkLejos:0)
                     - (FM147.on&&f._fmScorer&&(shooter==='my'?f.my:f.opp).indexOf(f._fmScorer)>=0?(at142(f._fmScorer,'sho')-72)*FM147.tiroGK:0)
                     - (FM146.on&&!FM.watch&&!FM._auto&&shooter==='my'?h155('humG'):0)
@@ -31778,7 +31849,7 @@ function fmAlturaM(air,air0){
   const H=T<=16?0.05*T+0.1:Math.min(11,2.2*T*T/(52*(T-13)));
   return 4*H*u*(1-u);
 }
-function fmPatea(p){ if(!p)return; p._kickT=9; const f=FM; if(f){ (f._kq||(f._kq=[])).push(p); if(f.ball){ f.ball._spin=0; f.ball._hL=null; f.ball._fk142=null; } } }   // Fase 109: cada patada nueva borra la comba (Fase 131: y la altura del remate)   // Fase 109: cada patada nueva borra la comba
+function fmPatea(p){ if(FM&&FM.ball) FM.ball._sotT=0; if(!p)return; p._kickT=9; const f=FM; if(f){ (f._kq||(f._kq=[])).push(p); if(f.ball){ f.ball._spin=0; f.ball._hL=null; f.ball._fk142=null; } } }   // Fase 109: cada patada nueva borra la comba (Fase 131: y la altura del remate)   // Fase 109: cada patada nueva borra la comba
 function fmToqueAereo(p){ const f=FM; if(f&&p)(f._kqA||(f._kqA=[])).push(p); }
 function fmToqueArquero(p,h){ const f=FM; if(!f||!p)return; p._toqK=TOQ106.atrapa; p._toqT=f.ticks; if(!p._dvT0||f.ticks-p._dvT0>(p._dvTc||0)+6) p._dvH=h; }
 function _fm106Rel(f,txt,fuerte){
@@ -34080,15 +34151,15 @@ var FM154={ on:true,
 // a 16. Nadie puede llegar desde ahí a un ataque que dura cuatro segundos.
 var FM155={ on:true,
   cola:2, largoMax:60, piso:0.9,       // m detrás de la última línea rival · hasta cuánto se estira el equipo para eso
-  sube:0.12, subeM:6, medM:6, calma:0, subeAcc:0.12, pique:0.25,
+  sube:0.12, subeM:2, medM:2, calma:0, subeAcc:0.12, pique:0.20,   // Fase 158: arrancaban con 6 m de atraso y llegaban tarde
   baja:-0.3, bajaM:6, arriba:0.30,
   lineaD:23, largoD:29, hunde:4,        // y la defensa del otro se mete antes: sin eso no hay lugar atrás de nadie
   lineaA:17, defM:6, defDesde:0.20, defAcc:0.08,
   vuelveR:0.85, vuelveM:4, vuelveD:60,
-  llegaPct:0.35, llegaMed:0.38,         // el extremo del otro lado y el volante salen antes
-  tiro:{area:2.4,borde:2.2,lejos:1.8}, gk:-0.40, punt:0.70, gkHum:-0.44,   // hay más gente en el área: se patea más y el arquero se recalibra (32 partidos)
+  llegaPct:0.22, llegaMed:0.24,         // el extremo del otro lado y el volante salen antes
+  tiro:{area:3,borde:4.5,lejos:4.5}, gk:-0.15, gkMin:0.06, punt:0.30, gkHum:-0.30,   // hay más gente en el área: se patea más y el arquero se recalibra (32 partidos)
   humQ:0.5, humR:-0.20, humG:-0.16, humV:0.96,   // jugando vos: con compañeros arriba era 1,35 a 0,44; así 1,1 a 0,7 (32 partidos)
-  espM:5, espDesde:66, espHasta:16, espLibres:3, lado:0.35, paso:0.6, espContra:6, espFwd:-0.2, espAtras:0.1, hz:0.35 };
+  espM:5, espDesde:66, espHasta:6, espLibres:5, lado:0.35, paso:0.6, espContra:6, espFwd:-0.2, espAtras:0.1, hz:0.35 };
 function h155(k){ return FM155.on&&FM155[k]!==undefined?FM155[k]:FM146[k]; }
 // ¿conviene esperar a los de arriba? Ganarla y llegar a 25 m del arco llevaba 9 s
 // (14 en la realidad), el doble de veces y con la mitad de compañeros. Espera si el
@@ -36901,8 +36972,8 @@ function fmBall(dt){
     const _r131=fmLinea131(f,true); if(_r131==='rebote')return;   // Fase 131: palo / travesaño
     if(_r131?_r131==='gol':(b.y>gy1&&b.y<gy2)){
       _beatFin('beatGol');
-      if(!f.myAttRight){f.myG++;f.phase='goal_my';fmMsg('⚽ ¡¡GOL!!\n'+G.teamName);fmStat('my','sot');}
-      else{f.oppG++;f.phase='goal_opp';fmMsg('GOL DE\n'+f.oppName);fmStat('opp','sot');}
+      if(!f.myAttRight){f.myG++;f.phase='goal_my';fmMsg('⚽ ¡¡GOL!!\n'+G.teamName);fmSotGol(f,'my');}
+      else{f.oppG++;f.phase='goal_opp';fmMsg('GOL DE\n'+f.oppName);fmSotGol(f,'opp');}
       fmSndGoal();fmHUD();
     }else{
       _beatFin('beatFuera');
@@ -36922,8 +36993,8 @@ function fmBall(dt){
     const _r131=fmLinea131(f,false); if(_r131==='rebote')return;   // Fase 131
     if(_r131?_r131==='gol':(b.y>gy1&&b.y<gy2)){
       _beatFin('beatGol');
-      if(f.myAttRight){f.myG++;f.phase='goal_my';fmMsg('⚽ ¡¡GOL!!\n'+G.teamName);fmStat('my','sot');}
-      else{f.oppG++;f.phase='goal_opp';fmMsg('GOL DE\n'+f.oppName);fmStat('opp','sot');}
+      if(f.myAttRight){f.myG++;f.phase='goal_my';fmMsg('⚽ ¡¡GOL!!\n'+G.teamName);fmSotGol(f,'my');}
+      else{f.oppG++;f.phase='goal_opp';fmMsg('GOL DE\n'+f.oppName);fmSotGol(f,'opp');}
       fmSndGoal();fmHUD();
     }else{
       _beatFin('beatFuera');

@@ -20,7 +20,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `tools/auditoria.js` | Juega carreras enteras como un usuario y anota todo lo raro (Fase 102): `node tools/auditoria.js madrid 2 1`. Escenarios: boca, madrid, city, flamengo, lanusdt (modo DT), sanmartin, boca2005, river2018, nacional, fundar |
 | `tools/hist-valores.js` | Repara los `players-hist-*.js`: el extractor guardaba el **traspaso** como valor de mercado (Fase 103). `node tools/hist-valores.js --verdad` valida contra 2026, `--escribir` reescribe. Idempotente |
 | `tools/excel-dls.js` + `tools/excel-dls.py` | Los Excel "para DLS", uno por temporada, con las cuentas del juego (Fase 112): `node tools/excel-dls.js <carpeta> 2000 … 2026` y `python3 tools/excel-dls.py <carpeta>/2026.json "DT DLS 2026.xlsx"` |
-| `tools/atributos11.js` | ¿Se nota la ficha en la cancha? (Fase 147): los MISMOS partidos con un atributo de todo tu equipo bajo y alto. `node tools/atributos11.js 8 1 --solo=sho,alt [--file=otro.html]` |
+| `tools/atributos11.js` | ¿Se nota la ficha en la cancha? (Fase 147; `ref` cambia a los dos arqueros): los MISMOS partidos con un atributo de todo tu equipo bajo y alto. `node tools/atributos11.js 8 1 --solo=sho,alt [--file=otro.html]` |
 | `tools/jugada-real.js` | ¿Se JUEGA como en un partido de verdad? (Fase 148): jugada por jugada (cuánto la tiene cada uno, pases, dónde y cómo se pierde, quién llega al área) contra los mismos dos partidos reales. `node tools/jugada-real.js 4 1 [--set="FM148.on=false"]`. Para comparar versiones, 4 semillas |
 | `tools/ritmo11.js` | ¿A qué ritmo se juega? (Fase 153): en segundos de PANTALLA, cuánto corren, a cuánto va la pelota y cuánto del rato es juego, contra los dos partidos reales. `node tools/ritmo11.js 6 1 [--set=] [--file=] [--real=<carpeta>]` |
 | `tools/iconos-windows.py` | Arregla `fonts/IconosDT2.woff2` para Windows (Fase 154). Idempotente; correrla si se rehace la tipografía de íconos |
@@ -12747,6 +12747,9 @@ Subir más la paciencia o el aguante baja los remates.
 
 ## Fase 155: al área llegan más
 
+🛑 **La tabla de abajo no se sostuvo.** Medida de nuevo con 48 partidos por lado (Fase 158): 1,31 contra 1,28 en el
+área y menos goles. Lo que sí la cumple son los números de la Fase 158, más abajo.
+
 *"seguí con lo del área, que lleguen más jugadores"*. No era lo que corrían al final: comparado
 cuadro por cuadro con los dos partidos reales, cuando la pelota llega a 45 m del arco los
 delanteros de verdad ya están a 2 m de la última línea y los nuestros a 7, con el tercero a 16. Todo
@@ -12884,6 +12887,28 @@ cuando termine vuelvan a su club de origen"*.
   (`2026.12-prestamos`, `prestadoDe`) y el extractor ya lo leen (columna `PrestamoDe`, r[22]); **hay que pegar el Worker nuevo y volver
   a extraer**. Escrito sin poder abrir Transfermarkt: `diag.conPrestamo` dice si engancha.
 - Un guardado viejo no tiene `loanFin`: esos quedan donde están.
+
+### El partido: al área llegan de verdad, y el arquero ataja
+
+- **72 partidos por lado, tres grupos de semillas y los tres mejoran**: compañeros en el área con la pelota a 16 m
+  **1,34 → 1,74** (real 2,8-3) y a 27 m **0,81 → 1,12**. Lo compró que el volante y el extremo **salgan antes** (`llegaPct`
+  0,22, `llegaMed` 0,24), que los de arriba suban sin esperar (`subeM` 2) y tener paciencia hasta más cerca (`espHasta` 6,
+  `espLibres` 5). ⚠️ El precio: corren 38% del tiempo (35% antes, 13% real).
+- ⚠️ **Cada gol contaba DOS remates al arco** (al ganarle al arquero y al entrar): `fmSotGol`. Tapaba que **el arquero ya no
+  atajaba**: las Fases 154-155 le restaban tanto que casi todos caían en el mínimo de 0,20 y uno de 50 valía lo mismo que uno
+  de 75. ⚠️ Los "al arco" y las atajadas de todas las tablas anteriores están inflados.
+- Recalibrado con más puntería (`punt` 0,30), más remate de afuera (`tiro`) y `gk` −0,15, `gkMin` 0,06: en 12 partidos, dos
+  arqueros de 50 reciben **25 goles** y dos de 95, **13**; atajan 35-45% (real 69%: con 8 remates por partido, más que eso
+  deja los partidos 0-0). Goles 1,80 mirando; jugando, el bot 1,03 a favor y 0,75 en contra (32 partidos).
+
+### Con 25.000 jugadores había que aflojar peso
+
+- **El guardado automático se comprime en un hilo aparte** (`saveObrero`, desde `saveSoon`): frena 98 ms en vez de 518.
+  `saveGame()` a secas y `saveFlush()` siguen siendo en el acto (cerrar la app con uno en camino guarda igual). `_saveSeq`
+  evita que uno viejo pise a uno nuevo. ⚠️ `escribirSave` no puede tocar `_savePend` (anulaba el pedido siguiente).
+- `mktDeClub(club)` agrupa el mercado una vez: simular 8 partidos **1,33 → 0,54 s**. ⚠️ Vive lo que dura la tarea; en un
+  bucle síncrono hay que ponerlo en `null` antes de usarlo.
+- `oportunidades` le pregunta los ex clubes sólo al que ya quedó primero (abrir el Mercado 535 → 232 ms).
 
 `tests/fase158.js`, **23 checks**.
 

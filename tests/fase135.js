@@ -19,8 +19,11 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('la herramienta descarta las anclas lejanas', /if \(Math\.abs\(d\) > ANCLA_MAX\) continue;/.test(tool) && /const ANCLA_MAX = 4;/.test(tool));
   chk('y la de un pibe proyectada más de 2 años', /if \(d > 2 && q\.a <= 21\) continue;/.test(tool));
   const v = execFileSync('node', [path.join(R, 'tools/hist-valores.js'), '--verdad'], { encoding: 'utf8' });
-  const m = v.match(/verdad 2026, todos: n (\d+) · con anclas sesgo (-?[\d.]+) \|err\| ([\d.]+)/);
-  chk('contra el valor real de 2026, el error no empeora (era 0,45)', m && +m[3] <= 0.44, m ? `sesgo ${m[2]} · |err| ${m[3]} · n ${m[1]}` : v.slice(0, 200));
+  // Fase 158: la verdad es la base de hoy, que se renueva (con la de julio daba
+  // 0,43; con la de diciembre, medio año más lejos, 0,51). Lo que se exige es que
+  // las anclas acerquen, no un número de una base que ya no está.
+  const m = v.match(/verdad 2026, todos: n (\d+) · con anclas sesgo (-?[\d.]+) \|err\| ([\d.]+) · sólo traspaso -?[\d.]+\/([\d.]+)/);
+  chk('contra el valor real de hoy, las anclas acercan', m && +m[1] > 1000 && +m[3] <= +m[4] - 0.04, m ? `sesgo ${m[2]} · |err| ${m[3]} contra ${m[4]} sin anclas · n ${m[1]}` : v.slice(0, 200));
 
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
   const pg = await b.newPage();

@@ -30,7 +30,30 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
   });
   chk('el guardado va comprimido (LZW1:)', f.lz === 'LZW1:');
   chk('ocupa menos de la quinta parte del JSON', f.raw * 5 < f.json, f.raw + ' contra ' + f.json + ' (' + (f.json / f.raw).toFixed(1) + '×)');
-  chk('guardar tarda menos de 1,5 s', f.ms < 1500, f.ms + ' ms');
+  // Fase 158: el automático se comprime en un hilo aparte (la base tiene 25.000)
+  const ap = await pg.evaluate(async () => {
+    const o = {}, duerme = ms => new Promise(r => setTimeout(r, ms)), vuelo = async () => { for (let i = 0; i < 400 && _saveVuelo; i++) await duerme(25); };
+    if (_saveT) { clearTimeout(_saveT); _saveT = null; }
+    const t = f => { const a = performance.now(); f(); return performance.now() - a; };
+    o.acto = Math.min(t(() => saveGame()), t(() => saveGame()), t(() => saveGame()));
+    const raw = localStorage.getItem('dtg_v7'); G.budget += 1;
+    o.aparte = t(() => saveGame(true)); o.todavia = localStorage.getItem('dtg_v7') === raw;
+    await vuelo(); o.llego = JSON.parse(leerSave()).budget === G.budget && leerSaveMeta().teamName === G.teamName;
+    // cerrar la app con uno en camino: se guarda en el acto y el viejo no lo pisa
+    G.budget += 1; saveGame(true); G.budget += 1; saveFlush();
+    const z = localStorage.getItem('dtg_v7'); o.cierre = JSON.parse(leerSave()).budget === G.budget;
+    await duerme(2500); o.noPisa = localStorage.getItem('dtg_v7') === z;
+    // pedir otro mientras uno viaja: el que vuelve no anula al pedido nuevo
+    saveGame(true); G.budget += 1; saveSoon(3000); await vuelo(); o.sigue = _savePend; saveFlush(); o.sigue = o.sigue && JSON.parse(leerSave()).budget === G.budget;
+    // borrada con uno en camino: no resucita
+    saveGame(true); borrarSave(); await duerme(2500); o.noResucita = localStorage.getItem('dtg_v7') === null;
+    saveGame(); return o;
+  });
+  chk('el guardado automático no frena: menos de la mitad que en el acto', ap.aparte < ap.acto * 0.5, Math.round(ap.aparte) + ' contra ' + Math.round(ap.acto) + ' ms');
+  chk('se comprime aparte y llega entero', ap.todavia && ap.llego, ap);
+  chk('al cerrar con uno en camino se guarda en el acto, y el viejo no lo pisa', ap.cierre && ap.noPisa, ap);
+  chk('el que vuelve no anula al pedido siguiente', ap.sigue);
+  chk('una partida borrada no resucita', ap.noResucita);
   chk('la ficha tiene club, semana, temporada, año y marca de partida', f.meta && f.meta.teamId === 'boca' && f.meta.week === f.antes.week && f.meta.season === f.antes.season && f.meta.dbSeason === 2026 && /^p/.test(f.meta.pid || ''), f.meta);
   chk('carga', f.cargo === true);
   chk('vuelve igual: club, semana, temporada, mercado', JSON.stringify([f.antes.team, f.antes.week, f.antes.season, f.antes.mk]) === JSON.stringify([f.despues.team, f.despues.week, f.despues.season, f.despues.mk]));

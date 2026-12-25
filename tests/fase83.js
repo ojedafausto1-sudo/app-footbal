@@ -213,7 +213,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     o.det = _negDemand(top) === _negDemand(top);
     const corto = Object.assign({}, banco, { contract: G.season }); o.fCorto = negFactores(corto).some(f => f.ic === '📄');
     // una oferta ridícula ofende y cortan el teléfono
-    const p = G.market.find(x => x.lg === 'Liga ARG' && x.club !== G.teamName && x.club !== 'River Plate' && x.rat >= 70 && !esLibre(x));
+    const p = G.market.find(x => x.lg === 'Liga ARG' && x.club !== G.teamName && x.club !== 'River Plate' && x.rat >= 70 && !esLibre(x) && jugadorTeAtiende(x).ok && negFactores(x).length && !puedePrecontrato(x) && !esClasico(G.teamName, x.club));
     openNeg(p.id); o.panel = /LO QUE PESA/.test(document.body.innerText);
     negStep2(); document.getElementById('negInp').value = String(Math.max(0.1, Math.round(window._negData.demand * 0.2 * 10) / 10));
     G.budget = 200; subNegI(p.id, window._negData.demand);
