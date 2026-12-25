@@ -36,7 +36,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156` |
 
 ## Formato de `players-db.js`
 
@@ -12777,6 +12777,42 @@ tabla son 48 y 48.
 ⚠️ Al arquero ya no le llegan pelotazos sueltos: saca 1-2 veces por partido con las manos (eran 7).
 
 `tests/fase155.js`, **13 checks**.
+
+## Fase 156: los cuadros por segundo del partido 3D, el resplandor y la sombra de los botines
+
+El presidente pidió medir los cuadros, mejorarlos sin que se note en la imagen y después probar, de a uno, un
+resplandor en los reflectores y una sombra de contacto. **Sin tocar el motor ni la curva de color de la 147.**
+Todo cuelga de `FM156` (`on:false` lo apaga). El arnés da `0↑ 0↓` contra la 155.
+
+⚠️ **Medido sin placa de video** (acá no hay): sirve para comparar versiones, no dice a cuántos cuadros va en la
+compu ni en el celular del presidente.
+
+| partido corriendo en pantalla | 155 | 156 |
+|---|---|---|
+| 1280×720, calidad alta fija | 3,7 | **5,8** (+57%) |
+| 1280×720, calidad automática | 11,5 | **15,8** (+37%) |
+| celular acostado, calidad alta fija | 4,8 | **8,3** (+73%) |
+| celular acostado, calidad automática | 20,4 | **24,9** (+22%) |
+| cosas dibujadas por cuadro | ~180 | **~80** |
+
+- **Lo que más pesaba era pintar lo que después se tapa**: gradas 26% y cielo 11% del cuadro con la cámara de TV.
+  El cielo va último (`renderOrder` 9) y lo quieto es una sola malla con el color en los vértices
+  (`e3dJuntar156`). Con eso, lo más pesado es el **césped** (~35%), después los jugadores (~25%) y la gente (~20%).
+- El ruido grande del pasto se calcula una vez en una textura (`uHor`).
+- ⚠️ **El césped desaparecía a veces** (ya pasaba): el suelo es un plano de 3 km a 5 cm de la cancha y con algunas
+  cámaras le ganaba en profundidad. `e3dSuelo156` le hace un hueco, en todas las escenas 3D.
+- **💡 Resplandor** (`e3dResplandor156`): un cuadrado por torre mirando a la cámara, sin otra pasada sobre la
+  imagen. −2% con los reflectores en cuadro, 0 en la cámara de siempre (no entran: se ven de atrás, en la
+  presentación, los goles y las repeticiones). Los estadios con techo no tienen torres.
+- **👟 Sombra de los botines** (`e3dContacto156`): 50 manchas en un dibujo, desde el hueso de cada pie (la punta o el
+  talón, el que esté más abajo). Entre +4% y −5%: ruido.
+- Interruptores en la ayuda del partido (`GRAF156`, `dt_resplandor`, `dt_contacto`). `alta:true` deja un efecto sólo
+  en calidad alta; ninguno llegó al 10%.
+- ⚠️ **Para comparar fotos hay que redibujar el mismo instante**: cada `fm3DFrame` mueve la cámara y las poses.
+  Y al esconder un objeto para saber cuánto pesa, alternar con/sin y quedarse con el MÍNIMO: con la mediana daba
+  "ahorros" negativos de 27 ms.
+
+`tests/fase156.js`, **23 checks**.
 
 ## Deploy
 
