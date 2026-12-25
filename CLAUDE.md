@@ -38,7 +38,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161` |
 
 ## Formato de `players-db.js`
 
@@ -12965,6 +12965,26 @@ patrocinadores; y que los cambios de posición, los entrenamientos, etc., sólo 
 ⚠️ Lo que necesita `CD_PROPS` va en el segundo `<script>`: por eso `modoInstalar()` se llama dos veces (es idempotente).
 
 `tests/fase160.js`, **29 checks** (~5 s).
+
+## Fase 161: las pantallas que informan (bandeja, portada, estadísticas, Presidencia y noticias)
+
+*"publicala y seguí mejorando cosas"*. Se miró pantalla por pantalla con una temporada empezada.
+
+- **La bandeja separa lo que espera respuesta** (`phPend(m)`, **derivado**: mira si el asunto, la oferta o la pregunta siguen
+  abiertos) del resto, por semana y por quien lo manda; lo de hace más de 3 semanas queda aparte. El numerito cuenta sólo lo
+  pendiente. Los asuntos de Gestión, las marcas y la sesión de la Comisión se contestan **desde el mensaje** (`phAct`).
+  ⚠️ Si agregás un mensaje que pide algo, mandalo con `data` (`gotoTab`, `reqId`…) y sumá su caso a `phPend`.
+- **Portada**: «Cómo venimos» (`rVenimos`): los últimos cinco, los próximos cuatro y el objetivo.
+- **Estadísticas** en tres solapas (`_stT`): el plantel (planilla que se ordena), los partidos (competencias, local y
+  visitante, rachas, goleadas) y la historia. `p._st={s,a,r,v}` lleva amarillas, rojas y vallas de la temporada.
+- **Presidencia** eran veinte cuadros en fila: cuatro secciones (`PRES_G`, `presIr('cargo'|'comi'|'plata'|'club')`). Para
+  mandar a alguien a una, `presIr`, no `irTab('pres')`. Siendo DT la Comisión no aparece.
+- **Noticias** es una tapa (`rNewsTab`, `_nwT`): lo último de tu club grande, y en dos columnas lo tuyo y lo ajeno.
+- Errores viejos que aparecieron: «Lo que dijo la dirigencia» mostraba los mensajes **más viejos** (⚠️ `G.log` va del más
+  nuevo al más viejo); los filtros de Noticias miraban sólo las primeras 25 y apagaban las solapas de otras páginas; el
+  clásico salía dos veces en el diario; la tarjeta de socios decía 15% por título (es 4% desde la Fase 83).
+
+`tests/fase161.js`, **26 checks** (~10 s).
 
 ## Deploy
 
