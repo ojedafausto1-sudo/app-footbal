@@ -36,7 +36,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157` |
 
 ## Formato de `players-db.js`
 
@@ -12813,6 +12813,40 @@ compu ni en el celular del presidente.
   "ahorros" negativos de 27 ms.
 
 `tests/fase156.js`, **23 checks**.
+
+## Fase 157: la cancha se escucha, las obras que fundían al club y los avisos
+
+*"seguí mejorando cosas"*. La vara contra los partidos reales da bien (no se tocó el motor), así que se
+buscó por otro lado: la auditoría (6 carreras), pantallas y sonido.
+
+- **El sonido era un solo ruido filtrado** que no reaccionaba a nada. Ahora (`FM157`, `SON157`, `CANTOS157`)
+  hay murmullo, rugido, "uuuh", silbidos, aplausos, "olé", bombo, red, golpes con lado, lluvia y tres cantitos
+  propios (cada club canta el suyo, por hash), todo **sintetizado**: sin archivos ni red. `fm157Paso` mira el
+  partido cada 120 ms desde afuera: quién ataca y qué tan cerca, si es local, goles, remates, tarjetas,
+  córners, penales, VAR. Medido (grabado con `OfflineAudioContext`): tranquilo 0,036 · peligro 0,084 · **gol del
+  local 0,176** · gol del rival 0,045 · de visitante tu gol 0,044. También suenan las jugadas clave.
+  - ⚠️ **No usa `Math.random` ni escribe en `FM`** (`_r157`). El viejo gastaba ~96.000 números del azar del
+    partido al arrancar: para comparar con una versión anterior con el arnés hay que poner `muted:true` en las dos.
+    Así dan **los mismos partidos**.
+  - Los sonidos se calculan en un Worker armado con `String(funcion)` (~1,3 s): si agregás una función de
+    cálculo, sumala a la lista de `fm157Obrero`.
+- **Relator** (apagado de fábrica): `fmVoz(txt, prioridad)` con `speechSynthesis`, **sólo voces locales** (las
+  de internet romperían la regla de la red). Gol 4 · penal, roja, VAR, final 3 · remate 2 · nombres 0; el más
+  importante pisa y el resto se pierde. `Dep.` se lee "Deportivo".
+- El **🔊** abre un panel (sonido, volumen, hinchada, pelota, relator): `dt_snd` y `dt_mute`, del navegador.
+- 🛑 **Nadie lo escuchó**: se midieron volumen, melodía y que no sature, no si suena lindo.
+- **El Director Deportivo recomendaba la obra MÁS CARA todos los meses.** Firmándole, en una temporada: Madrid
+  458M, City 267M, un club fundado 387M de los 461 que tenía para el plantel (y descendió). Ahora `obraBanca`:
+  no más del 25% de la caja, dejando medio año de sueldos, una cada `OBRA_CADA`=10 semanas (`G._obraRec`) y
+  nunca con el libro de pases abierto.
+- **Los avisos (`flash`) caían todos en el mismo lugar y se tapaban**, y durante el partido quedaban DETRÁS
+  (z-index 300 contra 9999). Ahora van en `#flashes`, de a tres, sin repetirse.
+- Tablas ("DIFPTS" pegado), ícono repetido en la Bandeja, la ficha de tu gestión en una línea, el Calendario ya
+  no llama "pts" a la suma de todas las copas, y los eventos del inicio con el estilo de la Fase 149.
+- La auditoría marca "jugó con 7" siendo DT: es la página de Táctica en fecha FIFA leyendo antes de que el
+  ayudante cubra; el partido se juega con once.
+
+`tests/fase157.js`, **32 checks** (~15 s).
 
 ## Deploy
 
