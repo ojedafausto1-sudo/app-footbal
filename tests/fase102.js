@@ -207,7 +207,8 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     _arr('Real Madrid', 'España');
     o.fed = federacion(); G.budget = -10; dispararEmbargo(); o.embargo = G.phoneMsgs.slice(0, 3).map(m => (m.from || '') + ': ' + (m.body || '')).join(' | ');
     gTab('social'); o.social = document.getElementById('tab-social').innerText;
-    gTab('stats'); o.stats = document.getElementById('tab-stats').innerText;
+    { const m = G.calendar.find(x => x.comp === ligaComp()); m.played = true; m.score = '1 - 0'; m.result = m.home === G.teamName ? 'W' : 'L'; G.squad[3].apps = 1; }   // Fase 161: la planilla aparece con partidos
+    _stT = 'partidos'; gTab('stats'); o.stats = document.getElementById('tab-stats').innerText;
     o.medios = mediosLiga().slice(0, 3);
     _arr('Boca Juniors', 'Liga ARG'); o.fedAR = federacion();
     gTab('social'); o.socialAR = document.getElementById('tab-social').innerText;

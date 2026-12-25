@@ -119,7 +119,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const o = {};
     // la tarjeta
     G.cd = { ofi: 6, ind: 3, opo: 3, sosp: 20, ult: null, terreno: false, esc: 0 }; G.cdSesion = null; cdArmarSesion();
-    irTab('pres'); updateUI();
+    presIr('comi'); updateUI();
     const box = document.getElementById('presCdBox');
     o.ui = { vis: !!box && box.style.display !== 'none' && box.offsetParent !== null, bancas: box ? box.querySelectorAll('.cd-bancas i').length : 0, botones: box ? box.querySelectorAll('.cd-op').length : 0 };
     o.sinVidrio = [...document.querySelectorAll('#presCdBox .cd-op,#presCdBox .cd-tema')].every(e => { const f = getComputedStyle(e).backdropFilter; return !f || f === 'none'; });

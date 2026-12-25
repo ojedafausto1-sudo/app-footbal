@@ -246,7 +246,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     primaResolver('W', 'Liga Profesional'); o.pago = G.budget < b3 && !G.primaProx;
     escuelaAbrir(); o.escuela = (G.escuelas || []).length === 1;
     seguridadPlan(); o.seg = seguridadActiva();
-    gTab('pres'); try { rPresTab(); } catch (e) { } o.card = /Herramientas del presidente/.test(document.body.innerText);
+    presIr('club'); o.card = /Herramientas del presidente/.test(document.body.innerText);
     o.fn = (function scan(x,d){ if(d>7||!x||typeof x!=='object')return 0; let r=0; for(const k in x){ if(typeof x[k]==='function')r++; else if(x[k]&&typeof x[k]==='object') r+=scan(x[k],d+1);} return r; })(G,0);
     return o;
   }, ARRANCA('boca', 'pres'));
