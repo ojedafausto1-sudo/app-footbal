@@ -156,7 +156,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   console.log('\n═══ 3D ═══');
   const t3 = await pg2.evaluate(() => new Promise(r => e3dCargar(() => {
     const E = _e3dSinAzar(() => e3dEstadio({ cap: 54000, color: '#1d4ed8', gente: 500 }));
-    let piso = false; E.S.traverse(o => { if (o.geometry && o.geometry.parameters && o.geometry.parameters.width === 3000) piso = true; });
+    let piso = false; E.S.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && o.geometry) { o.geometry.computeBoundingBox(); const q = o.geometry.boundingBox; if (q.max.x - q.min.x > 2900 && q.max.y - q.min.y > 2900) piso = true; } });   // desde la Fase 156 tiene un hueco debajo de la cancha
     const formas = ['Champions League', 'Copa Libertadores', 'Bundesliga', 'Premier League', 'Copa del Rey', 'Mundial de Clubes', 'Torneo Apertura'].map(_copaForma);
     const hijos = ['orejona', 'libertadores', 'plato', 'premier'].map(f => e3dCopa(THREE, f).children.length);
     let fns = 0; const walk = (o, d) => { if (!o || typeof o !== 'object' || d > 6) return; for (const k in o) { const v = o[k]; if (typeof v === 'function') fns++; else walk(v, d + 1); } }; walk(G, 0);
