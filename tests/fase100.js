@@ -26,7 +26,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   const X = k => res.reduce((a, x) => a + ((x.x || {})[k] || 0), 0) / Math.max(1, res.length);
   chk('el arnés juega los 4 partidos sin error', R.partidos === 4, (R.partidos || 0) + ' partidos');
   chk('el que acaba de patear no la vuelve a "patear" en el tick siguiente', X('repase') < 20, X('repase').toFixed(1) + ' por partido (antes ~250)');
-  chk('el arquero saca una vez por pelota (no 200 veces por partido)', R.gkN >= 2 /* Fase 148: eran 5; se regalan menos pelotazos */ && R.gkN <= 70, R.gkN + ' por partido (antes 217)');
+  chk('el arquero saca una vez por pelota (no 200 veces por partido)', R.gkN >= 0.5 /* Fase 155: eran 2; ya no le llegan pelotazos sueltos, sólo lo que ataja */ && R.gkN <= 70, R.gkN + ' por partido (antes 217)');
   chk('el saque de arco conserva la pelota la mayoría de las veces', R.sacaRet >= 65, R.sacaRet + '% (antes 68%)');
   chk('el saque de arco no deja la pelota al rival en tu área', R.sacaPeligro <= 18 || res.reduce((q, x) => q + (x.sacaPeligro || 0), 0) <= 2, R.sacaPeligro + '% (antes 27%)');   // Fase 148: en 4 partidos hay 5-10 saques: uno o dos no es un problema
   chk('no se cobra falta por cualquier cosa', R.faltas <= 14, R.faltas + ' por partido');

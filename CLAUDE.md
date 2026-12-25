@@ -36,7 +36,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155` |
 
 ## Formato de `players-db.js`
 
@@ -12742,6 +12742,37 @@ defendiendo ocupábamos 43 m por 48 (real 30 por 37). Todo cuelga de `FM154` (`o
 Subir más la paciencia o el aguante baja los remates.
 
 `tests/fase154.js`, **18 checks**.
+
+## Fase 155: al área llegan más
+
+*"seguí con lo del área, que lleguen más jugadores"*. No era lo que corrían al final: comparado
+cuadro por cuadro con los dos partidos reales, cuando la pelota llega a 45 m del arco los
+delanteros de verdad ya están a 2 m de la última línea y los nuestros a 7, con el tercero a 16. Todo
+cuelga de `FM155` (`on:false` da la 154 exacta, partido por partido).
+
+| | antes | ahora | real |
+|---|---|---|---|
+| compañeros en el área (pelota a 16 m) | 1,2 | **1,9** | 2,8-3 |
+| con la pelota a 27 m | 0,7 | **1,2** | 1,8 |
+| de ganarla a llegar a 25 m | 8,4 s | **~12 s** | 14-15 s |
+| el último, detrás de la pelota (a 40 m del arco) | 36 m | 27 m | 19 m |
+| velocidad conduciendo | 3,5 m/s | **2,5** | 2,5 |
+| goles mirando | 1,5-1,9 | 1,9 | |
+
+- **Los de arriba juegan sobre la última línea** (`cola`, en `fm154Lugar`): el equipo se estira hasta ahí.
+- **La defensa sube con el equipo** (`_acomp`) y el que defiende vuelve (`_vu5`): los centrales quedaban
+  36 m atrás de la jugada.
+- **El que la lleva los espera** (`fm155Espera`): si el tercero de arriba viene lejos, la lleva al
+  trote para el costado (`lado`, `paso`) y juega atrás; con 3 rivales o menos por delante es contra y se va.
+  ⚠️ Caminando (`paso` 0,36) llegaban menos: al trote, 2,1.
+- Bajan menos a pedirla cuando vienen atrasados (`bajaM`, `arriba`).
+- Con más gente en el área se patea más (`tiro`) y el arquero se recalibró (`gk`).
+- Jugando vos quedaba 1,35 a 0,44: el rival se compensó (`h155`, `hum*`): 1,1 a 0,7 (32 partidos).
+
+⚠️ **Lo que lo compró son los piques**: con `pique` 0,4 y `subeAcc` 0,105 la mitad de la mejora se va. El precio
+es que corren más (26% del tiempo; 21% antes, 10% real).
+
+`tests/fase155.js`, **13 checks**.
 
 ## Deploy
 
