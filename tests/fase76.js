@@ -134,16 +134,16 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     startGame('boca'); try { autoFill(); preseasonSaltear(); closeMod(); } catch (e) {}
     const r = {};
     const p = G.market.find(x => x.rat >= 72 && x.rat <= 80 && !esLibre(x) && x.club !== G.teamName && !jerarquiaBloquea(x));
-    openPlayerTerms({ p, icon: '📋', fee: 5, feeLbl: 'test', onAccept: () => {} });
-    const t = ptTerms();
-    r.comisEsp = t.comisEsp; r.comis = t.comis;
-    const s0 = ptScore(p, t), sBaja = ptScore(p, { ...t, comis: 0 }), sAlta = ptScore(p, { ...t, comis: 15 });
+    // Fase 159: las mismas reglas, en la charla con el representante
+    G.budget = 60; negStartPlayer(p.id); const ch = chActual(), t = chTBorr(ch);
+    r.comisEsp = ptComisEspera(p); r.comis = t.com;
+    const s0 = chJugR(ch, t), sBaja = chJugR(ch, { ...t, com: 0 }), sAlta = chJugR(ch, { ...t, com: 15 });
     r.comisPesa = sBaja < s0 && sAlta > s0;
-    r.primaPesa = ptScore(p, { ...t, prima: 2 }) > s0;
-    const malo = { ...t, wage: Math.round(t.wageExp * 0.75) };
-    const w = ptContra(p, malo); r.contra = w; r.contraFirma = w && ptScore(p, { ...malo, wage: w }) >= 3.5 && w > malo.wage;
-    r.monto = ptComisMonto(_PT, 10); r.prima = ptPrimaMonto(p, 1, 40);
-    closeMod();
+    r.primaPesa = chJugR(ch, { ...t, pri: 2 }) > s0;
+    ch.j.pac = 5; ch.j.piso = 0.95; const malo = Math.round(ch.j.w0 * 0.75);
+    chJugar(ch, { w: malo }); r.contra = ch.j.pw; chJugHace(ch, 'trato'); r.contraFirma = r.contra > malo && !!ch.j.ok;
+    r.monto = chComis(ch, { ...t, com: 10 }, 5); r.prima = ptPrimaMonto(p, 1, 40);
+    ch.est = 'cerrada'; closeMod();
     // pacto: la comisión se cobra al entrar, las primas y el rol quedan en el jugador
     const q = JSON.parse(JSON.stringify(G.squad.find(x => x.pos === 'DC') || G.squad[1]));
     q.id = 'pacto1'; q._pacto = { comis: 0.3, primaTipo: 'gol', prima: 0.05, rol: 0 };
@@ -159,7 +159,6 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     for (const mes of [1, 2]) { G.wins = (G.wins || 0) + 4; G.week = 4 * mes; weeklyPromesas(); if (mes === 1) r.strike1 = q._rolStrikes; }
     r.pideSalir = q.wantsOut; r.moral = q.morale;
     G.squad = G.squad.filter(x => x.id !== 'pacto1'); G.wins -= 8; G.week = w0;
-    const fn = negStep3.toString(); r.delega = /openPlayerTerms/.test(fn) && /negStep3Cierre/.test(fn);
     return r;
   });
   chk('el representante espera 5 o 10%', [5, 10].includes(ng.comisEsp) && ng.comis === ng.comisEsp, ng.comisEsp + '%');
@@ -171,7 +170,6 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('las primas se cobran por gol', ng.primas === 0.1 && ng.primasCobradas === 0.1, ng.primas + 'M');
   chk('promesa incumplida: un mes = un strike', ng.strike1 === 1);
   chk('dos incumplimientos → pide salir', ng.pideSalir && ng.moral <= 50, 'moral ' + ng.moral);
-  chk('negStep3 pasa por los términos personales', ng.delega);
 
   console.log('\n═══ JUGADAS CLAVE EN 3D ═══');
   await pg.evaluate(() => {

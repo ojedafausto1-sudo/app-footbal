@@ -65,14 +65,15 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const club = (G.market.find(q => q.club && q.club !== G.teamName && q.club !== 'Libre' && G.market.filter(x => x.club === q.club).length > 15) || {}).club;
     const fresca = () => { const o = { player: p, from: club, amount: Math.round(p.val * 10) / 10, type: 'compra', listed: true, _techo: Math.round(p.val * 1.15 * 100) / 100 }; G.offers = [o]; return o; };
     // préstamo razonable → se acepta y el jugador queda cedido
-    let o = fresca(); openNegSell(0); _NO.modo = 'prestamo'; negOfRender();
-    out.modal = /Préstamo/.test(document.getElementById('modBody').innerHTML) && !!document.getElementById('noCargo');
+    // Fase 159: la mesa es una charla con el dirigente que quiere comprar
+    let o = fresca(); openNegSell(0); chPone('modo', 'prestamo');
+    out.modal = /Préstamo/.test(document.getElementById('modBody').innerText) && /Cargo/.test(document.getElementById('chMesa').innerText);
     const L = _negLoanLim(o);
-    _NO.cargo = L.cargo * 0.8; _NO.sueldo = 50; _NO.semanas = 52; _NO.compra = 'no';
-    out.rPrest = negRatio(o, _NO);
+    Object.assign(_CH.m, { cargo: L.cargo * 0.8, sueldo: 50, semanas: 52, compra: 'no' });
+    out.rPrest = negRatio(o, _CH.m);
     const sq0 = G.squad.length, ln0 = (G.loaned || []).length;
     const rnd = Math.random; Math.random = () => 0.01;
-    document.getElementById('noCargo').value = _NO.cargo; negOfEnviar();
+    chEnviar(); chFirmar(_CH.id);
     Math.random = rnd;
     out.cedido = (G.loaned || []).length === ln0 + 1 && G.squad.length === sq0 - 1;
     const l = (G.loaned || []).slice(-1)[0];
@@ -82,15 +83,12 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     // la vuelta del cedido (para no dejar el plantel corto)
     if (l) { G.loaned = G.loaned.filter(x => x !== l); l.player.club = G.teamName; l.player.onLoan = false; G.squad.push(l.player); }
     // canje: el jugador viene del club comprador
-    o = fresca(); openNegSell(0); _NO.modo = 'canje'; negOfRender();
+    o = fresca(); openNegSell(0); chPone('modo', 'canje');
     const suyos = _negSuyos(o); out.suyos = suyos.length; out.delClub = suyos.every(q => q.club === club);
-    _NO.canjeId = suyos[suyos.length - 1].id; _NO.cash = 0;
-    out.rCanje = negRatio(o, _NO);
-    // pedido abusivo: se van
-    _NO.modo = 'venta'; _NO.precio = p.val * 4; o._intentos = 1;
-    document.getElementById('modBody') && negOfRender();
-    document.getElementById('noPrecio').value = _NO.precio;
-    negOfEnviar();
+    chPone('canjeId', suyos[suyos.length - 1].id); chPone('cash', 0);
+    out.rCanje = negRatio(o, _CH.m);
+    // pedidos abusivos: se cansa y se va
+    for (let i = 0; i < 6 && G.offers.length; i++) { Object.assign(_CH.m, { modo: 'venta', precio: p.val * 5 }); chEnviar(); }
     out.seVan = G.offers.length === 0;
     closeMod();
     return out;

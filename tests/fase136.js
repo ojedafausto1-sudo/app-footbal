@@ -46,8 +46,8 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     o.r = p && trayRival(p);
     o.atiende = p && jugadorTeAtiende(p).ok;
     const sq0 = G.negs ? G.negs.length : 0;
-    openNeg(p.id); o.abrio = /Fichaje:/.test(document.body.innerText); try { closeMod(); } catch (e) { }
-    negStartPlayer(p.id); o.terminos = /Términos personales/.test(document.body.innerText); try { closeMod(); } catch (e) { }
+    openNeg(p.id); o.abrio = !!document.getElementById('chBox'); try { closeMod(); } catch (e) { }
+    negStartPlayer(p.id); o.terminos = !!document.getElementById('chBox'); try { closeMod(); } catch (e) { }
     o.msg = (G.phoneMsgs[0] || {}).body || (G.phoneMsgs[0] || {}).txt || '';
     const blanda = G.market.find(x => { const r = trayRival(x); return r && !r.duro; });
     o.blanda = blanda && negWageFactores(blanda).some(f => f.ic === '😠' && f.m > 1);

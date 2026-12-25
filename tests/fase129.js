@@ -178,12 +178,12 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     G.budget = 300;
     while (foreignCount(G.squad) < cupoExt()) { const q = G.market.find(p => pIsForeign(p) && p.club !== G.teamName); G.market = G.market.filter(x => x !== q); q.club = G.teamName; G.squad.push(q); }
     const ext = G.market.find(p => pIsForeign(p) && !esLibre(p) && p.club !== G.teamName && isKnown(p));
-    const loc = G.market.find(p => !pIsForeign(p) && !esLibre(p) && p.club !== G.teamName && isKnown(p) && p.rat < 75);
+    const loc = G.market.find(p => !pIsForeign(p) && !esLibre(p) && p.club !== G.teamName && isKnown(p) && p.rat < 75 && !esClasico(G.teamName, p.club) && jugadorTeAtiende(p).ok);
     G.negs = []; negStartPlayer(ext.id);
     const txt = (document.getElementById('modOv') || document.body).innerText;
-    const modalCupo = /Cupo de extranjeros lleno/.test(txt) && txt.indexOf(foreignCount(G.squad) + '') >= 0 && !document.getElementById('negWg');
+    const modalCupo = /Cupo de extranjeros lleno/.test(txt) && txt.indexOf(foreignCount(G.squad) + '') >= 0 && !document.getElementById('chBox');
     closeMod(); negStartPlayer(loc.id);
-    const term = !!document.getElementById('negWg'); const prima = /prima de 4 semanas/.test((document.getElementById('modOv') || document.body).innerText); closeMod();
+    const term = !!document.getElementById('chBox') && _CH.lado === 'j'; const prima = /Al firmar pagás .* de prima/.test((document.getElementById('modOv') || document.body).innerText); closeMod();
     return { modalCupo, term, prima, negs: (G.negs || []).length, c: foreignCount(G.squad) + '/' + cupoExt() };
   });
   chk('con el cupo lleno, fichar a un extranjero avisa ANTES de negociar', N.modalCupo && N.negs === 0, N.c);

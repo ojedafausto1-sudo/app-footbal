@@ -68,11 +68,9 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     G.week = 2; G.day = 1; G.budget = 200; const o = {};
     const p = G.market.find(x => !esLibre(x) && x.rat >= 66 && x.rat < 74 && !pIsForeign(x) && !esClasico(G.teamName, x.club) && contractMonths(x) > 12 && jugadorTeAtiende(x).ok);
     const club = p.club, sq0 = G.squad.length;
-    G.negs = [{ pid: p.id, name: p.name, club, stage: 'jugador_ok', wait: 0, wage: 20, years: 3, free: false, pre: false, bid: 0, rounds: 0, rivals: [], deadline: 0, playerOk: true }];
-    negOpenClub(p.id); o.check = !!document.getElementById('negCede'); document.getElementById('negCede').checked = true;
-    document.getElementById('negBid').value = askingPrice(p) * 1.5; negSendClub(p.id);
-    const n = G.negs[0]; o.cede = n.cede; n.wait = 0;
-    weeklyNegotiations();
+    openNeg(p.id); const ch = chActual(); o.check = /se lo dejo cedido/.test(document.getElementById('chMesa').innerText);
+    chPone('cede', 1); chHace(ch, 'hielo'); chOfertar(ch, { plata: ch.c.piso * 1.4, cede: 1 }); if (ch.c.esp) { ch.c.esp = 0; chListoClub(ch); }
+    o.cede = !!ch.c.m.cede; chMostrar(ch.id, 'jug'); chJugHace(ch, 'trato'); chFirmar(ch.id);
     for (let i = 0; i < 8; i++) firmasTick();
     const l = (G.loaned || []).find(x => x.player && x.player.id === p.id);
     o.enPlantel = G.squad.some(x => x.id === p.id); o.cedido = !!l; o.club = l && l.destClub === club; o.vuelve = l && l.returnWeek;

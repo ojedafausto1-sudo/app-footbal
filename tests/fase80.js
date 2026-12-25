@@ -145,24 +145,25 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   const pu = await pg.evaluate((A) => {
     eval(A); const o = {};
     G.budget = 300;
-    const p = G.market.find(x => x.rat >= 76 && x.rat <= 80 && !esLibre(x) && x.club !== G.teamName);
-    G.negs = G.negs || [];
-    const n = { pid: p.id, name: p.name, club: p.club, stage: 'esperando_club', wage: 50, years: 3, bid: askingPrice(p), rounds: 0, wait: 3,
-      rivals: ['Rival FC'], rivalBids: [{ club: 'Rival FC', bid: askingPrice(p) * 1.2 }], topRival: askingPrice(p) * 1.2, rivalTope: askingPrice(p) * 1.8, deadline: 5 };
-    G.negs.push(n);
-    openNegsPanel(); o.boton = /Pujar/i.test(document.getElementById('modOv').innerText);
-    const r0 = Math.random; Math.random = () => 0.01; negPujar(p.id); Math.random = r0;
-    o.subio = n.topRival > askingPrice(p) * 1.2; o.miPuja = n.miPuja;
-    const r1 = Math.random; Math.random = () => 0.99; negPujar(p.id); Math.random = r1;
-    o.sebajo = !(n.rivals || []).length;
-    // al vencer el plazo con mi oferta arriba, no lo pierdo
-    n.rivals = ['Otro']; n.rivalBids = [{ club: 'Otro', bid: 1 }]; n.topRival = 1; n.miPuja = 5; n.deadline = 1; n.wait = 0; n.stage = 'jugador_ok';
-    const r2 = Math.random; Math.random = () => 0.99; weeklyNegotiations(); Math.random = r2; o.sigue = !!G.market.find(x => x.id === p.id) && !(negFind(p.id).rivals || []).length;
+    const p = G.market.find(x => x.rat >= 76 && x.rat <= 80 && !esLibre(x) && x.club !== G.teamName && !esClasico(G.teamName, x.club) && !cupoLleno(x) && jugadorTeAtiende(x).ok && x.loanFin === undefined);
+    // Fase 159: el rival aparece en la charla con el club y se le puede igualar
+    openNeg(p.id); const ch = chActual(); chOfertar(ch, { plata: ch.c.piso * 0.9 });
+    ch.c.riv = { club: 'Rival FC', m: Math.round(ch.c.piso * 1.1 * 10) / 10, d: 5 }; ch.c.piso = Math.max(ch.c.piso, ch.c.riv.m * 0.99); chPinta();
+    o.boton = /Igualo los/.test(document.getElementById('modOv').innerText);
+    const m0 = ch.c.riv.m; chHace(ch, 'rival'); o.igual = !!(ch.c.ok || ch.c.esp) && ch.c.m.plata === m0;
+    // al vencer el plazo con tu oferta arriba, no lo perdés
+    ch.c.riv.d = 1; const r2 = Math.random; Math.random = () => 0.99; chDia(ch); Math.random = r2;
+    o.sigue = !ch.c.riv && !!G.market.find(x => x.id === p.id) && p.club === ch.club;
+    // y si no contestaste, se lo lleva
+    const q = G.market.find(x => x.rat >= 74 && x.rat <= 80 && !esLibre(x) && x.id !== p.id && !esClasico(G.teamName, x.club) && !cupoLleno(x) && jugadorTeAtiende(x).ok && x.club !== p.club && x.loanFin === undefined);
+    openNeg(q.id); const c2 = chActual(); chOfertar(c2, { plata: c2.c.piso * 0.6 }); const dest = G.market.find(x => x.club !== q.club && !esLibre(x)).club;
+    c2.c.riv = { club: dest, m: c2.c.piso * 1.2, d: 1 }; Math.random = () => 0.99; chDia(c2); Math.random = r2; o.sefue = q.club === dest && c2.est === 'cerrada';
     closeMod(); return o;
   }, ARRANCA('boca'));
-  chk('el panel de negociaciones tiene el botón de pujar', pu.boton);
-  chk('el rival contesta: sube o se baja', pu.subio && pu.sebajo);
+  chk('la charla deja igualar lo del otro club', pu.boton);
+  chk('igualarlo cierra con el club', pu.igual);
   chk('con tu oferta más alta al vencer el plazo, el rival se va y el jugador sigue', pu.sigue);
+  chk('si no contestás, se lo lleva', pu.sefue);
 
   console.log('\n═══ OPORTUNIDADES, VENTAS DEL DD Y CAMPAÑA DE SOCIOS ═══');
   const op = await pg.evaluate((A) => {

@@ -34,19 +34,12 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
       const pret = negPretension(p), piso = negPiso(p, 3);
       if (!(piso <= pret && piso >= Math.floor(pret * 0.82))) res.pisoOk = false;
       const wage = oferta === 'pide' ? pret : oferta === 'piso' ? piso : piso - 1;
-      G.negs = [{ pid: p.id, name: p.name, club: p.club, stage: 'esperando_jugador', wait: 0, wage, years: 3, free: false, pre: false, bid: 0, rounds: 0, rivals: [], deadline: 0, playerOk: false }];
-      const m0 = (G.phoneMsgs[0] || {}).id;
-      weeklyNegotiations(); res.n++;
-      const n = G.negs.find(x => x.pid === p.id);
-      if (n && n.playerOk) res.si++;
-      const m = G.phoneMsgs[0];
-      if (m && m.id !== m0 && /no me sirve/.test(m.body || m.txt || '')) {
-        const t = m.body || m.txt || ''; res.ejemplo = t.replace(/<[^>]+>/g, '');
-        const pide = +((t.match(/Con <b>(\d+)k<\/b> firmo/) || [])[1] || 0);
-        if (!(pide > wage)) res.msgsMal++;
-      }
+      const ch = chNueva(p, 'compra'); ch.j.pac = 9; chJugar(ch, { w: wage, y: 3 }); res.n++;     // Fase 159: el representante, en la charla
+      if (ch.j.ok) res.si++;
+      else { res.ejemplo = ch.j.h.slice(-1)[0][1]; if (!(ch.j.pw > wage)) res.msgsMal++; }
+      ch.est = 'cerrada';
     }
-    G.negs = [];
+    G.charlas = [];
     return res;
   }, oferta);
 
@@ -59,14 +52,14 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('llegando justo al piso, firman', P.si === P.n, P.si + ' de ' + P.n);
   const D = await tanda('debajo');
   chk('un peso abajo del piso, nadie firma', D.si === 0, D.si + ' de ' + D.n);
-  chk('el rechazo dice un número MAYOR que lo ofrecido', D.msgsMal === 0 && /Con \d+k firmo/.test(D.ejemplo), D.ejemplo.slice(0, 110));
+  chk('el rechazo dice un número MAYOR que lo ofrecido', D.msgsMal === 0 && /Con \d+k y lo demás igual, firmamos/.test(D.ejemplo), D.ejemplo.slice(0, 110));
 
   // ── la pantalla de términos dice el recargo y arranca en lo que pide ──
   const M = await pg.evaluate(() => {
-    const p = G.market.find(p => !esLibre(p) && p.rat >= 65 && p.club !== G.teamName);
+    const p = G.market.find(p => !esLibre(p) && p.rat >= 65 && p.club !== G.teamName && jugadorTeAtiende(p).ok && !cupoLleno(p));
     negStartPlayer(p.id);
     const html = document.getElementById('modOv') ? document.getElementById('modOv').innerText : document.body.innerText;
-    const r = { rec: /por la reputación/.test(html), firma: /Con lo que pide, firma/.test(html), val: nRead('negWg'), pret: negPretension(p) };
+    const r = { rec: /por la reputación/.test(html), firma: /Con lo que pide \(\d+k\), firma/.test(html), val: _CH.t.w, pret: negPretension(p) };
     closeMod(); return r;
   });
   chk('la pantalla explica el recargo por reputación', M.rec);
@@ -78,10 +71,9 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const cand = G.market.filter(p => !esLibre(p) && p.rat >= 60 && p.club !== G.teamName).slice(0, 60);
     let si = 0;
     for (const p of cand) {
-      G.negs = [{ pid: p.id, name: p.name, club: p.club, stage: 'esperando_jugador', wait: 0, wage: negPretension(p), years: 3, free: false, pre: false, bid: 0, rounds: 0, rivals: [], deadline: 0, playerOk: false }];
-      weeklyNegotiations(); const n = G.negs.find(x => x.pid === p.id); if (n && n.playerOk) si++;
+      const ch = chNueva(p, 'compra'); chJugar(ch, { w: negPretension(p), y: 3 }); if (ch.j.ok) si++; ch.est = 'cerrada';
     }
-    G.negs = [];
+    G.charlas = [];
     return { f: negRepPide(), si, n: cand.length, det: negPiso(cand[0], 3) === negPiso(cand[0], 3) };
   });
   chk('con Boca la pretensión no lleva recargo', B.f === 1, '×' + B.f);

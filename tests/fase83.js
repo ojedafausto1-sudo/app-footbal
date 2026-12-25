@@ -69,8 +69,8 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const p = G.market.filter(x => x.lg === 'Liga ARG' && x.rat >= 72 && x.rat <= 76 && !esLibre(x))[0];
     const sq0 = G.squad.length, b0 = G.budget, f0 = (G.firmas || []).length;
     openNeg(p.id); o.modal = /Pedido al presidente/.test(document.body.innerText); closeMod();
-    payClause(p.id); openPlayerTerms({ p, fee: 1 }); closeMod();
-    o.noCompra = G.squad.length === sq0 && G.budget === b0 && (G.firmas || []).length === f0;
+    payClause(p.id); chAbrir(p.id, 'jug'); closeMod();
+    o.noCompra = !(G.charlas || []).length && G.squad.length === sq0 && G.budget === b0 && (G.firmas || []).length === f0;
     const s0 = (G.sponsors || []).length; signSponsor('sp1'); o.noSponsor = (G.sponsors || []).length === s0;
     const c0 = G.squad[0].contract; openContract(G.squad[0].id); closeMod(); o.noRenov = G.squad[0].contract === c0;
     // pedido: un presidente ambicioso, con caja y buena relación, lo trae
@@ -122,7 +122,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     eval(A); const o = {};
     o.modo = G.modo; o.mine = dtIsMine();
     const p = G.market.filter(x => x.lg === 'Liga ARG' && x.rat >= 72 && !esLibre(x))[0];
-    G.week = 3; openNeg(p.id); o.negocia = /Fichaje/.test(document.body.innerText); closeMod();
+    G.week = 3; openNeg(p.id); o.negocia = !!document.getElementById('chBox') && charlas().some(c => c.pid === p.id); closeMod();
     // le imponés al DT un jugador de un puesto que no pidió y que no mejora el once
     const g = G.squad.slice().sort((a, b) => a.rat - b.rat)[0];
     const q = G.market.find(x => x.pos === 'ARQ' && x.rat >= 60 && x.rat <= 65 && !(G.dt.wantedPos || []).includes('ARQ'));
@@ -214,11 +214,10 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const corto = Object.assign({}, banco, { contract: G.season }); o.fCorto = negFactores(corto).some(f => f.ic === '📄');
     // una oferta ridícula ofende y cortan el teléfono
     const p = G.market.find(x => x.lg === 'Liga ARG' && x.club !== G.teamName && x.club !== 'River Plate' && x.rat >= 70 && !esLibre(x) && jugadorTeAtiende(x).ok && negFactores(x).length && !puedePrecontrato(x) && !esClasico(G.teamName, x.club));
-    openNeg(p.id); o.panel = /LO QUE PESA/.test(document.body.innerText);
-    negStep2(); document.getElementById('negInp').value = String(Math.max(0.1, Math.round(window._negData.demand * 0.2 * 10) / 10));
-    G.budget = 200; subNegI(p.id, window._negData.demand);
-    o.cortado = negCortado(p.club);
-    openNeg(p.id); o.noAtiende = !/Contactar agente/.test(document.body.innerText); closeMod();
+    G.budget = 200; openNeg(p.id); o.panel = /Lo que pesa/.test(document.body.innerText);
+    for (let i = 0; i < 4; i++) { _CH.m.plata = chActual().c.piso * 0.2; chEnviar(); }
+    o.cortado = negCortado(p.club) && chActual().est === 'cortada'; closeMod(); _CH = null;
+    openNeg(p.id); o.noAtiende = !_CH; closeMod();
     return o;
   }, ARRANCA('boca', 'pres'));
   chk('el mejor del plantel rival pesa como figura (⭐) y el del banco como suplente (🪑)', n.fTop.includes('⭐') && n.fBanco.includes('🪑'), n.fTop.join('') + ' / ' + n.fBanco.join(''));

@@ -73,7 +73,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const tot = k => G.squad.reduce((a, p) => a + k(p), 0);
     o.totNuevo = tot(p => renovPretension(p));
     o.totViejo = tot(p => Math.max(5, Math.round(p.rat * 0.55 * (esMercenario(p) ? PERS_MERC_WAGE : 1))));
-    openContract(G.squad[3].id); o.modal = (document.getElementById('modBody') || document.body).innerText.includes('~' + renovPretension(G.squad[3]) + 'k'); closeMod();
+    openContract(G.squad[3].id); o.modal = (document.getElementById('modBody') || document.body).innerText.includes(renovPretension(G.squad[3]) + 'k'); closeMod();
     return o;
   });
   chk('la curva es convexa: 50 → ' + r.p50 + ', 70 → ' + r.p70 + ', 90 → ' + r.p90, r.p90 / r.p50 > 2.5 && r.p50 < r.viejo50 && r.p90 > r.viejo90, `antes ${r.viejo50} y ${r.viejo90}`);
@@ -84,7 +84,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     // Se lee el FUENTE: las funciones están envueltas por el modo DT y su
     // toString() devuelve el envoltorio.
     const src = require('fs').readFileSync(path.resolve(__dirname, '..', 'director-tecnico.html'), 'utf8');
-    const usan = ['function openContract(', 'function juntaRenovFin(', 'function weeklyJunta(', 'function presRenovarUno('].filter(fn => {
+    const usan = ['function chNueva(', 'function juntaRenovFin(', 'function weeklyJunta(', 'function presRenovarUno('].filter(fn => {
       const i = src.indexOf(fn), j = src.indexOf('\nfunction ', i + 10); return i >= 0 && /renovPretension\(p\)/.test(src.slice(i, j));
     }).length;
     const lineal = (src.match(/\(p\.rat\|\|65\)\*0\.55\*\(esMercenario|p\.rat\*0\.55\*\(esMercenario/g) || []).length;

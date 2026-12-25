@@ -154,7 +154,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const o = {};
     const v = ventanasPases ? null : null;
     const _w = isTransferWindowOpen; window.isTransferWindowOpen = () => false;
-    const p = G.market.find(x => !esLibre(x) && x.club !== G.teamName);
+    const p = G.market.find(x => !esLibre(x) && x.club !== G.teamName && !esClasico(G.teamName, x.club) && !cupoLleno(x) && jugadorTeAtiende(x).ok && !puedePrecontrato(x));
     negStartPlayer(p.id); o.cerrado = /mercado está cerrado/.test(document.getElementById('modBody').textContent);
     // Fase 134: ya no frena; se puede cerrar igual y llega cuando abra
     o.seguir = /llega cuando abra/.test(document.getElementById('modBody').textContent); closeMod();

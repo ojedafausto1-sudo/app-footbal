@@ -41,7 +41,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('con el mercado cerrado, "Fichar" no está apagado', mk.n > 0 && mk.apagados === 0, mk.n + ' botones, ' + mk.apagados + ' apagados');
 
   // ── términos con el mercado cerrado: abre el modal de términos ──
-  const t = await pg.evaluate((id) => { negStartPlayer(id); const h = document.body.innerText; const bts = [...document.querySelectorAll('button')].map(x => x.textContent); closeMod(); return { libro: /Libro de pases cerrado/.test(h), pre: bts.some(x => /Precontrato: llega gratis/.test(x)), comprar: bts.some(x => /Comprarlo ahora/.test(x)), nota: /llega cuando abra la ventana/.test(h) }; }, S.id);
+  const t = await pg.evaluate((id) => { negStartPlayer(id); const h = document.body.innerText; const bts = [...document.querySelectorAll('button')].map(x => x.textContent); closeMod(); return { libro: /Libro de pases cerrado/.test(h), pre: /precontrato y llega gratis en/.test(h), comprar: bts.some(x => /Comprarlo ahora/.test(x)), nota: (() => { negStartPlayer(id); chPrec(); const ok = /llega cuando abra/.test(document.body.innerText); chPrec(); closeMod(); return ok; })() }; }, S.id);
   chk('ya no frena con "Libro de pases cerrado"', !t.libro);
   chk('ofrece precontrato y comprarlo ahora', t.pre && t.comprar);
   chk('avisa que comprarlo ahora llega cuando abra', t.nota);
@@ -50,10 +50,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   const P = await pg.evaluate((id) => {
     const p = G.market.find(x => x.id === id), edad = p.age, b0 = G.budget, sq0 = G.squad.length;
     negStartPlayer(id); const w = negPretension(p);
-    document.getElementById('negWg') && (document.getElementById('negWg').value = w);
-    negSendPlayer(id, w, 0, 1);
-    const n = G.negs.find(x => x.pid === id); n.wait = 0; n.wage = w;
-    weeklyNegotiations();
+    chJugHace(chActual(), 'trato'); chFirmar(_CH.id);
     const f = (G.firmas || []).find(x => x.pid === id);
     for (let i = 0; i < 30; i++) firmasTick();
     const enPlantel = G.squad.some(x => x.id === id);
@@ -64,7 +61,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     for (let i = 0; i < 8; i++) firmasTick();
     const q = G.squad.find(x => x.id === id);
     G.season--;
-    return { f: f && { llega: f.llega, isPre: f.isPre, price: f.price }, enPlantel, enMercado, html: /Firmados que todavía no llegaron/.test(html) && /llega en/.test(html), llego: !!q, edad0: edad, edad1: q && q.age, contrato: q && q.contract, club: q && q.club, b0, b1: G.budget, sq0 };
+    return { f: f && { llega: f.llega, isPre: f.isPre, price: f.price }, enPlantel, enMercado, html: /Cerrados, por llegar/.test(html) && /llega en/.test(html), llego: !!q, edad0: edad, edad1: q && q.age, contrato: q && q.contract, club: q && q.club, b0, b1: G.budget, sq0 };
   }, S.id);
   chk('el precontrato queda firmado con fecha de llegada', P.f && P.f.isPre && P.f.llega === S.contrato + 1, JSON.stringify(P.f));
   chk('no llega en los días siguientes (antes: 2-5 días)', !P.enPlantel);
@@ -95,7 +92,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   // ── préstamo con el mercado cerrado (negExecDeal) ──
   const L = await pg.evaluate(() => {
     G.week = 30; let w = 30; while (isTransferWindowOpen() && w < 45) { G.week = ++w; }
-    const p = G.market.find(x => !esLibre(x) && contractMonths(x) > 12 && x.rat >= 60 && x.rat < 72 && !pIsForeign(x) && !G.negs.some(n => n.pid === x.id));
+    const p = G.market.find(x => !esLibre(x) && contractMonths(x) > 12 && x.rat >= 60 && x.rat < 72 && !pIsForeign(x) && !ensureNegs().some(n => n.pid === x.id));
     const n = { pid: p.id, name: p.name, club: p.club, stage: 'club_pend', kind: 'prestamo', wage: 15, years: 1, deal: { cost: 0.3, semanas: 26 }, rivals: [], roleLabel: 'rotación', wait: 0 };
     G.negs.push(n); const b0 = G.budget;
     negExecDeal(n, p);
@@ -114,9 +111,10 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   // ── abrir la negociación con el club con el mercado cerrado ──
   const O = await pg.evaluate(() => {
     G.week = 30; let w = 30; while (isTransferWindowOpen() && w < 45) { G.week = ++w; }
-    const p = G.market.find(x => puedePrecontrato(x) && !esClasico(x.club, G.teamName) && !G.firmas.some(f => f.pid === x.id));
+    const p = G.market.find(x => puedePrecontrato(x) && !esClasico(x.club, G.teamName) && !cupoLleno(x) && jugadorTeAtiende(x).ok && !G.firmas.some(f => f.pid === x.id));
     openNeg(p.id); const h = document.body.innerText; closeMod();
-    return { abre: /Fichaje:/.test(h), pre: /Ir al precontrato/.test(h), nota: /mercado está cerrado/.test(h) };
+    chMostrar(charlas().find(c => c.pid === p.id).id, 'jug'); const h2 = document.body.innerText; closeMod();
+    return { abre: /Con el club/.test(h), pre: /Hacer precontrato/.test(h2), nota: /mercado está cerrado/.test(h) };
   });
   chk('"Negociar ficha" abre con el mercado cerrado', O.abre);
   chk('y ofrece ir al precontrato', O.pre);

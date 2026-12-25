@@ -38,7 +38,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159` |
 
 ## Formato de `players-db.js`
 
@@ -12914,6 +12914,37 @@ cuando termine vuelvan a su club de origen"*.
 - `oportunidades` le pregunta los ex clubes sólo al que ya quedó primero (abrir el Mercado 535 → 232 ms).
 
 `tests/fase158.js`, **23 checks**.
+
+## Fase 159: negociar es una charla
+
+El presidente: *"mejorá las negociaciones de todo tipo, que el mercado sea más interactivo y activo, que puedas
+negociar con los otros dirigentes; que sea una charla"*. **Se fueron todos los modales viejos** (los de las Fases 34,
+73, 76, 80, 83 y 97: `openPlayerTerms`, `submitContract`, `negPujar`, la mesa de `openNegSell`…, ~670 líneas menos). Las
+puertas conservan su nombre (`openNeg`, `negStartPlayer`, `openSwap`, `negLoanOffer`, `buyHalfPass`, `payClause`,
+`openContract`, `openNegSell`) y todas abren `chAbrir(pid, modo)`.
+
+- **Una sola charla** (`G.charlas`, planas, 18 días): de un lado el club (compra, préstamo, parte del pase, cláusula; con
+  cuotas, jugadores tuyos, % de futura venta, bono por partidos, dejarlo cedido), del otro el representante (sueldo,
+  años, rol, cláusula, comisión, primas). Se puede ir de uno a otro. También renovar, libres y vender a los tuyos.
+- **Se escribe** (`chLee` / `chLeeJug`: "10 palos en 2 cuotas y el 10%", "te doy a Zeballos y 3") o se usan los botones y
+  «Armar oferta». Todo el azar se sortea una vez y queda guardado: reabrir o recargar no cambia nada.
+- **Los argumentos sirven si son verdad** (se le vence, juega poco, él quiere venir, tengo a otro): el que miente pierde
+  paciencia. Medido, 60 pases por estrategia: aceptar lo primero paga 1,29 veces el mínimo; regatear 1,02; regatear con
+  razones ciertas 0,97-0,99; tirar ofertas bajas no cierra nunca.
+- **Dirigentes** (`dirigente(club)`): nombre, cargo y uno de seis temperamentos (`DIR_TEMP`), **derivados** del club. Lo que
+  se guarda es la relación (`G.dirig[club]`, 0-100), que mueve precio y paciencia. Se los puede llamar
+  (`dirLlamar`: a quién venden, ofrecerle los tuyos, un chisme, invitarlo a comer). Pagar una cláusula la hunde.
+  ⚠️ Pagándola a un amigo quedaba en 55 con el club "enemistado": ahora queda siempre en 12 o menos.
+- **El mercado se mueve todos los días** (`chTick`, `aiUnDia`): ~11 pases ajenos por semana de ventana, y te llaman
+  (`chIniciativa`: te ofrecen uno, preguntan por uno tuyo, proponen un cambio, un dato). Si no contestás, vence sin castigo.
+- Mercado → Fichajes: En curso · **Dirigentes** · Plan · Salidas · Contratos. `weeklyNegotiations` sólo ejecuta lo que
+  esperaba la ventana (`espera_ventana`), también de una partida vieja.
+- Siendo DT las charlas son del presidente (`chAbrir`, `chFirmar`, `dirLlamar` en `MODO_SOLO_PRES`).
+- La demora al escribir es sólo dibujo (el estado ya está guardado) y con `navigator.webdriver` no existe.
+- **La plata de la Comisión (terreno, palcos) figuraba como gasto** en Finanzas: el rubro `otros` no estaba en
+  `FIN_RUBROS`. Lo encontró la caja de `tools/auditoria.js`.
+
+`tests/fase159.js`, **42 checks** (~5 s).
 
 ## Deploy
 
