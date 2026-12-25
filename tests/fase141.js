@@ -13,7 +13,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
     ['atacar por la izquierda / derecha', 'G.ord.lado=-1', 'G.ord.lado=1', r => r.izqPct - r.derPct, 12, '% de ataques'],
     ['encarar / tocar fácil', 'G.ord.gamb=1', 'G.ord.gamb=-1', r => r.gambetas, 1.8, 'gambetas (Fase 142: ahora son regates de verdad)'],
     ['centros: muchos / ninguno', 'G.ord.centros=1', 'G.ord.centros=-1', r => r.x.centros, 1.2, 'centros'],
-    ['patear de lejos / sólo en el área', 'G.ord.tiro=1', 'G.ord.tiro=-1', r => r.rem * r.lejosPct / 100, 2.5, 'remates de lejos'],
+    ['patear de lejos / sólo en el área', 'G.ord.tiro=1', 'G.ord.tiro=-1', r => r.lejosPct, 14, '% de los remates de lejos', [7, 3]],   // Fase 158: eran remates por partido; con menos remates en total lo que se nota es la proporción (67 contra 41)
     ['al perderla: apretar / volver', 'G.ord.perdida=1', 'G.ord.perdida=-1', r => -r.durRival, 10, 'lo que les dura la pelota (menos; Fase 146: los pases contados eran ruido)'],
     ['hombre a hombre / en zona', 'G.ord.marca=1', 'G.ord.marca=-1', r => -r.marcaM, 0.8, 'metros a su marca (menos)'],
     ['hacer tiempo / apurar', 'G.ord.tiempo=1', 'G.ord.tiempo=-1', r => r.espera, 50, 'espera en cada saque'],

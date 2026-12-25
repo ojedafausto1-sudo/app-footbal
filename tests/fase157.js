@@ -48,7 +48,7 @@ const partido = async (pg, mira) => { await pg.evaluate(w => startFullMatch(w), 
     await pg.evaluate(() => { localStorage.setItem('dt_cine', '0'); window.__W = 0; const W = Worker; window.Worker = function (u) { window.__W++; return new W(u); }; });
     await partido(pg, true);
     const li = await pg.waitForFunction(() => _S157 && Object.keys(_S157.b).length >= 9, null, { polling: 100, timeout: 20000 }).then(() => 1).catch(() => 0);
-    T('los sonidos se calculan en otro hilo', li && await pg.evaluate(() => window.__W === 1 && !!_S157.sh.murm && !!_S157.sh.rugido));
+    T('los sonidos se calculan en otro hilo', li && await pg.evaluate(() => window.__W >= 1 && window.__W <= 2 /* el otro es el del guardado */ && !!_S157.sh.murm && !!_S157.sh.rugido));
     T('el relator arranca apagado', await pg.evaluate(() => !fmVoz('hola', 4) && window.__dicho.length === 0));
     await pg.click('#fm-mutebtn'); await pg.waitForSelector('#fm-son');
     const chk = await pg.$$eval('#fm-son input[type=checkbox]', L => L.map(x => x.checked)); T('el 🔊 abre el panel: sonido, hinchada, pelota y relator', chk.length === 4 && chk.join() === 'true,true,true,false', chk);

@@ -12901,6 +12901,9 @@ cuando termine vuelvan a su club de origen"*.
   arqueros de 50 reciben **25 goles** y dos de 95, **13**; atajan 35-45% (real 69%: con 8 remates por partido, más que eso
   deja los partidos 0-0). Goles 1,80 mirando; jugando, el bot 1,03 a favor y 0,75 en contra (32 partidos).
 
+- ⚠️ Con el remate de afuera subido, las órdenes de patear (equipo y puesto) dejaban de notarse: con una orden puesta el
+  motor usa `tiroOrd`, y la del puesto pesa más. Medido: 67% contra 41% de remates de lejos; el nueve 2,4 contra 1,7.
+
 ### Con 25.000 jugadores había que aflojar peso
 
 - **El guardado automático se comprime en un hilo aparte** (`saveObrero`, desde `saveSoon`): frena 98 ms en vez de 518.
