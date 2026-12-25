@@ -137,9 +137,9 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     }
     o.hayPedido = !!(r && r.c && r.c.length);
     if (!o.hayPedido) return o;
-    dtReplyCtx('refuerzo');
+    hbDecir('refuerzo', null, '¿Qué refuerzo necesitás?');   // Fase 160
     o.anotado = (G._dtRecom || []).length;
-    const p = r.c[0].p;
+    const p = G.market.find(x => x.id === (hbCx('dt').esp || {}).pid) || r.c[0].p;
     G.market = G.market.filter(x => x.id !== p.id);
     G.squad.push(p); const n0 = msgs().length;
     dtReaccionFichaje(p, { motivo: 'fichaje' });
