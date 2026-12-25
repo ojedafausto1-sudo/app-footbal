@@ -102,7 +102,8 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
 
   console.log('\n═══ ¿SE NOTA EN LA CANCHA? (los mismos partidos con la orden contraria) ═══');
   await medido;
-  PARES.forEach((p, i) => { const m = k => { const a = R[i][k].res.filter(x => !x.err).map(p[3]); return a.reduce((s, x) => s + x, 0) / a.length; }, a = m(0), z = m(1); chk(p[0], a - z >= p[4], `${Math.abs(a).toFixed(1)} contra ${Math.abs(z).toFixed(1)} ${p[5]}`); R[i].forEach(x => errs.push(...x.errs)); });
+  PARES.forEach((p, i) => { const m = k => { const a = R[i][k].res.filter(x => !x.err).map(p[3]).filter(x => x !== null);   // sin saques del arquero no hay qué contar
+     return a.reduce((s, x) => s + x, 0) / a.length; }, a = m(0), z = m(1); chk(p[0], a - z >= p[4], `${Math.abs(a).toFixed(1)} contra ${Math.abs(z).toFixed(1)} ${p[5]}`); R[i].forEach(x => errs.push(...x.errs)); });
 
   chk('sin errores de página', !errs.length, errs.slice(0, 3).join(' | '));
   chk('sin pedidos a la red', !pide.length, pide[0]);

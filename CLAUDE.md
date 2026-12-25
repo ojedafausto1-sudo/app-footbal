@@ -12752,25 +12752,29 @@ cuelga de `FM155` (`on:false` da la 154 exacta, partido por partido).
 
 | | antes | ahora | real |
 |---|---|---|---|
-| compañeros en el área (pelota a 16 m) | 1,2 | **1,9** | 2,8-3 |
-| con la pelota a 27 m | 0,7 | **1,2** | 1,8 |
+| compañeros en el área (pelota a 16 m) | 1,3 | **1,75** | 2,8-3 |
+| con la pelota a 27 m | 0,8 | **1,15** | 1,8 |
 | de ganarla a llegar a 25 m | 8,4 s | **~12 s** | 14-15 s |
 | el último, detrás de la pelota (a 40 m del arco) | 36 m | 27 m | 19 m |
-| velocidad conduciendo | 3,5 m/s | **2,5** | 2,5 |
-| goles mirando | 1,5-1,9 | 1,9 | |
+| velocidad conduciendo | 3,4 m/s | **2,45** | 2,5 |
+| por las bandas | 40% | 57% | 48-52% |
+| goles · remates mirando (48 partidos) | 1,53 · 8,4 | 1,57 · 7,2 | |
 
 - **Los de arriba juegan sobre la última línea** (`cola`, en `fm154Lugar`): el equipo se estira hasta ahí.
 - **La defensa sube con el equipo** (`_acomp`) y el que defiende vuelve (`_vu5`): los centrales quedaban
   36 m atrás de la jugada.
 - **El que la lleva los espera** (`fm155Espera`): si el tercero de arriba viene lejos, la lleva al
   trote para el costado (`lado`, `paso`) y juega atrás; con 3 rivales o menos por delante es contra y se va.
-  ⚠️ Caminando (`paso` 0,36) llegaban menos: al trote, 2,1.
+  ⚠️ Caminando (`paso` 0,36) llegaban menos que al trote.
 - Bajan menos a pedirla cuando vienen atrasados (`bajaM`, `arriba`).
-- Con más gente en el área se patea más (`tiro`) y el arquero se recalibró (`gk`).
-- Jugando vos quedaba 1,35 a 0,44: el rival se compensó (`h155`, `hum*`): 1,1 a 0,7 (32 partidos).
+- Hay menos ataques (30%) y más poblados: para no perder goles se recalibraron `tiro`, `punt` y `gk`.
+- Jugando vos quedaba 1,35 a 0,44: el rival se compensó (`h155`, `hum*`): 1,07 a 0,75 (32 partidos).
 
 ⚠️ **Lo que lo compró son los piques**: con `pique` 0,4 y `subeAcc` 0,105 la mitad de la mejora se va. El precio
-es que corren más (26% del tiempo; 21% antes, 10% real).
+es que corren más (33% del tiempo; 28% antes, 13% real).
+⚠️ **Con 12 partidos por lado la cuenta del área miente**: la misma versión dio de 1,3 a 2,3 según las semillas. La
+tabla son 48 y 48.
+⚠️ Al arquero ya no le llegan pelotazos sueltos: saca 1-2 veces por partido con las manos (eran 7).
 
 `tests/fase155.js`, **13 checks**.
 

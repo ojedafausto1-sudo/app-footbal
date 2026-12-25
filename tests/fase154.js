@@ -35,7 +35,7 @@ let v = 0, x = 0; const chk = (n, c, d) => { c ? v++ : x++; console.log((c ? '  
     const w = document.getElementById('fm-watchbar').getBoundingClientRect(); o.barra = w.height; return o; });
   chk('el que falló el quite no se la queda por estar al lado', M.con.filter(z => z.suya === 0).length >= 11, M.con.map(z => z.suya).join(' '));
   chk('y queda atrás de la pelota', M.con.filter(z => z.d > 40).length >= 10, M.con.map(z => Math.round(z.d)).join(' '));
-  chk('defendiendo, el equipo ocupa 32 por 39 metros', Math.abs(M.medio.largo - 32) < 1 && M.medio.ancho < 41 && M.medio.ancho > 30, M.medio.largo.toFixed(1) + ' × ' + M.medio.ancho.toFixed(1));
+  chk('defendiendo, el equipo ocupa 29 por 39 metros', Math.abs(M.medio.largo - 29) /* Fase 155: eran 32 */ < 1 && M.medio.ancho < 41 && M.medio.ancho > 30, M.medio.largo.toFixed(1) + ' × ' + M.medio.ancho.toFixed(1));
   chk('y se corre hacia el lado de la jugada', M.banda.cy < M.medio.cy - 200, Math.round(M.medio.cy - M.banda.cy) + ' px');
   chk('con la pelota en su área, la última línea no se mete en el arco', M.fondo.atras >= 8.9, M.fondo.atras.toFixed(1) + ' m');
   chk('los carteles de los técnicos van en un renglón', M.barra < 50, Math.round(M.barra) + ' px'); await pg.close();

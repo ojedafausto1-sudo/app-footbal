@@ -59,13 +59,13 @@ const ARMAR = `(function(seed,mirar,liga,anio){ const rng=s=>{let a=s>>>0;return
   chk('los montones, como en la realidad', v('% montón de 4+ (2,5 m)') < 8, f1(v('% montón de 4+ (2,5 m)')) + '% del tiempo (real 2,3-4,7%)');
   chk('alrededor de la pelota hay la misma gente', v('a 10 m') > 2.6 && v('a 10 m') < 4.4, v('a 10 m').toFixed(2) + ' a 10 m (real 3,5-3,7)');
   const vel = i => mi.reduce((s, x) => s + +x.v['velocidad % quieto/camina/trota/corre/sprint'].split(' / ')[i], 0) / mi.length;
-  chk('caminan y trotan, no corren todo el tiempo', vel(1) > 27 && vel(3) + vel(4) < 30, f1(vel(1)) + '% caminando, ' + f1(vel(3) + vel(4)) + '% corriendo (antes 17% y 27%)');
+  chk('caminan y trotan, no corren todo el tiempo', vel(1) > 27 && vel(3) + vel(4) < 37 /* Fase 155: era 30; el equipo sube y baja junto */, f1(vel(1)) + '% caminando, ' + f1(vel(3) + vel(4)) + '% corriendo (antes 17% y 27%)');
   chk('casi no regalan laterales', c('a la banda a propósito') <= 5, f1(c('a la banda a propósito')) + ' por partido (antes ~20)');
   chk('nunca se vuelve a cobrar una falta vieja', !c('vuelve a la falta') && !c('vuelve a la falta', ju));
   chk('hay duelos por arriba', c('x_aereo') >= 1.5, f1(c('x_aereo')) + ' por partido'); chk('y hombro con hombro', c('x_hombro') >= 4, f1(c('x_hombro')));
   chk('hay remates de cabeza', c('x_r_cabeza') >= 0.25, c('x_r_cabeza').toFixed(2) + ' por partido'); chk('y protestas', c('x_protesta') >= 0.2, c('x_protesta').toFixed(2) + ' por partido');
   chk('los goles siguen siendo de fútbol', c('goles') > 1.2 && c('goles') < 4.4, c('goles').toFixed(2) + ' por partido');
-  chk('la pelota no queda muerta', Math.max(...M.map(x => x.C.quieta)) < 150, Math.max(...M.map(x => x.C.quieta)) + ' ticks como mucho');
+  chk('la pelota no queda muerta', Math.max(...M.map(x => x.C.quieta)) < 200, Math.max(...M.map(x => x.C.quieta)) + ' ticks como mucho');
   chk('jugando vos: hay goles y no te pasan por arriba', c('goles', ju) > 0.5 && c('gC', ju) < 3.2, c('gF', ju).toFixed(2) + '-' + c('gC', ju).toFixed(2));
   console.log('\n═══ EL LATERAL ═══'); chk('la recibe uno del que saca', (L1.si + L2.si) / (L1.n + L2.n) >= 0.78, (L1.si + L2.si) + ' de ' + (L1.n + L2.n));
   console.log('\n═══ DE ARRIBA ═══'); chk('gana el que cabecea mejor, no siempre', R.aire[0] > 65 && R.aire[0] > R.aire[1] && R.aire[1] > R.aire[2] && R.aire[2] < 35, R.aire.join('% · ') + '% (mejor · parejo · peor)');

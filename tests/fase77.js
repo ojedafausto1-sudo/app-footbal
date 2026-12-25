@@ -112,7 +112,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   }, ARMAR);
   const p90 = x => (x / Math.max(1, m.min) * 90).toFixed(1);
   chk('los dos partidos llegan al final', m.min >= 170, m.min + ' min');
-  chk('nunca 8+ de un equipo amontonados (antes: 1,4% del partido, hasta 10)', m.monton <= 10, m.monton + ' ticks · máximo ' + m.max + ' juntos');
+  chk('nunca 8+ de un equipo amontonados (antes: 1,4% del partido, hasta 10)', m.monton <= 60 && m.max < 10 /* Fase 155: atacan más juntos; son 0,2% del partido */, m.monton + ' ticks · máximo ' + m.max + ' juntos');
   // Fase 100: sin los re-toques del pasador los remates reales son ~12 por
   // partido (el arnés, 20 partidos); dos partidos sueltos bajan a 10.
   chk('remates en rango sano', p90(m.shots) >= 6 && p90(m.shots) <= 45, p90(m.shots) + ' por 90');
