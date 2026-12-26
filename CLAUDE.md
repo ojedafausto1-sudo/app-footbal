@@ -29,7 +29,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `tools/pases-real.js` | ¿Se TOCA como en un partido de verdad? (Fase 175): pases al hueco, a la espalda, de primera, paredes, y qué hace el que queda con campo libre. `node tools/pases-real.js 4 1 [--set=] [--todo]` |
 | `tools/ritmo11.js` | ¿A qué ritmo se juega? (Fase 153): en segundos de PANTALLA, cuánto corren, a cuánto va la pelota y cuánto del rato es juego, contra los dos partidos reales. `node tools/ritmo11.js 6 1 [--set=] [--file=] [--real=<carpeta>]` |
 | `tools/iconos-windows.py` | Arregla `fonts/IconosDT2.woff2` para Windows (Fase 154). Idempotente; correrla si se rehace la tipografía de íconos |
-| `tools/fusionar-base.js` | **Integrar una extracción nueva** (Fase 158): `node tools/fusionar-base.js <players_sportdb.csv> <dts-db.js> [--escribir]`. Nunca pises `players-db.js` a mano. Después: `tools/trayectorias.js`, `tools/prestamos.js` y `tools/dts-anios.js` |
+| `tools/fusionar-base.js` | **Integrar una extracción nueva** (Fase 158): `node tools/fusionar-base.js <players_sportdb.csv o .js> <dts-db.js> [--escribir]`. Nunca pises `players-db.js` a mano. Después: `tools/trayectorias.js`, `tools/prestamos.js`, `tools/dts-anios.js`, `tools/online-clubes.js` y `tools/online-historicas.js` |
 | `prestamos.js` + `tools/prestamos.js` | Quién está a préstamo cada temporada y de quién es (Fase 158), **generado** |
 | `extractor.html` | Herramienta para bajar datos de SportDB/Transfermarkt |
 | `netlify/functions/sportdb.js` | Proxy (soporta transfermarkt, flashscore, tmapi, tmcoach) |
@@ -45,7 +45,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178` |
 
 ## Formato de `players-db.js`
 
@@ -13291,6 +13291,27 @@ mejores Bocas contra 10 Rivers o una personalizada es aparte"*. Al crear una sal
 - El año va en el nombre sólo si se mezclan años, y en el escudo si hay varias versiones del mismo club.
 
 `tests/fase177.js`, **44 checks** (~10 s).
+
+## Fase 178 (v178): el online y los minijuegos, con la cara del juego
+
+El presidente: *"podés hacer que el menú del online sea igual al juego, además de los minijuegos que ya tiene"*.
+
+- **El online usa el marco de la partida** (`marco()` en `liga-online.js`): la cabecera `.fhead` con los colores de TU club (`viste` → `tema149`; `loCerrar` devuelve
+  los que estaban), los datos, la cuenta regresiva donde va «Continuar», y las mismas cinco secciones con sus páginas (`SL` adentro de una liga, `SH` afuera; abajo en el celular).
+  Portada con la tapa del partido (`tapa` reusa `.hero-match.con-cr`, `fondo170` y las caras), plantel en planilla (`.plc`), la cancha de Táctica, tabla con la fecha al lado.
+  ⚠️ `S.tab` / `S.v` dicen la página; si agregás una, va en `SL` o `SH`, en `TIT` y en `V` de `vLiga` (o en `pinta`).
+- **Minijuegos**: están en el menú online (`mini178`, `miniIr`), se abren encima y al cerrarlos volvés. Entre ellos se pasa con `solapas178`. Salieron de la noche azul:
+  Draft, Mundial y duelos usan los colores de la sede, de día y de noche (el partido relatado, `#drVivo`, sigue oscuro). ⚠️ `--rc` / `--qc` se resuelven donde se
+  declaran: una ficha con fondo oscuro necesita sus propios tokens (`.dr-disco`).
+- **El escudo y la camiseta son del mismo color** (`clubColors` mira `KITS_MUNDO`; `_kitBase` cae en `clubColors`): Valencia tenía el escudo verde.
+  Y la cabecera oscurece un poco el color del club si las letras chicas no se leían.
+- `yo` del servidor manda `ahora`: la cuenta regresiva usa ese reloj.
+
+**La base del 26/12/2026** (`tools/fusionar-base.js` ahora también lee el `.js` del extractor): **26.254 jugadores**, los mismos 919 clubes. Volvieron los que faltaban por
+llamarse igual que otro (João Pedro, Estêvão, Luis Díaz, Sávio, Salah…). ⚠️ El que comparte nombre y país con uno que **sigue en su club** es otro (`enSuClub`): si no, heredaba
+su segunda nacionalidad. No trajo préstamos ni estadísticas (falta el Worker nuevo) ni el ascenso argentino (36 clubes de la base anterior). Las cartas del Draft no se regeneraron.
+
+`tests/fase178.js`, **11 checks** (~10 s): contraste, letra, botones y ancho en 34 pantallas × compu y celular × día y noche.
 
 ## Deploy
 

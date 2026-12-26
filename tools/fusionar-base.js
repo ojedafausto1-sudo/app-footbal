@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════════════════════════════
 // FUSIONAR UNA EXTRACCIÓN NUEVA CON LA BASE (Fase 158)
 // ═══════════════════════════════════════════════════════════════════════
-//   node tools/fusionar-base.js <players_sportdb.csv> <dts-db.js nuevo> [--escribir]
+//   node tools/fusionar-base.js <players_sportdb.csv o .js> <dts-db.js nuevo> [--escribir]
 // Sin --escribir sólo informa. ⚠️ Una extracción NUNCA se pisa encima de la base:
 // siempre pierde algo (clubes enteros, jugadores sueltos, un país mal bajado).
 // Qué hace, en orden:
@@ -21,6 +21,8 @@ const lee = (f, k) => { const c = { window: {} }; vm.runInNewContext(fs.readFile
 const csv = t => { const o = []; let r = [], c = '', q = false; for (let i = 0; i < t.length; i++) { const h = t[i]; if (q) { if (h === '"') { if (t[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += h; } else if (h === '"') q = true; else if (h === ',') { r.push(c); c = ''; } else if (h === '\n') { r.push(c); o.push(r); r = []; c = ''; } else if (h !== '\r') c += h; } if (c || r.length) { r.push(c); o.push(r); } return o; };
 const lista = t => JSON.parse(t.slice(t.indexOf('[', t.indexOf('=')), t.lastIndexOf(']') + 1).replace(/,\s*\]$/, ']'));   // el .js del extractor es JSON puro: no se ejecuta
 
+// Fase 178: el extractor también guarda la base como .js (una fila por renglón, con las columnas del juego). Se lee sin ejecutarlo.
+const deJs = t => t.split('\n').filter(l => l.startsWith('[')).map(l => { const o = []; l.replace(/'((?:[^'\\]|\\.)*)'|-?\d+(?:\.\d+)?/g, (m, q) => { o.push(q === undefined ? +m : q.replace(/\\(.)/g, '$1')); return m; }); return o; }).map(r => { const c = Array(17).fill(''); c[0] = r[1]; c[1] = r[2]; c[2] = r[3]; c[3] = r[4]; c[4] = r[8]; c[5] = r[5]; c[6] = r[6]; c[10] = r[7]; c[11] = r[9]; c[12] = r[10]; c[15] = r[16] || ''; c[16] = r[22] || ''; c[17] = r[11] || ''; return c; });
 const RENOMBRES = { 'Man United': 'Man Utd', 'FC Bayern': 'Bayern Munich', 'Gent': 'KAA Gent', 'Charleroi': 'R Charleroi SC', 'Westerlo': 'KVC Westerlo', 'Beveren': 'SK Beveren', 'Sint-Truidense': 'Sint-Truiden', 'Lommel': 'Lommel SK', 'Kortrijk': 'KV Kortrijk', 'Mechelen': 'KV Mechelen', 'Twente': 'FC Twente', 'Rubio Ñu': 'Rubio Ñú', 'Remo-PA': 'Remo' };
 const NAT = { 'ST.': 'SKN', 'N/A': 'UNK' };      // lo que mapNat no supo leer
 // [hasta qué club del orden, etiqueta]; null = no entra
@@ -43,8 +45,9 @@ function fusionar(V, crudo, DV, DN) {
   Object.keys(CORTES).forEach(l => { const C = CORTES[l], n = (orden[l] || []).length; if (n !== C[C.length - 1][0]) throw new Error(`${l}: el archivo trae ${n} clubes y CORTES espera ${C[C.length - 1][0]}. Revisá los cortes antes de fusionar.`); });
   // relleno de €1M
   const tot = {}, uno = {}; crudo.forEach(r => { const k = r[6] + '|' + r[5]; tot[k] = (tot[k] || 0) + 1; if (+r[10] === 1) uno[k] = (uno[k] || 0) + 1; });
+  const enSuClub = new Set(crudo.map(r => nk(r[0]) + '|' + ren(r[5])));      // el de antes sigue en su club: entonces éste es otro que se llama igual
   const porNom = new Map(); V.forEach(r => { const k = nk(r[1]); (porNom.get(k) || porNom.set(k, []).get(k)).push(r); });
-  const viejo = (nom, nat, club, edad) => { const L = (porNom.get(nk(nom)) || []).filter(r => r[5] === club || (r[4] === nat && (!edad || !r[3] || Math.abs(r[3] - edad) <= 1))); return L.find(r => r[5] === club) || (L.length === 1 ? L[0] : null); };
+  const viejo = (nom, nat, club, edad) => { const L = (porNom.get(nk(nom)) || []).filter(r => r[5] === club || (r[4] === nat && !enSuClub.has(nk(nom) + '|' + r[5]) && (!edad || !r[3] || Math.abs(r[3] - edad) <= 1))); return L.find(r => r[5] === club) || (L.length === 1 ? L[0] : null); };
   let sinTasar = 0, sinEdad = 0, pieR = 0; const num = p => p === 'ARQ' ? 1 : /^DF/.test(p) ? 4 : /^MC/.test(p) ? 8 : 9;
   let N = []; crudo.forEach(r => { const lg = cat(r[6], r[5]); if (!lg) return; const club = ren(r[5]), v = viejo(r[0], r[3], club, +r[2]), k = r[6] + '|' + r[5]; let val = +r[10] || 0.1; if (val === 1 && uno[k] / tot[k] >= 0.45) { val = 0.1; sinTasar++; }
     let ed = +r[2] >= 14 && +r[2] <= 50 ? +r[2] : v && v[3] || 0; if (!ed) { ed = 24; sinEdad++; } let pie = r[4] || v && v[8] || ''; if (!r[4] && pie) pieR++; pie = pie || 'der';
@@ -58,7 +61,7 @@ function fusionar(V, crudo, DV, DN) {
   const clubes = new Set(N.map(K)), hay = r => (vis.get(nk(r[1]) + '|' + r[4]) || []).some(x => Math.abs(x[3] - r[3]) <= 1);
   // clubes que no vinieron
   const falt = [...new Set(V.filter(r => !clubes.has(K(r))).map(r => r[6] + '|' + r[5]))]; let resc = 0; const R = [];
-  falt.forEach(k => { const [lg, club] = k.split('|'); if (!RESCATE[lg]) throw new Error('club sin destino: ' + k); V.filter(r => r[5] === club && r[6] === lg && !hay(r)).forEach(r => { R.push(r.slice(0, 6).concat(RESCATE[lg], r.slice(7))); resc++; }); });
+  falt.forEach(k => { const [lg, club] = k.split('|'); const des = RESCATE[lg] || lg; if (!des) throw new Error('club sin destino: ' + k); V.filter(r => r[5] === club && r[6] === lg && !hay(r)).forEach(r => { R.push(r.slice(0, 6).concat(des, r.slice(7))); resc++; }); });
   // jugadores sueltos: estaban, no aparecen en ningún lado y su club sigue. Dos motivos: el extractor sacaba
   // repetidos por NOMBRE (dos Marquinhos: quedaba uno) y los huecos de la fuente. El que está en el mismo club
   // con el nombre escrito distinto no falta; el de 34+ sin homónimo se da por retirado.
@@ -75,9 +78,9 @@ function fusionar(V, crudo, DV, DN) {
   const sinDT = Object.keys(lgDe).filter(k => !conDT.has(k));
   return { N, R, suel, D, sinDT, lgDe, falt, paisDe, inf: { otroNombre: otro, retirados: retira, crudo: crudo.length, sinTasar, sinEdad, pieR, rep, resc, sueltos: suel.length, dts: D.length, dtLibres: libres, dtConEdad: D.filter(d => d[1]).length, clubes: Object.keys(lgDe).length, sinDT: sinDT.length }, nk, ren, cat };
 }
-module.exports = { fusionar, lee, csv, lista, RENOMBRES, CORTES, RESCATE };
+module.exports = { fusionar, lee, csv, deJs, lista, RENOMBRES, CORTES, RESCATE };
 if (require.main === module) {
-  const V = lee(path.join(RAIZ, 'players-db.js'), 'PLAYERS_DB'), DV = lee(path.join(RAIZ, 'dts-db.js'), 'DTS_DB'), crudo = csv(fs.readFileSync(CSV, 'utf8')).slice(1).filter(r => r.length > 5), DN = lista(fs.readFileSync(DTS, 'utf8'));
+  const V = lee(path.join(RAIZ, 'players-db.js'), 'PLAYERS_DB'), DV = lee(path.join(RAIZ, 'dts-db.js'), 'DTS_DB'), txt = fs.readFileSync(CSV, 'utf8'), crudo = /\.js$/.test(CSV) ? deJs(txt) : csv(txt).slice(1).filter(r => r.length > 5), DN = lista(fs.readFileSync(DTS, 'utf8'));
   const F = fusionar(V, crudo, DV, DN); console.log(F.inf); console.log('clubes rescatados:', F.falt.length);
   const ed = {}; F.suel.forEach(r => { const k = r[3] <= 23 ? '≤23' : r[3] <= 29 ? '24-29' : r[3] <= 33 ? '30-33' : '34+'; ed[k] = (ed[k] || 0) + 1; }); console.log('sueltos por edad:', ed, F.suel.filter(r => r[7] >= 8).sort((a, b) => b[7] - a[7]).slice(0, 25).map(r => `${r[1]} ${r[3]} ${r[5]} ${r[7]}M`).join(' · '));
   const T = F.N.concat(F.R, F.suel), porLg = {}; T.forEach(r => { const o = porLg[r[6]] = porLg[r[6]] || { j: 0, c: new Set() }; o.j++; o.c.add(r[5]); }); console.log(Object.entries(porLg).map(([l, o]) => `${l} ${o.c.size}/${o.j}`).join(' · '));
