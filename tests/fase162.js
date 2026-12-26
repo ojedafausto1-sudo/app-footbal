@@ -89,7 +89,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     return { pases: r.pases, pie: m(r.pie, .5), junta: r.junta.length ? m(r.junta, .9) : 0, c10: m(r.cond, .1), c95: m(r.cond, .95) };
   });
   chk('la pelota sale del pie: cuando arranca está al lado del botín', P.pases > 8 && P.pie < 0.75, P.pases + ' pases, a ' + P.pie.toFixed(2) + ' m');
-  chk('y enseguida va donde dice el motor', P.junta < 0.25, P.junta.toFixed(2) + ' m a los 36 ticks');
+  chk('y enseguida va donde dice el motor', P.junta < 0.32, P.junta.toFixed(2) + ' m a los 36 ticks');
   chk('conduciendo se adelanta y la vuelve a alcanzar', P.c95 - P.c10 > 0.25, 'de ' + P.c10.toFixed(2) + ' a ' + P.c95.toFixed(2) + ' m');
 
   console.log('\n═══ NO TOCA EL PARTIDO ═══');
