@@ -17,17 +17,22 @@
 const path = require('path'), fs = require('fs');
 const md = a => { a = a.filter(x => x != null && !isNaN(x)).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : 0; };
 const av = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, pq = (a, q) => { a = a.slice().sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(a.length * q))] : 0; };
-// tramos de pelota viva: [{t, bx, by, p:[[x, y, arquero, id, equipo 0/1]], d: hacia dónde ataca el equipo 0}] a 10 por segundo, en metros
-function jugadas(tramos) {
-  const holds = [], carr = [], vel = [], recib = [], pases = [], pos = [], alto = [], area = [], area27 = [], zy = [0, 0, 0]; let vivo = 0, n = 0, suelta = 0;
-  for (const s of tramos) {
-    if (s.length < 5) continue; vivo += s[s.length - 1].t - s[0].t; const runs = []; let cur = null;
-    s.forEach((f, i) => { n++; let b = null, bd = 99; for (const p of f.p) { const d = Math.hypot(p[0] - f.bx, p[1] - f.by); if (d < bd) { bd = d; b = p; } } if (bd > 1.5) { suelta++; return; }
+// quién la tuvo de verdad en un tramo, en orden
+function tenencias(s) {
+  let suelta = 0; const runs = []; let cur = null;
+    s.forEach((f, i) => { let b = null, bd = 99; for (const p of f.p) { const d = Math.hypot(p[0] - f.bx, p[1] - f.by); if (d < bd) { bd = d; b = p; } } if (bd > 1.5) { suelta++; return; }
       if (cur && cur.id === b[3] && f.t - cur.t1 <= 0.45) { cur.t1 = f.t; cur.i1 = i; } else runs.push(cur = { id: b[3], tm: b[4], gk: b[2], t0: f.t, t1: f.t, i0: i, i1: i }); });
     const V = (i, j) => { i = Math.max(0, i); j = Math.min(s.length - 1, j); const dt = s[j].t - s[i].t || 1; return [(s[j].bx - s[i].bx) / dt, (s[j].by - s[i].by) / dt]; };
     // la tuvo de verdad: la aguantó o le cambió la dirección; el rival al que el pase le pasó rozando no cuenta
     let R = runs.filter(r => { if (r.t1 - r.t0 >= 0.6) return true; const a = V(r.i0 - 2, r.i0), b = V(r.i1, r.i1 + 2); return Math.hypot(a[0] - b[0], a[1] - b[1]) > 3.5; });
     for (let v = 0; v < 2; v++) R = R.filter((r, k) => { const a = R[k - 1], b = R[k + 1]; return !(a && b && r.t1 - r.t0 < 0.45 && a.tm !== r.tm && b.tm === a.tm); });
+  return { R, suelta, V };
+}
+// tramos de pelota viva: [{t, bx, by, p:[[x, y, arquero, id, equipo 0/1]], d: hacia dónde ataca el equipo 0}] a 10 por segundo, en metros
+function jugadas(tramos) {
+  const holds = [], carr = [], vel = [], recib = [], pases = [], pos = [], alto = [], area = [], area27 = [], zy = [0, 0, 0]; let vivo = 0, n = 0, suelta = 0;
+  for (const s of tramos) {
+    if (s.length < 5) continue; vivo += s[s.length - 1].t - s[0].t; n += s.length; const _t = tenencias(s), R = _t.R; suelta += _t.suelta;
     let c = null; R.forEach((r, k) => {
       const f0 = s[r.i0], f1 = s[r.i1], m0 = f0.p.find(p => p[3] === r.id), m1 = f1.p.find(p => p[3] === r.id), nx = R[k + 1]; if (!m0 || !m1) return;
       if (!r.gk) { holds.push(r.t1 - r.t0); const cd = Math.hypot(m1[0] - m0[0], m1[1] - m0[1]); carr.push(cd); if (r.t1 - r.t0 > 1) vel.push(cd / (r.t1 - r.t0)); recib.push(f0.p.reduce((a, p) => p[4] !== r.tm ? Math.min(a, Math.hypot(p[0] - m0[0], p[1] - m0[1])) : a, 99)); }
@@ -69,18 +74,19 @@ async function jugar(b, { file, seed = 1, n = 4, set = '' } = {}) {
   }, { N: n, SEED: seed, SET: set });
   await pg.close(); return { tramos: r.T, st: r.st, errs };
 }
-function deReal(D) {
-  for (const g of [1, 2]) {
+function tramosReales(D, g) {
+  {
     const rd = f => fs.readFileSync(path.join(D, 'g' + g + '_' + f), 'utf8').split('\n'), H = rd('RawTrackingData_Home_Team.csv'), A = rd('RawTrackingData_Away_Team.csv');
     const col = L => { const h = L[2].split(','), r = []; h.forEach((x, i) => { if (/^Player/.test(x)) r.push([x, i]); }); return { r, b: h.indexOf('Ball') }; }, cH = col(H), cA = col(A), T = [], dir = {}; let s = [];
     for (let i = 3; i < H.length; i++) { const fr = +H[i].slice(0, 20).split(',')[1]; if (fr % 5 !== 0 && fr % 5 !== 2) continue; const h = H[i].split(','), a = (A[i] || '').split(','); if (h.length < 10 || a.length < 10) continue;
       const t = +h[2], bx = +h[cH.b], by = +h[cH.b + 1]; if (isNaN(bx) || bx < 0 || bx > 1 || by < 0 || by > 1) { if (s.length) T.push(s); s = []; continue; }
       const P = (v, c, k, e) => c.r.map(([n, j]) => [+v[j] * 105, +v[j + 1] * 68, n === k, n + e, e]).filter(p => !isNaN(p[0])), p = P(h, cH, 'Player11', 0).concat(P(a, cA, 'Player25', 1)); if (dir[h[0]] === undefined) dir[h[0]] = p.find(q => q[2] && q[4] === 0)[0] < 52.5 ? 1 : -1;
       if (s.length && t - s[s.length - 1].t > 0.5) { T.push(s); s = []; } s.push({ t, bx: bx * 105, by: by * 68, p, d: dir[h[0]] }); } T.push(s);
-    console.log('REAL, partido', g, JSON.stringify(jugadas(T), null, 1));
+    return T;
   }
 }
-module.exports = { jugadas, jugar, REAL };
+function deReal(D) { for (const g of [1, 2]) console.log('REAL, partido', g, JSON.stringify(jugadas(tramosReales(D, g)), null, 1)); }
+module.exports = { jugadas, jugar, REAL, tenencias, tramosReales };
 if (require.main === module) (async () => {
   const args = process.argv.slice(2), op = Object.fromEntries(args.filter(a => a.startsWith('--')).map(a => { const i = a.indexOf('='); return i < 0 ? [a.slice(2), true] : [a.slice(2, i), a.slice(i + 1)]; })), nu = args.filter(a => /^\d+$/.test(a));
   if (op.real) return deReal(op.real);

@@ -22,6 +22,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `tools/excel-dls.js` + `tools/excel-dls.py` | Los Excel "para DLS", uno por temporada, con las cuentas del juego (Fase 112): `node tools/excel-dls.js <carpeta> 2000 … 2026` y `python3 tools/excel-dls.py <carpeta>/2026.json "DT DLS 2026.xlsx"` |
 | `tools/atributos11.js` | ¿Se nota la ficha en la cancha? (Fase 147; `ref` cambia a los dos arqueros): los MISMOS partidos con un atributo de todo tu equipo bajo y alto. `node tools/atributos11.js 8 1 --solo=sho,alt [--file=otro.html]` |
 | `tools/jugada-real.js` | ¿Se JUEGA como en un partido de verdad? (Fase 148): jugada por jugada (cuánto la tiene cada uno, pases, dónde y cómo se pierde, quién llega al área) contra los mismos dos partidos reales. `node tools/jugada-real.js 4 1 [--set="FM148.on=false"]`. Para comparar versiones, 4 semillas |
+| `tools/pases-real.js` | ¿Se TOCA como en un partido de verdad? (Fase 175): pases al hueco, a la espalda, de primera, paredes, y qué hace el que queda con campo libre. `node tools/pases-real.js 4 1 [--set=] [--todo]` |
 | `tools/ritmo11.js` | ¿A qué ritmo se juega? (Fase 153): en segundos de PANTALLA, cuánto corren, a cuánto va la pelota y cuánto del rato es juego, contra los dos partidos reales. `node tools/ritmo11.js 6 1 [--set=] [--file=] [--real=<carpeta>]` |
 | `tools/iconos-windows.py` | Arregla `fonts/IconosDT2.woff2` para Windows (Fase 154). Idempotente; correrla si se rehace la tipografía de íconos |
 | `tools/fusionar-base.js` | **Integrar una extracción nueva** (Fase 158): `node tools/fusionar-base.js <players_sportdb.csv> <dts-db.js> [--escribir]`. Nunca pises `players-db.js` a mano. Después: `tools/trayectorias.js`, `tools/prestamos.js` y `tools/dts-anios.js` |
@@ -40,7 +41,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175` |
 
 ## Formato de `players-db.js`
 
@@ -13223,6 +13224,32 @@ miraban los sueldos, el cupo, el plantel y la caja de HOY, y recién al apretar 
 - En las últimas fechas quedaban 0 meses y `puedePrecontrato` daba falso. Siendo DT, el presidente también los hace (`presPre`, `o.pre`).
 
 `tests/fase174.js`, **17 checks**.
+
+## Fase 175 (v175): el pase al hueco, la pared y el que se va solo
+
+El presidente: *"no existen los pases al espacio, desmarques, paredes, tampoco toques rápidos, y a veces uno está corriendo solo al arco, se para y la pasa
+atrás"*. Tenía razón en todo, medido con `tools/pases-real.js` (nuevo: la misma cuenta para el juego y para los dos partidos de Metrica):
+
+| 64 partidos | antes | ahora | real |
+|---|---|---|---|
+| de los que van adelante, se la ponen 4 m o más adelante | 4% | **15%** | 16-20% |
+| a la espalda de la línea, le llega | 23% | **50%** | 59-63% |
+| paredes por minuto | 0,30 | 0,5 | 0,2 |
+| de primera | 36% | 38% | 27% |
+| con campo libre, m/s hacia el arco | 2,7 | **4,5** | 3,2 |
+| con campo libre, la pasa atrás | 8-11% | **3%** | 9% |
+| goles · remates | 1,7 · 8,9 | 2,4 · 11,6 | |
+
+- **Los desmarques ya estaban** (24 por minuto): el que la llevaba elegía al compañero por dónde ESTÁ. `fm175Hueco` busca un punto adelante del que pica al que él llega antes que
+  cualquier rival (tiempo de la pelota contra tiempo de cada uno), rasante o picada; `fm175Toca` se la pone.
+- **El que se iba solo se frenaba por la espera de la Fase 155**: esperaba a los suyos sin nadie delante. En la escena del test, antes avanzaba 3,6 m y la pasaba atrás 15 de 30; ahora
+  15,6 m y ninguna. `fm175Libre`.
+- **Pared** (`f._par175`): el que la toca con un rival encima sigue (`fm175Corre`). Jugando vos también, y el próximo pase va para él, adelante (`fm175Vuelta`).
+- ⚠️ Más llegadas claras = más goles: el arquero se recalibró (`gk`, `gkHum`) y jugando vos el rival la busca un tercio de las veces (`hum`). Bot, 64 partidos: 1,2 a 1,1.
+- ⚠️ Con `pr` 0,30 y `min` 24 salían de primera el 47% y 3,3 goles: subirlo no lo hace más parecido.
+- `FM175.on=false` da el motor de la 171, partido por partido. El precio: menos juego por las bandas (46% → 40%; real 48-52).
+
+`tests/fase175.js`, **14 checks** (`--escenas`, sólo las situaciones armadas: 5 s).
 
 ## Deploy
 
