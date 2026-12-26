@@ -59,7 +59,7 @@ const ARMAR = `(function(seed,mirar,liga,anio){ const rng=s=>{let a=s>>>0;return
   chk('los montones, como en la realidad', v('% montón de 4+ (2,5 m)') < 8, f1(v('% montón de 4+ (2,5 m)')) + '% del tiempo (real 2,3-4,7%)');
   chk('alrededor de la pelota hay la misma gente', v('a 10 m') > 2.6 && v('a 10 m') < 4.4, v('a 10 m').toFixed(2) + ' a 10 m (real 3,5-3,7)');
   const vel = i => mi.reduce((s, x) => s + +x.v['velocidad % quieto/camina/trota/corre/sprint'].split(' / ')[i], 0) / mi.length;
-  chk('caminan y trotan, no corren todo el tiempo', vel(1) > 27 && vel(3) + vel(4) < 42 /* Fase 155: era 30; el equipo sube y baja junto. Fase 158: y el volante y el extremo llegan al área (36-39) */, f1(vel(1)) + '% caminando, ' + f1(vel(3) + vel(4)) + '% corriendo (antes 17% y 27%)');
+  chk('caminan y trotan, no corren todo el tiempo', vel(1) > 25 /* Fase 175: era 27; con más pases al hueco hay más corridas */ && vel(3) + vel(4) < 42 /* Fase 155: era 30; el equipo sube y baja junto. Fase 158: y el volante y el extremo llegan al área (36-39) */, f1(vel(1)) + '% caminando, ' + f1(vel(3) + vel(4)) + '% corriendo (antes 17% y 27%)');
   chk('casi no regalan laterales', c('a la banda a propósito') <= 5, f1(c('a la banda a propósito')) + ' por partido (antes ~20)');
   chk('nunca se vuelve a cobrar una falta vieja', !c('vuelve a la falta') && !c('vuelve a la falta', ju));
   chk('hay duelos por arriba', c('x_aereo') >= 1.5, f1(c('x_aereo')) + ' por partido'); chk('y hombro con hombro', c('x_hombro') >= 4, f1(c('x_hombro')));

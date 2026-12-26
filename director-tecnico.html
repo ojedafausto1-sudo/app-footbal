@@ -2508,6 +2508,7 @@ body.enliga #drOfer{background:rgba(18,26,21,.55);color:var(--tx)}.enliga #drOfe
         </div>
         <button class="in-op" id="tsCarreraBtn" onclick="ini170('carrera')"><b>Carrera nueva</b><small>Elegí un club o fundá el tuyo. También podés presidir una liga entera.</small></button>
         <button id="tsDraftBtn" class="in-op" onclick="draftAbrir()"><b>Draft de leyendas</b><small>Armá un once con cartas de 2000 a 2026 y salí a ganar la copa.</small></button>
+        <button id="tsOnlineBtn" class="in-op" onclick="loAbrir()"><b>Liga online</b><small>Un partido por día contra tus amigos. Fichás y vendés negociando con ellos.</small></button>
         <button id="tsDueloBtn" class="in-op" onclick="dueloAbrir()"><b>Duelo de a dos</b><small>Dos jugadores en el mismo celular, eligiendo por turnos.</small></button>
         <button id="tsMundialBtn" class="in-op" onclick="mundialAbrir()"><b>Mundial de selecciones</b><small>Un año, un país y siete partidos.</small></button>
       </nav>
@@ -32189,7 +32190,7 @@ function fm171Vuelve(p,dx,dy,dt,acc,atras,bp,bd,def,marca,pega){
 // libre lo frenaba la espera de la Fase 155: esperaba a los suyos sin nadie delante.
 var FM175={ on:true, cada:4, pr:0.12, prPas:90, prDir:0.30, prCtr:0.25, apr:1.5, hold:0.35, min:33, margen:3,
   lead:[110,170,240,330,430], dMin:90, dMax:900, vMin:2.6, vMax:8.4, reac:7, rapido:1.12, lag:7,       // qué tan adelante se la ponen (px), a qué distancia, y con qué fuerza
-  th:9, thA:2, err:0.020, errPas:0.055, espalda:46, pared:70, lejosC:0.045, gana:0.13, marg:1.1,
+  th:9, thA:2, err:0.0475, errV:0.079, pasK:22, espalda:46, pared:70, lejosC:0.045, gana:0.13, marg:1.1,
   parP:0.40, parD:[60,340], parDur:100, parRiv:260,          // la pared: con qué frecuencia la busca, a qué distancia, cuánto dura la corrida
   libreM:62, cono:0.50, libHz:0.06, gk:0.17, gkHum:0.29, hum:0.35 };
 // ¿tiene campo hasta el arco? Nadie (salvo el arquero) entre él y el arco
@@ -32225,7 +32226,7 @@ function fm175Hueco(p,f,team,C,solo){
   return best;
 }
 function fm175Toca(p,f,team,H,C){
-  const b=f.ball, pas=at142(p,'pas'), apr=C.rivals.some(o=>!o.isGK&&Math.hypot(o.x-p.x,o.y-p.y)<80), R=Math.random, e=(R()+R()-1)*(FM175.err+Math.max(0,90-pas)/30*FM175.errPas)*(apr?1.4:1), a=Math.atan2(H.y-b.y,H.x-b.x)+e, v=H.v*(1+(R()+R()-1)*(0.04+Math.max(0,88-pas)*0.003))*(wxNow().passMul||1);
+  const b=f.ball, pas=at142(p,'pas'), apr=C.rivals.some(o=>!o.isGK&&Math.hypot(o.x-p.x,o.y-p.y)<80), R=Math.random, kP=Math.exp((75-pas)/FM175.pasK), e=(R()+R()-1)*FM175.err*kP*(apr?1.4:1), a=Math.atan2(H.y-b.y,H.x-b.x)+e, v=H.v*(1+(R()+R()-1)*FM175.errV*kP)*(wxNow().passMul||1);
   b.vx=Math.cos(a)*v; b.vy=Math.sin(a)*v; b.air=H.pic?Math.min(100,H.t*0.86):0; b.isShot=null; b._hL=null;
   f._lastTouch=team; f._lastPasser={team,i:C.players.indexOf(p)}; if(FM147.on) f._pase147={team,t:f.ticks,pas,v:[]}; if(f._sinOffside&&f._sinOffside.team===team) f._sinOffside=null;
   p._solto=f.ticks; p._recvTick=0; p._cb=null; if(!H.pw) p._giveGo=f.ticks; fmPatea(p); fmSndKick(0.42); fmStat(team,'pass');
@@ -39630,7 +39631,7 @@ function offlineRegistrar(){
 // presidente estaba mirando la 140 con la 147 ya publicada. El navegador revisa
 // sw.js; si hay uno nuevo, aparece un aviso para actualizar (nunca adentro de un
 // partido, y guarda antes). ⚠️ DT_VERSION va igual que DT_VER de sw.js.
-const DT_VERSION='v175';
+const DT_VERSION='v176';
 function verTxt(){ return 'Versión '+DT_VERSION.replace(/^v/,'').replace(/-1$/,'').replace('-','.'); }
 async function verMirar(){
   if(!offlineSoportado()) return false;
@@ -51435,6 +51436,17 @@ function drSalaHTML(){
 function drSalaDelLink(){ try{ const h=location.hash; const m=h.match(/^#sala=([A-Za-z0-9]{4,8})/); if(!m) return; const mw=h.match(/[&]w=([^&]+)/); if(mw) drSetWorker(decodeURIComponent(mw[1])); _drSala.entrar=m[1].toUpperCase(); setTimeout(()=>drVsAbrir(),400); }catch(e){} }
 document.addEventListener('DOMContentLoaded',drSalaDelLink);
 window.addEventListener('hashchange',drSalaDelLink);
+// <<fase 176>> LIGA ONLINE. Las pantallas viven en liga-online.js y las reglas en el servidor (online/): se bajan recién al entrar.
+let _loCarga=0;
+function loAbrir(cod){
+  if(window.loEmpieza) return loEmpieza(cod); if(_loCarga) return; _loCarga=1;
+  const s=document.createElement('script'); s.src='liga-online.js';
+  s.onload=()=>{ _loCarga=0; loEmpieza(cod); }; s.onerror=()=>{ _loCarga=0; s.remove(); flash('No se pudo abrir la liga online. Fijate si tenés internet.','loss'); };
+  document.head.appendChild(s);
+}
+function loDelLink(){ const m=location.hash.match(/^#liga=([A-Za-z0-9]{6})$/); if(m) loAbrir(m[1].toUpperCase()); }
+document.addEventListener('DOMContentLoaded',loDelLink); window.addEventListener('hashchange',loDelLink);
+// <<fin fase 176>>
 // ═══════════════════════════════════════════════════════════════════════
 // FASE 114 · MUNDIAL DE SELECCIONES (CLAUDE.md)
 // ═══════════════════════════════════════════════════════════════════════

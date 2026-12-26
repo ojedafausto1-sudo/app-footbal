@@ -10,6 +10,9 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 |---|---|
 | `director-tecnico.html` | **El juego entero** (~14.000 líneas, HTML+CSS+JS inline) |
 | `players-db.js` | Base de jugadores generada por el extractor |
+| `liga-online.js` | Las pantallas de la liga online (Fase 176). Se baja recién al entrar |
+| `online/` + `netlify/functions/liga.mjs` | El servidor de la liga online (Fase 176): `liga.mjs` las reglas, `servidor.mjs` cuentas y salas, `blobs.mjs` el guardado de Netlify (copia de `@netlify/blobs`), `clubes.mjs` los 64 clubes, **generado** por `tools/online-clubes.js` |
+| `tools/online-local.js` | El juego y el servidor online en la compu, con el guardado en memoria: `node tools/online-local.js 8888` |
 | `players-hist-AÑO.js` | Planteles de una temporada vieja. **Opcional**: el que esté en la carpeta aparece solo en el selector (Fase 39) |
 | `dts-db.js` | Base de DTs, **curada a mano** (no pisarla sin fusionar) |
 | `dts-anios.js` | Año de nacimiento y último año como jugador de 323 técnicos. **Lo genera `tools/dts-anios.js`** cruzando los nombres con las temporadas históricas (Fase 100) |
@@ -41,7 +44,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs` |
 
 ## Formato de `players-db.js`
 
@@ -13250,6 +13253,26 @@ atrás"*. Tenía razón en todo, medido con `tools/pases-real.js` (nuevo: la mis
 - `FM175.on=false` da el motor de la 171, partido por partido. El precio: menos juego por las bandas (46% → 40%; real 48-52).
 
 `tests/fase175.js`, **14 checks** (`--escenas`, sólo las situaciones armadas: 5 s).
+- **Cuánto se nota el PAS** (v176): el que pasa mal le erra más al hueco (`pasK`; con 75 todo igual). En 24 partidos, con todo el equipo en 50 contra 95 llegan
+  4,6 contra 8,6 pases al hueco. ⚠️ El porcentaje de pases que llegan ya no lo mide solo (78 contra 82): el bueno intenta más difíciles.
+
+## Fase 176 (v176): la liga online
+
+El presidente: *"que se pueda jugar una liga online, que haya salas públicas o privadas, y que se juegue un partido al día; después pueden fichar, vender, siempre y cuando negocies
+con el otro; a partir de 5 jugadores, y los que no completan los juega la máquina; para tener los equipos más poderosos tenés que ganar una liga, y vas desbloqueando por packs"*.
+
+- **El servidor manda y el celular muestra.** `/api/liga` (función de Netlify, mismo sitio: no hay nada que configurar). Un pedido = `{op, id, clave, liga, …}`; contesta la liga
+  entera como la puede ver ESE usuario (`vista`): los sobres ajenos no viajan. Todo cambio pasa por `cambia()`, que vuelve a leer si otro escribió en el medio.
+- **No hay reloj corriendo**: al primer pedido después de la hora, `avanzar` juega las fechas que falten. El azar se tira ahí, no antes. El mercado cierra 30 minutos antes.
+- **Cuenta** = nombre + clave al azar en `localStorage['dt_online']`. Sin mail ni contraseña; «Mi cuenta» da el código para seguir en otro dispositivo. No hay chat entre desconocidos.
+- **Parejo**: los 40 clubes del principio están llevados a la misma media (78). Los 24 grandes van en 8 packs de tres; la persona que sale campeona elige uno. Se usan sólo en
+  las ligas «También los desbloqueados», donde a los más flojos se los compensa con plata. En las públicas no se acepta un pase muy desparejo (`K.JUSTO`): si no, un amigo te regala el equipo.
+- **Mercado**: de persona a persona con oferta y contraoferta (plata y hasta 3 jugadores); la máquina contesta en el acto; los libres, con sobre cerrado; al exterior, a mitad de precio.
+- El partido es simulado por el servidor con el equipo que dejaste y se mira minuto a minuto (`drRelato`). No es el 11v11 entre dos.
+- `loAbrir()` en el html sólo baja `liga-online.js`; el link `#liga=ABC123` lleva a la sala. No toca `G`.
+- ⚠️ **Sin poder abrir el sitio publicado desde acá**: abrir `/api/liga` en el navegador contesta la versión, y `{op:'ping',probar:1}` prueba el guardado. Todo lo demás se probó con el servidor de verdad y el guardado en memoria.
+
+`tests/fase176.js` (dos navegadores a la vez), **37 checks**; `tests/fase176-servidor.mjs`, **41**.
 
 ## Deploy
 
