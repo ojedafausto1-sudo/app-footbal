@@ -1,0 +1,18 @@
+// Genera online/clubes.mjs: los planteles de la liga online (Fase 176), con las medias del juego.
+//   NODE_PATH=/opt/node22/lib/node_modules node tools/online-clubes.js
+// Los INICIALES se nivelan: a todos los jugadores del club se les corre lo mismo para que los 14
+// mejores promedien NIVEL. Así nadie arranca con ventaja. Los de los PACKS van como son.
+const fs = require('fs'), path = require('path'), { chromium } = require('playwright'); const NIVEL = 78, TOPE = 24;
+const INI = { 'Liga ARG': ['Boca Juniors', 'River Plate', 'Racing Club', 'Independiente', 'San Lorenzo', 'Estudiantes LP', 'Rosario Central', 'Vélez Sarsfield'], Brasil: ['Corinthians', 'Santos', 'Fluminense', 'Cruzeiro', 'São Paulo'], Uruguay: ['Peñarol', 'Nacional'], Chile: ['Colo-Colo'], Colombia: ['Atl. Nacional'], 'Liga MX': ['América', 'Chivas'], MLS: ['Miami'], España: ['Sevilla FC', 'Valencia', 'Celta', 'Athletic Club'], Italia: ['Torino', 'Fiorentina', 'Genoa'], Francia: ['Marseille', 'Nice'], Holanda: ['Ajax', 'Feyenoord'], Portugal: ['Braga'], Alemania: ['Hamburg', 'Werder Bremen'], Bélgica: ['Club Brugge'], Grecia: ['Olympiacos'], Turquía: ['Trabzonspor'], Championship: ['West Ham'], Arabia: ['Al-Nassr', 'Al-Hilal'] };
+const PACKS = [['Los de siempre', ['España|Real Madrid', 'Italia|Inter', 'Premier|Arsenal']], ['Noche de Europa', ['España|Barcelona', 'Italia|AC Milan', 'Premier|Chelsea']], ['Los del norte', ['Premier|Man City', 'Italia|Juventus', 'Alemania|Dortmund']], ['Capitales', ['Francia|PSG', 'Premier|Liverpool', 'Italia|Napoli']], ['Rojos', ['Alemania|Bayern Munich', 'España|Atlético', 'Italia|Roma']], ['Históricos', ['Premier|Man Utd', 'Alemania|Leverkusen', 'Portugal|Benfica']], ['Dragones', ['Premier|Tottenham', 'Premier|Newcastle', 'Portugal|Porto']], ['Tres continentes', ['Premier|Aston Villa', 'Turquía|Galatasaray', 'Brasil|Flamengo']]];
+(async () => {
+  const b = await chromium.launch(), p = await b.newPage(); await p.goto('file://' + path.resolve(__dirname, '..', 'director-tecnico.html')); await p.waitForTimeout(400);
+  const q = Object.entries(INI).flatMap(([l, C]) => C.map(c => [l + '|' + c, 0])).concat(PACKS.flatMap(([, C], i) => C.map(c => [c, i + 1])));
+  const R = await p.evaluate(({ q, NIVEL, TOPE }) => q.map(([k, pack]) => { const [lg, cl] = k.split('|'), F = PLAYERS_DB.filter(r => r[6] === lg && r[5] === cl).map(r => _filaAJugador(r, 0)); if (F.length < 18) return { k, mal: F.length };
+    F.sort((a, b) => b.rat - a.rat); const md = F.slice(0, 14).reduce((a, x) => a + x.rat, 0) / 14, d = pack ? 0 : NIVEL - md, G = [], n = { ARQ: 0 };
+    const ar = F.filter(x => x.pos === 'ARQ').slice(0, 3), ot = F.filter(x => x.pos !== 'ARQ').slice(0, TOPE - ar.length); let L = ar.concat(ot);
+    const col = (clubColors(cl) || ['#345', '#fff']).slice(0, 2); L = L.map(x => [x.name.replace(/[<>&"]/g, ''), x.pos, x.pos2 || '', x.age, x.nat, Math.round(x.rat + d)]); return { k, nom: cl, lg, pack, col, md: +md.toFixed(1), L }; }), { q, NIVEL, TOPE });
+  await b.close(); const mal = R.filter(r => r.mal !== undefined); if (mal.length) { console.log('FALTAN', mal); process.exit(1); }
+  fs.writeFileSync(path.join(__dirname, '..', 'online', 'clubes.mjs'), '// GENERADO por tools/online-clubes.js. No se edita a mano.\nexport const PACKS=' + JSON.stringify(PACKS.map(([n, C], i) => ({ id: i + 1, n, c: C.map(x => x.split('|')[1]) }))) + ';\nexport const CLUBES=[\n' + R.map(r => JSON.stringify({ k: r.k, nom: r.nom, lg: r.lg, pack: r.pack, col: r.col, L: r.L })).join(',\n') + '\n];\n');
+  console.log(R.length + ' clubes', R.map(r => r.nom + ' ' + r.md + ' ' + r.L.length + '/' + r.L.filter(x => x[1] === 'ARQ').length).join(' · '));
+})();

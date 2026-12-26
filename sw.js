@@ -23,7 +23,7 @@ const CORE = 'dt-core-' + DT_VER;
 const HIST = 'dt-hist';
 const CORE_FILES = [
   'director-tecnico.html', 'index.html', 'players-db.js', 'dts-db.js', 'dts-anios.js',
-  'players-hist-index.js', 'three.min.js', 'jugador3d.js', 'mov3d.js', 'draft-cartas.js', 'trayectorias.js', 'prestamos.js', 'manifest.webmanifest',
+  'players-hist-index.js', 'three.min.js', 'jugador3d.js', 'mov3d.js', 'draft-cartas.js', 'trayectorias.js', 'prestamos.js', 'liga-online.js', 'manifest.webmanifest',
   'fonts/fonts.css', 'fotos/estadio.webp', 'icons/icon-180.png', 'icons/icon-192.png',
   'icons/icon-512.png', 'icons/icon-512-maskable.png'
 ];

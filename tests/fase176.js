@@ -1,0 +1,76 @@
+// FASE 176 — LA LIGA ONLINE, desde las pantallas: dos personas con su navegador (una en la compu de día, otra en el celular de noche)
+// más tres que entran por el servidor, contra el servidor de verdad con el guardado en memoria. ~40 s.
+//   NODE_PATH=/opt/node22/lib/node_modules node tests/fase176.js      (las reglas y el servidor: node tests/fase176-servidor.mjs)
+const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), { arrancar } = require('../tools/online-local.js');
+const RAIZ = process.env.DT_RAIZ || path.resolve(__dirname, '..');
+let ok = 0, mal = 0; const chk = (t, c, d) => { c ? ok++ : mal++; console.log(`  ${c ? '✓' : '✗'} ${t}${!c && d !== undefined ? ' — ' + JSON.stringify(d) : ''}`); };
+const AUD = `(function(){ const num=c=>(c.match(/[\\d.]+/g)||[]).map(Number), lum=r=>{const f=r.map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*f[0]+.7152*f[1]+.0722*f[2]}, con=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+  const fondo=e=>{let cap=[];for(let n=e;n;n=n.parentElement){const s=getComputedStyle(n);if(s.backgroundImage!=='none'||+s.opacity<1)return null;if(/color\\(|color-mix/.test(s.backgroundColor))return null;const c=num(s.backgroundColor),a=c[3]===undefined?1:c[3];if(a>0){cap.push([c.slice(0,3),a]);if(a===1)break}}if(!cap.length||cap[cap.length-1][1]<1)return null;let r=cap.pop()[0];while(cap.length){const [c,a]=cap.pop();r=r.map((v,i)=>v*(1-a)+c[i]*a)}return r};
+  window.__aud=()=>{const o=document.getElementById('loOv'),out=[],W=document.createTreeWalker(o,NodeFilter.SHOW_TEXT),vis=new Set();while(W.nextNode()){const e=W.currentNode.parentElement;if(!W.currentNode.textContent.trim()||vis.has(e))continue;vis.add(e);const r=e.getBoundingClientRect();if(!r.width||!r.height||e.closest('svg,button:disabled,option'))continue;const b=fondo(e);if(!b)continue;const s=getComputedStyle(e),c=num(s.color),z=parseFloat(s.fontSize),k=con(c.slice(0,3),b);if(k<(z>=18?3:4.5)-.05)out.push(k.toFixed(1)+' '+e.textContent.trim().slice(0,24));if(z<13)out.push('letra '+z+' '+e.textContent.trim().slice(0,24))}
+    if(o.scrollWidth>o.clientWidth+1)out.push('se sale '+(o.scrollWidth-o.clientWidth));o.querySelectorAll('button').forEach(b=>{const r=b.getBoundingClientRect();if(r.width&&r.height<39.5)out.push('botón de '+r.height.toFixed(0)+': '+b.textContent.trim().slice(0,20))});return out}; })()`;
+(async () => {
+  const s = await arrancar(0, RAIZ), b = await chromium.launch(), err = [], red = [];
+  const abre = async (w, h, luz, hash) => { const c = await b.newContext({ viewport: { width: w, height: h }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' }), p = await c.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', e => err.push(e.message)); p.on('dialog', d => d.accept()); p.on('request', r => { if (/api\/liga|liga-online/.test(r.url())) red.push(r.url()); }); await p.addInitScript(l => localStorage.setItem('dt_luz', l), luz); await p.goto(s.url + '/director-tecnico.html' + (hash || ''), { waitUntil: 'domcontentloaded' }); await p.evaluate(AUD); return p; };
+  const quieto = p => p.waitForFunction(() => window._LO && !_LO.carga), va = async (p, f, a) => { await p.evaluate(f, a); await quieto(p); };
+  const mira = {}, aud = async (p, n) => { const r = await p.evaluate(() => __aud()); if (r.length) mira[n] = [...new Set(r)].slice(0, 6); };
+
+  console.log('═══ ENTRAR ═══');
+  const A = await abre(1280, 800, 'dia'); await A.waitForTimeout(300);
+  chk('abrir el juego no le habla al servidor ni baja las pantallas', red.length === 0, red);
+  const G0 = await A.evaluate(() => JSON.stringify(typeof G === 'undefined' ? null : G));
+  await A.click('#tsOnlineBtn'); await A.waitForSelector('#loNom'); chk('el botón del menú abre la liga online', red.some(u => /liga-online\.js/.test(u)) && red.some(u => /api\/liga/.test(u)));
+  await aud(A, 'cuenta'); await A.fill('#loNom', 'Ana'); await A.click('.lo-b.pri'); await A.waitForFunction(() => _LO.cta); await quieto(A);
+  chk('se entra sólo con un nombre, y la clave queda en el dispositivo', await A.evaluate(() => _LO.cta.nom === 'Ana' && JSON.parse(localStorage.getItem('dt_online')).clave.length === 20));
+  await aud(A, 'inicio'); for (const v of ['packs', 'ayuda', 'cuenta']) { await A.evaluate(v => loIr(v), v); await aud(A, v); }
+  chk('los clubes grandes están cerrados', await A.evaluate(() => { loIr('packs'); return document.querySelectorAll('.lo-pack').length === 8 && !document.querySelector('.lo-pack.ya') && !document.querySelector('.lo-pack .lo-b'); }));
+
+  console.log('═══ LA SALA ═══');
+  await A.evaluate(() => { loIr('inicio'); }); await A.click('text=Crear una liga'); await aud(A, 'crear');
+  chk('sin club elegido no se puede crear', await A.isDisabled('.lo-pie .lo-b')); await A.fill('#loLN', 'La de los martes <b>'); await A.click('.lo-seg button:text-is("6")'); await A.fill('#loHo', '22:15'); await A.press('#loHo', 'Tab'); await A.click('.lo-el button >> nth=1'); await A.click('.lo-pie .lo-b'); await A.waitForFunction(() => _LO.L); await quieto(A);
+  const id = await A.evaluate(() => _LO.L.id); chk('la hora se guarda en la del mundo y se ve en la tuya (22:15 de Buenos Aires)', await A.evaluate(() => _LO.L.hora === 75 && /22:15/.test(document.querySelector('.lo-cab').textContent)), await A.evaluate(() => _LO.L.hora));
+  chk('con una sola persona no arranca', await A.isDisabled('.lo-b:text("Empezar la liga")') && /Faltan 4 personas/.test(await A.textContent('.lo-m'))); await aud(A, 'sala');
+  const B = await abre(360, 740, 'noche', '#liga=' + id); await B.waitForSelector('#loNom'); await aud(B, 'cel cuenta'); await B.fill('#loNom', 'Beto'); await B.click('.lo-b.pri'); await B.waitForFunction(() => _LO.L); await quieto(B);
+  chk('el link lleva derecho a la sala, también si recién hacés la cuenta', await B.evaluate(i => _LO.L.id === i, id)); await aud(B, 'cel sala');
+  chk('el club que eligió otro no se puede tocar', await B.isDisabled('.lo-el button >> nth=1')); await B.click('.lo-el button:not([disabled]) >> nth=0'); await quieto(B); chk('entró', await B.evaluate(() => _LO.L.soy && _LO.L.M.length === 2));
+  const K = await A.evaluate(() => _LO.cat.clubes.filter(c => !c.pack).map(c => c.k)); for (let i = 0; i < 3; i++) { const [, o] = await s.atender({ op: 'cuenta', nom: 'Otro ' + i }, null); await s.atender({ op: 'entrar', liga: id, k: K[20 + i], id: o.cuenta.id, clave: o.clave }, null); }
+  chk('la privada no aparece en la lista pública', !(await s.atender({ op: 'publicas', ...await A.evaluate(() => JSON.parse(localStorage.getItem('dt_online'))) }, null))[1].salas.length);
+  await va(A, i => loVer(i), id); await A.click('text=Empezar la liga'); await A.waitForFunction(() => _LO.L.est === 'jugando'); await quieto(A); chk('con cinco arranca, y el sexto lo juega la máquina', await A.evaluate(() => _LO.L.C.filter(c => c.hu).length === 5 && _LO.L.C.length === 6 && _LO.L.tot === 5)); await va(B, i => loVer(i), id);
+  for (const [p, n] of [[A, ''], [B, 'cel ']]) for (const t of ['fecha', 'tabla', 'equipo', 'mercado', 'ofertas', 'nov']) { await p.evaluate(t => loTab(t), t); await aud(p, n + t); }
+
+  console.log('═══ EL EQUIPO ═══');
+  await A.evaluate(() => loTab('equipo')); chk('once en la cancha, arma el ayudante', await A.evaluate(() => document.querySelectorAll('.lo-ju').length === 11 && document.querySelector('.lo-ck input').checked));
+  const x0 = await A.evaluate(() => mio0 = _LO.L.C[_LO.L.yo].x.slice()); await A.click('.lo-ju >> nth=10'); const nu = await A.evaluate(() => document.querySelector('.lo-cand .lo-f b').textContent); await A.click('.lo-cand .lo-f >> nth=0'); await quieto(A);
+  chk('cambiar a uno lo pone, y desde ahí el equipo lo armás vos', await A.evaluate(([x, n]) => { const c = _LO.L.C[_LO.L.yo]; return c.x[10] !== x[10] && _LO.L.P[c.x[10]].n === n && !c.au; }, [x0, nu]));
+  await A.click('.lo-ju >> nth=9'); await A.click('.lo-ju >> nth=8'); await quieto(A); chk('tocando a dos se cambian entre ellos', await A.evaluate(x => { const c = _LO.L.C[_LO.L.yo]; return c.x[9] === x[8] && c.x[8] === x[9]; }, x0));
+  await A.selectOption('.lo-l0 select >> nth=0', '3-5-2'); await quieto(A); chk('otra formación deja once distintos', await A.evaluate(() => { const c = _LO.L.C[_LO.L.yo]; return c.f === '3-5-2' && new Set(c.x).size === 11; }));
+  await B.evaluate(() => loTab('equipo')); await B.click('.lo-ju >> nth=9'); await aud(B, 'cel elegir'); await B.evaluate(() => loSlot(null));
+
+  console.log('═══ NEGOCIAR ENTRE LOS DOS ═══');
+  const o = await A.evaluate(() => { const L = _LO.L, r = L.C.findIndex(c => c.un === 'Beto'), q = Object.values(L.P).filter(p => p.c === r && p.p !== 'ARQ').sort((a, b) => a.v - b.v)[8], d = Object.values(L.P).filter(p => p.c === L.yo && p.p !== 'ARQ').sort((a, b) => a.v - b.v)[6]; loTab('mercado'); loFicha(q.id); return { q: q.id, d: d.id, v: q.v }; });
+  await A.evaluate(d => loD(d), o.d); await A.fill('#loPl', '3'); await A.press('#loPl', 'Tab'); await aud(A, 'oferta'); chk('la hoja hace la cuenta de lo que das y lo que recibís', await A.evaluate(() => /Das €[\d,]+M, recibís €[\d,]+M/.test(document.querySelector('.lo-bal').textContent)));
+  await A.click('.lo-hoja .lo-b.pri'); await quieto(A); await va(B, i => loVer(i), id); chk('a Beto le llega el aviso', await B.evaluate(() => document.querySelector('.lo-nav em').textContent === '1')); await B.evaluate(() => loTab('ofertas')); await aud(B, 'cel oferta');
+  await B.click('text=Hacerle otra'); await aud(B, 'cel contra'); chk('la contraoferta arranca dada vuelta', await B.evaluate(([q, d]) => _LO.hoja.q[0] === d && _LO.hoja.d[0] === q && _LO.hoja.s === -1 && _LO.hoja.pl === 3, [o.q, o.d]));
+  await B.fill('#loPl', '4.5'); await B.press('#loPl', 'Tab'); await B.click('.lo-hoja .lo-b.pri'); await quieto(B); await va(A, i => loVer(i), id); await A.evaluate(() => loTab('ofertas')); const din = await A.evaluate(() => _LO.L.C[_LO.L.yo].din); await A.click('.lo-of .lo-b.pri'); await quieto(A);
+  chk('aceptada: los jugadores cambian de club y se paga lo pactado', await A.evaluate(([q, d, din]) => { const L = _LO.L; return L.P[q].c === L.yo && L.C[L.P[d].c].un === 'Beto' && Math.abs(L.C[L.yo].din - (din - 4.5)) < .06; }, [o.q, o.d, din]));
+  await A.evaluate(() => { loTab('mercado'); loDe('libres'); }); await A.click('.lo-li .lo-f >> nth=0'); await A.click('.lo-hoja .lo-b.pri'); await quieto(A); await va(B, i => loVer(i), id);
+  chk('el sobre por un libre lo ve sólo el que lo puso', await A.evaluate(() => Object.keys(_LO.L.B).length === 1) && await B.evaluate(() => !Object.keys(_LO.L.B).length && !JSON.stringify(_LO.L.N).includes('sobre')));
+  await A.evaluate(() => { loTab('equipo'); }); await A.evaluate(() => { const L = _LO.L, p = Object.values(L.P).find(p => p.c === L.yo && !L.C[L.yo].x.includes(p.id)); loFicha(p.id); }); await aud(A, 'vender'); await A.fill('#loPr', '6'); await A.click('.lo-hoja .lo-b.pri'); await quieto(A); chk('puesto en venta, se ve', await A.evaluate(() => /En venta/.test(document.querySelector('.lo-m').textContent)));
+
+  console.log('═══ SE JUEGA ═══');
+  s.reloj.mas += 864e5; await va(A, i => { loTab('fecha'); loVer(i); }, id); chk('al otro día la fecha ya se jugó, sin que nadie esté conectado', await A.evaluate(() => _LO.L.fe === 1 && !!_LO.L.F[0].every(m => m[2]))); await aud(A, 'fecha jugada');
+  await A.click('.lo-pt.yo >> nth=0'); await aud(A, 'partido'); await A.click('.lo-hoja .lo-b.pri'); await A.waitForSelector('#drVivo .rl-box'); await A.click('text=Ver el resultado'); await A.waitForTimeout(250);
+  chk('el partido se mira minuto a minuto y termina como dice la tabla', await A.evaluate(() => { const L = _LO.L, m = L.F[0].find(m => m[0] === L.yo || m[1] === L.yo); return document.getElementById('rlSc').textContent.replace(/\s/g, '') === m[2].gh + '–' + m[2].ga; }), await A.evaluate(() => document.getElementById('rlSc').textContent)); await A.evaluate(() => drRelatoCerrar());
+  s.reloj.mas += 864e5 * 5; await va(A, i => loVer(i), id); await va(B, i => loVer(i), id); chk('a los cinco días hay campeón y se ve en los dos', await A.evaluate(() => _LO.L.est === 'fin' && /campeón/.test(document.querySelector('.lo-camp').textContent)) && await B.evaluate(() => _LO.L.est === 'fin')); await aud(B, 'cel final');
+  const cta = await A.evaluate(() => _LO.cta.id), e = await s.A.leer('c/' + cta); await s.A.escribir('c/' + cta, { ...e.v, pend: 1 }, e.e); await A.evaluate(() => loInicio()); await A.waitForFunction(() => _LO.cta.pend === 1); await quieto(A); await A.waitForSelector('text=Ganaste un pack'); await aud(A, 'gané'); await A.click('.lo-gano .lo-b'); await A.click('.lo-pack .lo-b >> nth=1'); await quieto(A);
+  chk('el que gana elige un pack y se abren esos tres', await A.evaluate(() => document.querySelectorAll('.lo-pack.ya').length === 1 && _LO.cta.packs[0] === 2 && !_LO.cta.pend)); await A.evaluate(() => { loIr('crear'); loCrea('tipo', 'grandes'); }); chk('y se pueden usar en una liga con grandes', await A.evaluate(() => /Barcelona/.test(document.querySelector('.lo-el').textContent))); await A.evaluate(() => loCrea('tipo', 'parejo')); chk('pero no en una pareja', await A.evaluate(() => !/BarcelonaMedia/.test(document.querySelector('.lo-el').textContent)));
+
+  console.log('═══ LO DEMÁS ═══');
+  const k = await A.evaluate(() => { loIr('cuenta'); return document.querySelector('.lo-code').textContent; }), D = await abre(844, 390, 'dia', '#'); await D.evaluate(() => loAbrir()); await D.waitForSelector('#loNom'); await D.evaluate(k => { document.querySelector('.lo-det').open = true; document.getElementById('loRec').value = k; loRecupera(); }, k); await D.waitForFunction(() => _LO.cta); await quieto(D);
+  chk('con el código, la misma cuenta en otro dispositivo', await D.evaluate(() => _LO.cta.nom === 'Ana' && _LO.salas.length === 1)); await aud(D, 'acostado');
+  await D.route('**/api/liga', r => r.abort()); await D.evaluate(() => { loCerrar(); loAbrir(); }); await D.waitForSelector('text=No se pudo conectar'); chk('sin internet lo dice y deja probar de nuevo', await D.isVisible('text=Probar de nuevo')); await D.unroute('**/api/liga'); await D.click('text=Probar de nuevo'); await D.waitForSelector('text=Tus ligas'); chk('y vuelve', true);
+  chk('no toca la partida', await A.evaluate(g => JSON.stringify(typeof G === 'undefined' ? null : G) === g, G0)); await A.evaluate(() => loCerrar()); chk('cerrar vuelve al menú', await A.isVisible('#tsOnlineBtn') && await A.isHidden('#loOv'));
+  chk('todo se lee, entra en la pantalla y se puede tocar (compu, celular parado y acostado, día y noche)', !Object.keys(mira).length, mira);
+  const js = fs.readFileSync(path.join(RAIZ, 'liga-online.js'), 'utf8'), sw = fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8'); chk('sin vh ni vw pelados, sin vidrio en las filas', !/[\d.]v[hw]\b(?!,|\))/.test(js.replace(/var\(--v[hw],1v[hw]\)/g, '')) && !/backdrop-filter/.test(js)); chk('las pantallas quedan guardadas con el juego', /'liga-online\.js'/.test(sw));
+  chk('sin errores de página', !err.length, err.slice(0, 3));
+  await b.close(); await s.cerrar(); console.log(`\n${ok} ✓ · ${mal} ✗`); process.exit(mal ? 1 : 0);
+})().catch(e => { console.log('  ✗ se cortó: ' + e.message.slice(0, 400)); process.exit(1); });
