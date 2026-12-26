@@ -286,8 +286,8 @@ const ARRANCAR = (watch) => {
     f.phase = 'play'; f._rp = null;
     const p = f.my[7], g = f.opp.find(q => q.isGK);
     for (let i = 0; i < 40; i++) { if (i === 10) { p._toqK = TOQ106.chilena; p._toqT = f.ticks; } if (i === 12) { g._dvT0 = f.ticks; g._dvTc = 20; g._dvY = g.y - 60; g._dvH = 1.2; } p.x += 3; fmRpGrabar(f); f.ticks++; }
-    // 14 por jugador + 8 de la pelota (la Fase 109 sumó el pique, b._hB)
-    o.stride = f._rp.st === (f.my.length + f.opp.length) * 14 + 8;
+    // 15 por jugador + 14 de la pelota (la Fase 163 sumó qué hizo el arquero y la pelota que se dibuja)
+    o.stride = f._rp.st === (f.my.length + f.opp.length) * 15 + 14;
     const vivo = { x: p.x, k: p._toqK, t: p._toqT, gt: g._dvT0 };
     fmRpPoner(f, 20.5);
     o.toq = p._toqK === TOQ106.chilena && Math.abs((f.ticks - p._toqT) - 10.5) < 1e-6;
@@ -298,7 +298,7 @@ const ARRANCAR = (watch) => {
     g._dvT0 = 0; p._toqK = 0;
     return o;
   });
-  chk('la repetición guarda los toques y la estirada (14 por jugador)', R.stride && R.toq && R.dive);
+  chk('la repetición guarda los toques y la estirada (15 por jugador)', R.stride && R.toq && R.dive);
   chk('y se dibuja entre dos cuadros grabados', R.interp);
   chk('el estado vivo vuelve intacto', R.vuelve);
   await pg.evaluate(() => { try { fmClean(); } catch (e) { } FM = null; document.getElementById('fm-ov')?.remove(); closeMod(); });
@@ -317,9 +317,11 @@ const ARRANCAR = (watch) => {
       // la estirada: el cuerpo rueda de costado y sube
       const atR = f.myAttRight, gx = atR ? f.rightGL : f.leftGL, g = f.opp.find(q => q.isGK), gi = f.my.length + f.opp.indexOf(g);
       g.x = gx - (atR ? 40 : -40); g.y = f.VH / 2; g._dvT0 = f.ticks - 30; g._dvTc = 30; g._dvY = g.y - 60; g._dvH = 1.5; g._dvK106 = null;
-      for (let i = 0; i < 6; i++) fm3DFrame();
-      const J = _FM3.J.jugs[gi];
-      o.roll = Math.abs(J.raiz.rotation.z); o.sube = J.raiz.position.y;
+      // (Fase 163: el cuerpo se arma desde la cadera y el dibujo va con el reloj)
+      const now0 = performance.now.bind(performance); let T0 = now0(); performance.now = () => T0;
+      g._dvT0 = f.ticks - 4; for (let i = 0; i < 26; i++) { T0 += 16; f.ticks++; fm3DFrame(); } performance.now = now0;
+      const J = _FM3.J.jugs[gi], up = new THREE.Vector3(0, 1, 0).applyQuaternion(J.B.pelvis.getWorldQuaternion(new THREE.Quaternion()));
+      o.roll = Math.acos(up.y); o.sube = J.B.pecho.getWorldPosition(new THREE.Vector3()).y - 0.35; o.mano = Math.hypot(...e3dManos140(J).map((v, i) => v - [_FM3.J.toW({ x: g.x, y: 0 })[0], 1.68, _FM3.J.toW({ x: 0, y: g._dvY })[1]][i]));
       g._dvT0 = 0;
       // el lateral: la pelota en las manos, arriba de la cabeza
       const t = f.my[7]; f.phase = 'restart'; f.restart = { type: 'throw', team: 'my', x: f.VW / 2, y: 18 };
@@ -340,6 +342,7 @@ const ARRANCAR = (watch) => {
     return o;
   });
   chk('la estirada rueda el cuerpo de costado', T.roll > 1.0, 'roll ' + T.roll.toFixed(2));
+  chk('las manos llegan a donde va la pelota', T.mano < 0.75, T.mano.toFixed(2) + ' m');
   chk('y lo levanta del piso', T.sube > 0.4, T.sube.toFixed(2) + ' m');
   chk('la pelota del lateral va arriba de la cabeza', T.pelotaManos > 2.05,   // el que saca mide lo de su ficha: con 1,70 la tiene a 2,19
      T.pelotaManos.toFixed(2) + ' m');

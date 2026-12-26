@@ -27560,6 +27560,7 @@ function fmBodyBall(p,b,team){
       // tiros por equipo por partido. Un arquero de verdad la embolsa casi
       // siempre, y sólo un misil o una pelota complicada se le escapa.
       const catchProb=Math.max(0.30,Math.min(0.94,ref/100*1.02-power*0.024+(b.air>2?-0.12:0.06)));
+      const _pre163=[b.x,b.y,b.vx,b.vy,b._hL,b._hLx,b._hLg,b.air||0,b._air0||0];   // Fase 163: cómo venía (sólo para el dibujo)
       const shooter=f._lastTouch;                    // quien remató (antes de tocar el arquero)
       // Sólo es ATAJADA si lo que llega es un REMATE. Antes cualquier pelota
       // lenta que le rodaba cerca contaba como tiro al arco y como atajada:
@@ -27574,7 +27575,7 @@ function fmBodyBall(p,b,team){
         // Fase 100: si ya la tenía, no se renueva la retención (si no, la
         // pelota quieta en las manos se "volvía a agarrar" cada tick y no la
         // soltaba nunca). t0/pausa: cuándo la agarró y cuánto la aguanta.
-        if(!(f._gkHold&&f._gkHold.gk===p)){ f._gkHold={gk:p,until:f.ticks+18+~~(Math.random()*16)+(FM145.on?FM145.manos:0),t0:f.ticks,pausa:16}; fmToqueArquero(p,_h106); }
+        if(!(f._gkHold&&f._gkHold.gk===p)){ f._gkHold={gk:p,until:f.ticks+18+~~(Math.random()*16)+(FM145.on?FM145.manos:0),t0:f.ticks,pausa:16}; fmToqueArquero(p,_h106); fm163Gk(p,5,_pre163); }
         f._lastTouch=team;
         return true;
       }
@@ -27605,7 +27606,7 @@ function fmBodyBall(p,b,team){
         // pero ya sin la marca de remate: entraba por la rama de "pelota
         // suelta" y el arquero la levantaba con las manos. Medido: de cada
         // 100 remates, 14 le ganaban al arquero y sólo 4 terminaban en gol.
-        f._gkPass={gk:p,until:f.ticks+45};
+        f._gkPass={gk:p,until:f.ticks+45}; fm163Gk(p,4,_pre163);
         b._beat=f.ticks;                                // para saber en qué termina
         if(f.learn)f.learn.gkBeaten=(f.learn.gkBeaten||0)+1;
         return false;
@@ -27618,13 +27619,14 @@ function fmBodyBall(p,b,team){
         // suelta a un metro de sus manos.
         b.vx=0;b.vy=0;b.air=0;p._recvTick=f.ticks;     // va a las manos deslizándose (_gkHold)
         f._gkHold={gk:p,until:f.ticks+34+~~(Math.random()*30)+(FM145.on?FM145.manos:0),t0:f.ticks,pausa:34};
-        fmToqueArquero(p,_h106);
+        if(FM163.on&&estirada>38) f._gkHold.vuela=1;       // Fase 163: se tiró; primero se levanta y después saca
+        fmToqueArquero(p,_h106); fm163Gk(p,1,_pre163);
         fmSay('catch');
         if(f.learn)f.learn.gkCatch=(f.learn.gkCatch||0)+1;
       }else if(shooter&&shooter!==team&&Math.random()<0.55){
         // La MANOTEA afuera. Antes la pelota aparecía puesta en el banderín;
         // ahora se la ve salir y el córner lo cobra la línea de fondo.
-        fmMandarAfuera(team,(p.x<f.VW/2)?f.leftGL:f.rightGL);
+        fmMandarAfuera(team,(p.x<f.VW/2)?f.leftGL:f.rightGL); fm163Gk(p,2,_pre163);
         if(f.learn){f.learn.cGk=(f.learn.cGk||0)+1;f.learn.gkParry=(f.learn.gkParry||0)+1;}
       }else{
         // Rechaza LEJOS y hacia afuera. El rebote flojo de antes (2,2-4,4) se
@@ -27632,7 +27634,7 @@ function fmBodyBall(p,b,team){
         // fuera del área, no se la deja servida.
         const away=(p.x<f.VW/2?1:-1),sy=(b.y<f.VH/2?-1:1);
         b.vx=away*(4.4+Math.random()*3.0);b.vy=sy*(3.6+Math.random()*3.4);
-        b.air=Math.min(18,power*0.55);
+        b.air=Math.min(18,power*0.55); fm163Gk(p,3,_pre163);
         if(f.learn)f.learn.cRechace=(f.learn.cRechace||0)+1;
         if(f.learn)f.learn.gkParry=(f.learn.gkParry||0)+1;
       }
@@ -29810,18 +29812,18 @@ function fmRpToggle(btn){
 // Fase 106: además el toque que está haciendo (y hace cuánto) y la estirada
 // del arquero, guardados como EDAD y no como el tick: durante la repetición el
 // reloj del partido está quieto, así que el tick vivo no sirve.
-const _RP_POR=14;  // x, y, vx, vy, _kickT, _slideT, _diveT, _tiradoT, toque, su edad, edad de la estirada, _dvY, _dvTc, _dvH
+const _RP_POR=15;  // x, y, vx, vy, _kickT, _slideT, _diveT, _tiradoT, toque, su edad, edad de la estirada, _dvY, _dvTc, _dvH
 function fmRpGrabar(f){
-  const n=f.my.length+f.opp.length, st=n*_RP_POR+8, cap=RP.tick+24;
+  const n=f.my.length+f.opp.length, st=n*_RP_POR+14, cap=RP.tick+24;
   if(!f._rp||f._rp.st!==st) f._rp={st,cap,buf:new Float32Array(cap*st),tot:0};
   const R=f._rp, B=R.buf; let k=(R.tot%cap)*st;
   const put=p=>{ B[k++]=p.x;B[k++]=p.y;B[k++]=p.vx||0;B[k++]=p.vy||0;B[k++]=p._kickT||0;B[k++]=p._slideT||0;B[k++]=p._diveT||0;B[k++]=p._tiradoT||0;
-    B[k++]=p._toqK||0; B[k++]=p._toqK?f.ticks-(p._toqT||0):999; B[k++]=p._dvT0?f.ticks-p._dvT0:-1; B[k++]=p._dvY||0; B[k++]=p._dvTc||0; B[k++]=p._dvH||0; };
+    B[k++]=p._toqK||0; B[k++]=p._toqK?f.ticks-(p._toqT||0):999; B[k++]=p._dvT0?f.ticks-p._dvT0:-1; B[k++]=p._dvY||0; B[k++]=p._dvTc||0; B[k++]=p._dvH||0; B[k++]=p._dvR||0; };
   for(let i=0;i<f.my.length;i++)put(f.my[i]); for(let i=0;i<f.opp.length;i++)put(f.opp[i]);
-  const b=f.ball; B[k++]=b.x;B[k++]=b.y;B[k++]=b.vx||0;B[k++]=b.vy||0;B[k++]=b.air||0;B[k++]=b._air0||0;B[k++]=b._mano?f.ticks-b._mano:-1;B[k++]=b._hB||0;
+  const b=f.ball; B[k++]=b.x;B[k++]=b.y;B[k++]=b.vx||0;B[k++]=b.vy||0;B[k++]=b.air||0;B[k++]=b._air0||0;B[k++]=b._mano?f.ticks-b._mano:-1;B[k++]=b._hB||0; { const D=b._d3; B[k++]=D?D.x:b.x;B[k++]=D?D.y:b.y;B[k++]=D?D.h:-1;for(let i=0;i<3;i++)B[k++]=D?D.w[i]:0; }
   R.tot++;
 }
-const _RP_CAMPOS=['x','y','vx','vy','_kickT','_slideT','_diveT','_tiradoT','_toqK','_toqT','_dvT0','_dvY','_dvTc','_dvH'];
+const _RP_CAMPOS=['x','y','vx','vy','_kickT','_slideT','_diveT','_tiradoT','_toqK','_toqT','_dvT0','_dvY','_dvTc','_dvH','_dvR'];
 // Fase 106: `c` puede tener decimales: se dibuja entre el cuadro grabado y el
 // siguiente (en cámara lenta cada tick grabado duraba 2,5 cuadros y se veía a
 // los saltos).
@@ -29834,13 +29836,14 @@ function fmRpPoner(f,c){
     let x=B[k],y=B[k+1];
     if(sig){ const x2=B[k2],y2=B[k2+1]; if((x2-x)*(x2-x)+(y2-y)*(y2-y)<S2){ x+=(x2-x)*fr; y+=(y2-y)*fr; } }
     p.x=x;p.y=y;p.vx=B[k+2];p.vy=B[k+3];p._kickT=B[k+4];p._slideT=B[k+5];p._diveT=B[k+6];p._tiradoT=B[k+7];
-    p._toqK=B[k+8]; p._toqT=f.ticks-(B[k+9]+fr); p._dvT0=B[k+10]<0?0:f.ticks-(B[k+10]+fr); p._dvY=B[k+11]; p._dvTc=B[k+12]; p._dvH=B[k+13];
+    p._toqK=B[k+8]; p._toqT=f.ticks-(B[k+9]+fr); p._dvT0=B[k+10]<0?0:f.ticks-(B[k+10]+fr); p._dvY=B[k+11]; p._dvTc=B[k+12]; p._dvH=B[k+13]; p._dvR=B[k+14];
     k+=_RP_POR; k2+=_RP_POR; };
   for(const p of f.my)take(p); for(const p of f.opp)take(p);
   const b=f.ball; sv.push(b.x,b.y,b.vx,b.vy,b.air,b._air0,b._mano,b._hB,f.phase);
   let bx=B[k],by=B[k+1],ba=B[k+4];
   if(sig){ const x2=B[k2],y2=B[k2+1],a2=B[k2+4]; if((x2-bx)*(x2-bx)+(y2-by)*(y2-by)<S2*2.25){ bx+=(x2-bx)*fr; by+=(y2-by)*fr; } if(Math.abs(a2-ba)<8) ba+=(a2-ba)*fr; }
   b.x=bx;b.y=by;b.vx=B[k+2];b.vy=B[k+3];b.air=ba;b._air0=B[k+5];b._mano=B[k+6]<0?0:f.ticks-(B[k+6]+fr); b._hB=sig?B[k+7]+(B[k2+7]-B[k+7])*fr:B[k+7];
+  { const m=i=>sig&&Math.abs(B[k2+i]-B[k+i])<90?B[k+i]+(B[k2+i]-B[k+i])*fr:B[k+i]; b._rp3=B[k+10]<0?null:[m(8),m(9),m(10),[B[k+11],B[k+12],B[k+13]]]; }   // Fase 163
   f.phase='play';            // se dibuja como juego, sin el velo de pelota parada
 }
 function fmRpSacar(f){
@@ -29966,6 +29969,7 @@ function fmEstiradaArmar(f,team){
   const ref=(g.attrs&&(g.attrs.REF||g.attrs.ATA||g.rat))||70;
   const R=((g.r+22)+f.GH*(0.26+Math.max(0,Math.min(100,ref))/100*0.38))*(GM/f.GH)*FM76.alcance*fm147GK(g);
   const yEn=b.y+b.vy*tG;
+  g._dvR=0; g._dvAl=R*1.05;
   g._dvT0=f.ticks||0.001;                 // (0 quiere decir "no se está tirando")
   g._dvTc=tG; g._dvY=g.y+Math.max(-R*1.05,Math.min(R*1.05,yEn-g.y)); g._dvV=b.vx;
   g._dvH=fmAlturaM(Math.max(0,(b.air||0)-tG),b.air||0);
@@ -29976,7 +29980,7 @@ function fm106Post(f){
   if(!f||!f.ball)return;
   const b=f.ball, aIni=f._bAirIni||0;
   const q=f._kq, qa=f._kqA; let pateo=false;
-  if(q&&q.length){ pateo=true; for(const p of q) fmToqueClasif(f,p,aIni,false); q.length=0; }
+  if(q&&q.length){ pateo=true; f._pt163=q[q.length-1]; for(const p of q) fmToqueClasif(f,p,aIni,false); q.length=0; }
   if(qa&&qa.length){ for(const p of qa) fmToqueClasif(f,p,aIni,true); qa.length=0; }
   const a=b.air||0;
   if(pateo) b._air0=a>0?a:0;
@@ -29986,8 +29990,9 @@ function fm106Post(f){
   if(f._lat106&&f.ticks-f._lat106.t>=160){ f._lat106=null; try{ fmX('lat_sin'); }catch(e){} }
   // la estirada que no llegó a empezar se cancela si la desviaron antes
   for(const eq of [f.my,f.opp]) for(const g of eq) if(g.isGK&&g._dvT0){
+    if(FM163.on) fm163Sigue(f,g,eq);
     const el=f.ticks-g._dvT0, tc=g._dvTc||0;
-    if(el>tc+60) g._dvT0=0;
+    if(el>tc+(FM163.on?170:60)) g._dvT0=0;
     // (la tocó otro: la pelota cambió de sentido o perdió fuerza)
     else if(el<tc-Math.min(tc,24)&&((b.vx||0)*(g._dvV||0)<=0||Math.abs(b.vx||0)<Math.abs(g._dvV||0)*0.4)) g._dvT0=0;
   }
@@ -30434,6 +30439,7 @@ function fmTick(dt){
   const f=FM,k=f.keys;
   if(f.phase==='paused'||f.phase==='help')return;
   fm106Post(f);                      // Fase 106: los toques de la pelota parada (lateral…)
+  if(f.phase!=='play') fm163Bola(f); // Fase 163: la pelota que se dibuja
   // Fase 105: la repetición no cruza una pelota parada ni un saque del medio
   // (el festejo del gol mismo no corta: si no, no quedaría nada que repetir)
   if(f._var){ fm146VarTick(f,dt); return; }   // Fase 146: todo espera al VAR
@@ -30667,6 +30673,7 @@ function fmTick(dt){
   if(FM146.on&&FM142.on){ if(f._var146===undefined) f._var146=hayVar(f.m); fm146DudaTick(f); if(f.phase==='goal_my'||f.phase==='goal_opp') fm146Gol(f); else fm146VarMira(f); }   // Fase 146
   fmMedir(f);                        // Fase 141: qué está haciendo cada equipo
   fm106Post(f);                      // Fase 106: qué toque fue cada uno, y la estirada del arquero
+  fm163Bola(f);                      // Fase 163: la pelota que se dibuja
   fmRpGrabar(f);                     // Fase 105: lo último que pasó, para la repetición del gol
   document.getElementById('fm-pw')&&(document.getElementById('fm-pw').style.display='none');
 }
@@ -32343,7 +32350,7 @@ function fm145Espacio(f,dt){
 // alguien se mostró (o se cansa de esperar). Antes salía al medio segundo.
 function fm145Aguanta(f,p,team,h){
   if(!FM145.on||!FM142.on) return false; const a=f.ticks-(h.t0||f.ticks), ti=team==='my'&&f.ord?f.ord.tiempo:0;
-  if(ti<0) return a<30; if(a<FM145.manosMin) return true; if(a>=FM145.manos) return false; if(ti>0) return true;
+  if(ti<0) return a<(h.vuela?FM163.manosVuelo:30); if(a<(h.vuela?FM163.manosVuelo:FM145.manosMin)) return true; if(a>=FM145.manos) return false; if(ti>0) return true;
   if(h.mir&&a<h.mir) return !h.ok; h.mir=a+8;
   const E=team==='my'?f.my:f.opp, V=team==='my'?f.opp:f.my; let ok=false;
   for(const t of E){ if(t===p||t._sentOff) continue; const d=Math.hypot(t.x-p.x,t.y-p.y); if(d<130||d>820) continue; let l=1e9; for(const o of V) if(!o.isGK&&!o._sentOff) l=Math.min(l,Math.hypot(o.x-t.x,o.y-t.y)); if(l>175){ ok=true; break; } }
@@ -32978,7 +32985,7 @@ function fm142Penal(f,r,t,E,V,s,gx,mid,hum,listo){
   const real=Math.abs(off)<GM*0.30?0:Math.sign(off), adentro=Math.abs(off)<GM-4&&h<2.40; let ataja=false;
   if(adentro&&g){ const p=dv===real?cl142(0.60+(ref-75)/150-(pw-9)*0.05-Math.max(0,Math.abs(off)/GM-0.72)*0.9-Math.max(0,h-1.3)*0.22,0.10,0.85):0.02; ataja=R()<p; }
   const dx=gx+s*4-b.x, dy=mid+off-b.y, dd=Math.hypot(dx,dy)||1; b.vx=dx/dd*pw; b.vy=dy/dd*pw; b.air=0; b.isShot=r.team; t._solto=f.ticks; f._fmScorer=t; fmPatea(t); fmRemateAlto(f,r.team,h); fmSndKick(1); fmStat(r.team,'shots');
-  if(g){ g.x=gx-s*6; const tc=Math.abs((g.x-b.x)/(b.vx||1)); g._dvT0=f.ticks||0.001; g._dvTc=tc; g._dvV=b.vx; g._dvY=ataja?b.y+b.vy*tc:g.y+dv*GM*0.80+(dv?0:0.1); g._dvH=ataja?h:0.5+R()*0.7; f._gkPass={gk:g,until:f.ticks+120}; f._pen142={g,ataja,x:g.x,s,t:f.ticks,sale:R()<0.45}; if(ataja) fmStat(r.team,'sot'); }
+  if(g){ g.x=gx-s*6; const tc=Math.abs((g.x-b.x)/(b.vx||1)); g._dvT0=f.ticks||0.001; g._dvTc=tc; g._dvV=b.vx; g._dvY=ataja?b.y+b.vy*tc:g.y+dv*GM*0.80+(dv?0:0.1); g._dvH=ataja?h:0.5+R()*0.7; g._dvR=ataja?3:4; f._gkPass={gk:g,until:f.ticks+120}; f._pen142={g,ataja,x:g.x,s,t:f.ticks,sale:R()<0.45}; if(ataja) fmStat(r.team,'sot'); }
   fmX('pen_'+(ataja?'atajado':adentro?'gol':'afuera')); if(!ataja&&adentro) try{ fmRelato('⚽ '+t.name+' engaña al arquero…'); }catch(e){} listo(); return true;
 }
 // lo que sigue al penal: la atajada
@@ -33134,6 +33141,7 @@ function fm153Arquero(f,dt){
   g.x=cl142(g.x,Math.min(own+s*10,own+s*15*fmPxM),Math.max(own+s*10,own+s*15*fmPxM)); g.y=cl142(g.y,mid-19*23.5,mid+19*23.5);
   let q=null; if((K.z||K.c)&&H.sA){ f.chargeA=Math.min(1,(f.chargeA||0)+fmCargaPaso(dt)*0.7); H.cg=1; } else if(H.cg) q='largo'; if(!q&&K.x&&H.sB) q='corto';
   if(!q&&f.ticks-H.h0>(H.toco||H.idle<240?FM153.arq:FM153.limSolo)){ if(H.cg) q='largo'; else { H.solo=1; H.until=f.ticks+40; f._auto=true; f._idleT=999; f._blanco153=null; return false; } }
+  if(H.vuela&&f.ticks-H.t0<FM163.manosVuelo){ if(q){ H.q3=q; H.p3=f.chargeA; } q=null; if(H.q3) H.cg=0; } else if(!q&&H.q3){ q=H.q3; f.chargeA=H.p3; }   // Fase 163: todavía se está levantando
   if(!q) return true;
   const pow=f.chargeA||0.3; f.chargeA=0; f._gkHold=null; f._gkPass={gk:g,until:f.ticks+30}; g._sacoT=f.ticks; g._saqueCorto=0; b.x=g.x+s*15; b.y=g.y; b.air=0; b.isShot=null; b._hL=null; f._lastPasser={team:'my',i}; f._bloqA=f._bloqB=f._bloqC=1; f._blanco153=null;
   if(q==='corto'){ fmPass(i,false,dir); if(!(Math.hypot(b.vx,b.vy)>0.5)) fm153Largo(f,i,dir,0.1); } else fm153Largo(f,i,dir,pow);
@@ -35265,7 +35273,7 @@ function fmDrawSim(cv,ctx){
   f.my.forEach(p=>drawToken(p,true));
 
   // PELOTA
-  const airH=Math.min(48,fmAlturaPelota(f)*6);   // Fase 106: la parábola entera
+  const _p3=fm163Pos(f), airH=Math.min(48,(_p3?_p3[2]:fmAlturaPelota(f))*6);   // Fase 106: la parábola entera
   ctx.beginPath();ctx.ellipse(b.x+airH*.2,b.y+6,7,3,0,0,Math.PI*2);
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.fill();
   ctx.beginPath();ctx.arc(b.x,b.y-airH,9,0,Math.PI*2);
@@ -35787,7 +35795,7 @@ function fmDraw(){
       ctx.beginPath();ctx.arc(qx,qy-52*sc6*1.06,r6,0,Math.PI*2);ctx.fillStyle='#f4f4f4';ctx.fill();
       ctx.strokeStyle='#555';ctx.lineWidth=.8;ctx.stroke(); return;
     }
-    const z=Math.min(78,fmAlturaPelota(f)*10.4);    // Fase 106: la parábola sobre el vuelo entero (10,4 px por metro)
+    const _p3=fm163Pos(f), z=Math.min(78,(_p3?_p3[2]:fmAlturaPelota(f))*10.4);    // Fase 106: la parábola sobre el vuelo entero (10,4 px por metro)
     const bspd=Math.hypot(b.vx||0,b.vy||0);
     const[bx3,by3]=P(b.x,b.y,z);
     const[shx,shy]=P(b.x,b.y,0);
@@ -39603,7 +39611,7 @@ function offlineRegistrar(){
 // presidente estaba mirando la 140 con la 147 ya publicada. El navegador revisa
 // sw.js; si hay uno nuevo, aparece un aviso para actualizar (nunca adentro de un
 // partido, y guarda antes). ⚠️ DT_VERSION va igual que DT_VER de sw.js.
-const DT_VERSION='v162';
+const DT_VERSION='v163';
 function verTxt(){ return 'Versión '+DT_VERSION.replace(/^v/,'').replace(/-1$/,'').replace('-','.'); }
 async function verMirar(){
   if(!offlineSoportado()) return false;
@@ -41779,7 +41787,7 @@ function e3dPosar140(J,o){
   const L=(0.98+0.84*mv)*(1-0.17*J.lle)*(G7?0.96+0.08*est:1); J.fase=(J.fase+dist/(L*esc))%1; J.ph=J.fase*6.283185; const f=J.fase, C=Math.cos(6.283185*f), S2=Math.sin(6.283185*f);
   const rel=_angd(dir,J.yaw); J.rel=_angd(J.rel||0,0)+_angd(rel,J.rel||0)*Math.min(1,dts*14); const cf=Math.cos(J.rel), cl=Math.sin(J.rel), haciaA=Math.max(0,cf);
   // fundido al cambiar de gesto
-  const M2=o.mm&&!salta?mov162():null, mm=M2&&!(an&&SOLO162[an.k])&&!o.barrida&&!o.caido&&!o.tirado&&!o.brazosArriba&&!(o.salto>0.03);
+  const M2=o.mm&&!salta?mov162():null, mm=M2&&!(an&&SOLO162[an.k]&&!(FM163.on&&an.k==='lleva'))&&!o.barrida&&!o.caido&&!o.tirado&&!o.brazosArriba&&!(o.salto>0.03);
   const ke=mm?'mm'+(o.animo||''):an?an.k+(an.tipo||''):o.barrida?'barr':o.caido?'caido':o.toque?'toque':o.animo||(o.tirado?'tir':'n');
   if(ke!==J.ke){ J.todos.forEach((b,i)=>J.de[i].copy(b.quaternion)); J.dey=J.yy||0; J.dep=B.pelvis.position.y; J.w=J.ke?1:0; J.dur=an&&an.k==='estirada'?0.03:ke==='toque'?0.05:0.13; J.ke=ke; }
   if(mm){ e3dMover162(J,o,M2,ah,dts,x,z,esc,cerca,sem); return; }
@@ -41896,6 +41904,7 @@ function _e3dAnimo140(J,a,t,sem){
 function _e3dGesto140(J,A){
   const B=J.B, PI=Math.PI, u=A.u||0, arco=Math.sin(PI*Math.min(1,u)), k=A.k; let y=0;
   const br=(xI,zI,cI,xD,zD,cD)=>{ B.homI.rotation.set(xI,0,-zI); B.codoI.rotation.set(cI,0,0); B.homD.rotation.set(xD,0,zD); B.codoD.rotation.set(cD,0,0); }, br2=(X,Z,c)=>br(X,Z,c,X,Z,c);
+  if(k==='saca163') return _saca163(J,A);
   if(TOQ106[k]>=9){ const v=_e3dGesto143(J,A,br,br2); if(v!==null) return v; }
   if(k==='estirada'){ const e=A.e, s=-A.rs;            // rs>0: raíz gira +z → cae hacia −x
     if(A.tipo==='frente'){ J.cuerpo.rotation.x=0.10*e; B.pelvis.position.y=0.95-0.36*e; B.pelvis.rotation.x=0.45*e; B.cintura.rotation.x=0.28*e; B.pecho.rotation.x=0.22*e;
@@ -41949,7 +41958,7 @@ function e3dFichas140(L){
 // ⚠️ Todo es dibujo: el motor manda la posición y acá sólo se ve cómo se mueve.
 //    Los pies se clavan en el pasto con cinemática inversa, así que no patinan.
 // ⚠️ Sin mov3d.js (una carpeta vieja) queda la zancada de la Fase 140.
-const FM162={on:true, busca:0.14, medio:0.11, sesgo:0.40, pie:0.055, lean:0.45, hold:7, alcanza:22, bola:1.12,
+const FM162={on:true, busca:0.14, medio:0.11, sesgo:0.40, pie:0.055, lean:0.45, hold:7, alcanza:28, bola:1.12,
   cam:true, camD:49, camP:0.47, camF:22.5};
 // los gestos de cuerpo entero siguen saliendo de su propia pose; el resto (un
 // regate, un cabezazo, un aplauso) va encima del movimiento
@@ -42108,7 +42117,7 @@ function e3dMover162(J,o,M,ah,dts,x,z,esc,cerca,sem){
 // pelota se dibuja unos ticks más tarde, sale cuando el pie le pega y en un
 // tercio de segundo alcanza a la del motor. Y al conducir va por delante: un
 // toque cada tanto, más largo cuanto más rápido va.
-function e3dPelota162(R,todos,jugs,q,dts){ const f=FM, tk=f.ticks+(f._rpOn?0:Math.min(1,f.acc||0)), H=R.h162||(R.h162=[]), E=E3_ESC, u=H[H.length-1];
+function e3dPelota162(R,todos,jugs,q,dts){ R.lag162=0; const f=FM, tk=f.ticks+(f._rpOn?0:Math.min(1,f.acc||0)), H=R.h162||(R.h162=[]), E=E3_ESC, u=H[H.length-1];
   if(f._rpOn||(u&&(tk<u[0]||Math.hypot(u[1]-q[0],u[2]-q[1])>6))){ H.length=0; R.k162=null; R.o162=null; if(f._rpOn) return q; }
   if(!u||tk>u[0]||!H.length){ H.push([tk,q[0],q[1],q[2]]); if(H.length>70)H.shift(); }
   let [bx,bz,alt]=q;
@@ -42124,12 +42133,21 @@ function e3dPelota162(R,todos,jugs,q,dts){ const f=FM, tk=f.ticks+(f._rpOn?0:Mat
   if(!va) R.c162=null;
   const O=R.o162||(R.o162=[0,0]), ko=va?Math.min(1,dts*30):Math.min(1,dts*9); O[0]+=(ox-O[0])*ko; O[1]+=(oz-O[1])*ko;
   // recién pateada
-  let K=R.k162; { let pk=null; for(const p of todos) if(p._toqK===TOQ106.pie&&p._toqT!=null&&f.ticks-p._toqT>=0&&f.ticks-p._toqT<4&&(!pk||p._toqT>pk._toqT)) pk=p;
+  let K=R.k162; const K0=K; { let pk=null; for(const p of todos) if(p._toqK===TOQ106.pie&&p._toqT!=null&&f.ticks-p._toqT>=0&&f.ticks-p._toqT<4&&(!pk||p._toqT>pk._toqT)) pk=p;
     if(pk&&(!K||K.t!==pk._toqT)){ const i=todos.indexOf(pk); K=R.k162={t:pk._toqT,i,h:jugs[i]&&jugs[i].m162?e3dHold162(pk):0}; } }
-  if(K){ const ag=tk-K.t, h=K.h, lag=ag<h?ag:h*Math.max(0,1-(ag-h)/FM162.alcanza); if(ag>h+FM162.alcanza||ag<0) R.k162=null;
+  if(K){ const ag=tk-K.t, h=K.h, lag=ag<h?ag:h*Math.max(0,1-(ag-h)/FM162.alcanza); if(ag>=0&&ag<=h+FM162.alcanza) R.lag162=lag; if(ag>h+FM162.alcanza||ag<0) R.k162=null;
     else if(h>0){ const t=tk-lag; let j=H.length-1; while(j>0&&H[j-1][0]>=t) j--; const B=H[j], A=H[Math.max(0,j-1)], w=B[0]>A[0]?_cl((t-A[0])/(B[0]-A[0]),0,1):1; bx=_lp(A[1],B[1],w); bz=_lp(A[2],B[2],w); alt=_lp(A[3],B[3],w);
-      const Jk=jugs[K.i], s=Jk.A.zurdo?-1:1, ws=_ss(0,h*0.85,ag)*(1-_ss(h,h+9,ag)); if(ws>0&&alt<0.6){ const y=Jk.yaw, fx=0.56*E, sx=s*0.09*E, X=Jk.raiz.position.x+Math.sin(y)*fx+Math.cos(y)*sx, Z=Jk.raiz.position.z+Math.cos(y)*fx-Math.sin(y)*sx; if(Math.hypot(X-bx,Z-bz)<1.8){ bx=_lp(bx,X,ws); bz=_lp(bz,Z,ws); } } } }
-  return [bx+O[0],bz+O[1],alt]; }
+      const Jk=jugs[K.i], s=Jk.A.zurdo?-1:1, ws=_ss(0,h*0.85,ag)*(1-_ss(0.7,1.5,alt));
+      // Fase 163: sale desde el pie; lo que la corrimos hasta ahí se va apagando en el camino (antes la soltaba de golpe)
+      if(FM163.on&&ag>=h){ if(!K.of&&K.pie){ const j0=H.findIndex(q=>q[0]>=K.t), Q=H[Math.max(0,j0)]; K.of=[K.pie[0]-Q[1],K.pie[1]-Q[2]]; } if(K.of){ const e=1-_ss(0,FM162.alcanza,ag-h); bx+=K.of[0]*e; bz+=K.of[1]*e; if(K.alt) alt=Math.max(alt,K.alt*(1-_ss(0,12,ag-h))); } }
+      else if(ws>0&&(FM163.on||alt<0.6)){ const S3=todos[K.i]._saca163, dm=S3&&S3.t===K.t; if(dm){ const m=e3dMano163(Jk); bx=m.x; bz=m.z; alt=Math.max(0,m.y-0.18); K.pie=[bx,bz]; K.alt=alt; }
+        else if(FM163.on&&alt>0.25) alt=_lp(alt,0.25,ws); const y=Jk.yaw, fx=0.56*E, sx=s*0.09*E, X=dm?99999:Jk.raiz.position.x+Math.sin(y)*fx+Math.cos(y)*sx, Z=Jk.raiz.position.z+Math.cos(y)*fx-Math.sin(y)*sx; if(Math.hypot(X-bx,Z-bz)<1.8){ bx=_lp(bx,X,ws); bz=_lp(bz,Z,ws); K.pie=[bx,bz]; } } } }
+  bx+=O[0]; bz+=O[1];
+  // Fase 163: al cambiar de dueño o de toque no pega saltos
+  if(FM163.on){ const U=R.u163; if(U&&tk>=U[3]&&tk-U[3]<8&&(R.k162!==K0)){ const d=[U[0]+U[4]-bx,U[1]+U[5]-bz,U[2]-alt]; if(Math.hypot(d[0],d[1])<3) R.z163={d,t:tk}; }
+    let x0=bx,z0=bz; const Z=R.z163; if(Z){ const e=1-_ss(0,9,tk-Z.t); if(e<=0||tk<Z.t) R.z163=null; else { bx+=Z.d[0]*e; bz+=Z.d[1]*e; alt=Math.max(0,alt+Z.d[2]*e); } }
+    const v=U&&tk>U[3]&&tk-U[3]<4?[bx-U[0],bz-U[1]]:[0,0], m=Math.hypot(v[0],v[1]); if(m>0.8){ v[0]*=0.8/m; v[1]*=0.8/m; } R.u163=[bx,bz,alt,tk,v[0],v[1]]; }
+  return [bx,bz,alt]; }
 function e3dHold162(p){ return !FM.watch&&FM.my[FM.ctrl]===p?3:FM162.hold; }
 // La cámara de juego mira de lejos y con zoom, como una transmisión: todos se ven
 // del mismo tamaño y se deslizan parejo. Queda adentro de la platea, así que lo
@@ -42139,6 +42157,241 @@ function fm162Cam(cam,cx,cz,lz,zoom){ const d=FM162.camD, p=FM162.camP+0.13*_ss(
 function fm162Near(E,cam,cine){ const v=_FM3.near162&&!cine&&!FM._rpOn; _FM3.near162=0; let n=0.5; if(v){ cam.fov=FM162.camF; const f=cam.fov*Math.PI/360, p=Math.asin(_cl(-cam.getWorldDirection(_q1.nv||(_q1.nv=new THREE.Vector3())).y,-1,1)); n=Math.max(0.5,(cam.position.z-(E.A/2+3.2))/(Math.cos(p)-Math.tan(f)*Math.sin(p))); }
   if(Math.abs(cam.near-n)>0.02||cam._f162!==cam.fov){ cam.near=n; cam._f162=cam.fov; cam.updateProjectionMatrix(); } }
 // <<fin fase 162>>
+// <<fase 163>>
+// ═══════════════════════════════════════════════════════════════════════
+// FASE 163 — LA PELOTA PESA Y EL ARQUERO SE TIRA DE VERDAD
+// ═══════════════════════════════════════════════════════════════════════
+// ⚠️ Todo es dibujo: el motor manda dónde está la pelota y qué pasó; acá sólo se
+//    decide cómo se ve llegar de un lado a otro. No usa azar ni escribe nada que
+//    lea el partido (el arnés da lo mismo, partido por partido).
+// La pelota (fm163Bola) tiene su propia altura con gravedad: pica con lo que
+// traía, da saltitos cuando la pegan fuerte, cae cuando la controlan arriba, dobla
+// en el aire según con qué pie le pegaron y gira como corresponde. b._d3 es lo que
+// se dibuja: {x,y (px del motor), h (m), w (giro)}.
+const FM163={on:true, g:0.0046, bote:{soleado:0.56,lluvia:0.46,barro:0.25}, boteTope:0.105,
+  salto:0.012, saltoMax:0.036, amort:0.86, curvaPase:0.022, curvaTope:1.05, curvaTiro:0.30, giroMax:0.95,
+  mano:0.35, vuelta:0.045, gC:0.0026, manosVuelo:84};
+// quién le pegó y desde dónde sale el próximo vuelo
+function fm163Lado(p){ const z=p&&p._fi&&p._fi.foot, n=p?_h99((p.full||p.name||'')+'|'+(FM.ticks|0)):0.5, zur=/izq|left|zurd/i.test(z||''); return ((zur?1:-1)*(n<0.76?1:-1)); }
+function fm163Bola(f){
+  const b=f&&f.ball; if(!b||!FM163.on) return; const T=f.ticks||0, kick=f._pt163; f._pt163=null;
+  const a=b.air||0, tiro=!(a>0)&&b._hL>0&&b._hLx!=null, v=Math.hypot(b.vx||0,b.vy||0), K=fm131PxM(f), play=f.phase==='play';
+  let D=b._d3;
+  const he=a>0?fmAlturaM(a,b._air0||a):tiro?fmRemateH(b):0;
+  if(!D||Math.hypot(b.x-D.ex,b.y-D.ey)>230){ b._d3={x:b.x,y:b.y,h:he,vh:0,w:[0,0,0],ex:b.x,ey:b.y,evx:b.vx||0,evy:b.vy||0,rx:0,ry:0,a,q:0,g:FM163.g,c:null,H:[],t:T}; return; }
+  const h0=D.h, x0=D.x, y0=D.y, ve=Math.hypot(D.evx,D.evy);
+  D.H.push(b.x,b.y,he); if(D.H.length>120) D.H.splice(0,D.H.length-120);
+  // lo que el motor la corrió de golpe se absorbe en unos cuadros
+  if(!kick){ const jx=b.x-(D.ex+D.evx), jy=b.y-(D.ey+D.evy), j=Math.hypot(jx,jy); if(j>6&&j<=230){ D.rx-=jx; D.ry-=jy; } }
+  D.rx*=FM163.amort; D.ry*=FM163.amort;
+  // con la mano: la que sale rasante o corta de las manos del arquero
+  if(kick&&kick.isGK&&D.mano&&!tiro&&v*Math.max(a,1)*0.0378<32) kick._saca163={t:kick._toqT,alto:a>0};
+  D.mano=!!(f._gkHold&&f._gkHold.enMano);
+  const ev=f._ev163&&T-f._ev163.t<(f._ev163.k===2||f._ev163.k===3?58:200)&&T>=f._ev163.t?f._ev163:null, H=f._gkHold;
+  let X=b.x+D.rx, Y=b.y+D.ry, h=h0;
+  if(ev&&!(kick&&T>ev.t)&&play&&(ev.k!==4)){
+    const n=T-ev.t; D.c=null;
+    if(n<ev.tau){ X=ev.x+ev.vx*n; Y=ev.y+ev.vy*n; const u=n/ev.tau; h=_lp(h0+D.vh*0.9,_lp(ev.h0,ev.h,u),0.5); D.rx=X-b.x; D.ry=Y-b.y; }
+    else if(ev.k===1||ev.k===5){ if(!ev.en){ ev.en=1; } X=x0+(b.x-x0)*0.10; Y=y0+(b.y-y0)*0.10; h=h0+(0.95-h0)*0.10; D.rx=X-b.x; D.ry=Y-b.y; if(!H||H.gk!==ev.g) f._ev163=null; }
+    else { const m=n-ev.tau, L=Math.round(ev.tau*Math.max(0,1-m/42)), i=Math.max(0,D.H.length-3*(L+1)), F=Math.pow(1-_cl(m/36,0,1),1.6);
+      if(!ev.en){ ev.en=1; ev.rx=x0-D.H[i]; ev.ry=y0-D.H[i+1]; ev.rh=h0-D.H[i+2]; }
+      X=D.H[i]+ev.rx*F; Y=D.H[i+1]+ev.ry*F; h=Math.max(0,D.H[i+2]+ev.rh*F); D.rx=X-b.x; D.ry=Y-b.y; if(m>42) f._ev163=null; }
+    D.a=a; D.vh=h-h0; D.q=0;
+  } else if(!play&&!/^goal/.test(f.phase)){                     // pelota parada: donde la pone el motor
+    h=h0+(fmAlturaPelota(f)-h0)*0.25; D.vh=0; D.c=null; D.a=0; D.q=0;
+  } else if(H&&H.gk&&H.enMano){ h=h0+(0.95-h0)*0.15; D.vh=0; D.c=null; D.a=0; }
+  else {
+    const nuevo=(kick&&(a>0||tiro))||a>D.a+0.5||(tiro&&b._hLx!==D.hx);
+    if(nuevo){
+      if(D.c){ D.rx+=D.cx||0; D.ry+=D.cy||0; }
+      const L=Math.abs((b._hLg||0)-b.x), n=a>0?a*0.55:Math.min(46,0.75*L/Math.max(1,Math.abs(b.vx||1)));
+      D.r={h:h0-he,n:Math.max(8,n),i:0}; D.c=null; D.cx=D.cy=0; D.vuela=a; D.g0=a>16?_cl(8*fmAlturaM(a/2,a)/(a*a),0.0032,0.0075):FM163.g;
+      // el efecto: dobla en el aire y llega adonde iba
+      const d=(a>0?v*a*0.95:L)/K; let A=0; if(kick&&!b._fk142&&!b._spin&&!(kick.isGK)){ A=a>0?(a>30?Math.min(FM163.curvaTope,d*FM163.curvaPase):0):d>9?Math.min(0.5,FM163.curvaTiro*d/18):0; }
+      const s=fm163Lado(kick); if(A>0.06) D.c={A:A*K*s,ux:b.vx/(v||1),uy:b.vy/(v||1),x:b.x,a,L:Math.max(1,L),tiro:!(a>0)};
+      // con qué giro sale: el pelotazo con efecto para atrás, el centro de costado
+      const w=a>30?-0.34:a>0?-0.12:0.10, z=D.c?s*(a>0?0.30:0.36):b._spin||b._fk142?0.42*Math.sign(b._spin||1):0.05*s; D.w=[w*(b.vy||0)/(v||1),z,-w*(b.vx||0)/(v||1)];
+    }
+    if(!nuevo&&a>0&&D.a-a>3) D.r={h:h0-he,n:Math.max(5,a),i:0};          // la bajaron en el aire
+    if(a>0||tiro){
+      const R=D.r||(D.r={h:h0-he,n:14,i:0}); R.i++; const k=Math.max(0,1-R.i/R.n); h=Math.max(0,he+R.h*Math.pow(k,1.4)); D.vh=h-h0;
+      const c=D.c; if(c){ const u=_cl(c.tiro?Math.abs(b.x-c.x)/c.L:(c.a-a)/c.a,0,1), s=c.A*Math.pow(Math.sin(Math.PI*u),1.5); D.cx=-c.uy*s; D.cy=c.ux*s; X+=D.cx; Y+=D.cy; }
+      D.w=D.w.map(q=>q*0.997); D.aire=1;
+    } else {
+      if(D.c){ D.rx+=D.cx||0; D.ry+=D.cy||0; X=b.x+D.rx; Y=b.y+D.ry; D.c=null; D.cx=D.cy=0; }
+      const cl=window.matchWeather||'soleado', e=FM163.bote[cl]||0.56;
+      let cerca=1e9; for(const eq of [f.my,f.opp]) for(const q of eq){ const d=Math.hypot(q.x-b.x,q.y-b.y)-q.r; if(d<cerca) cerca=d; }
+      const manso=cerca<14&&v<2.7;                              // la está dominando alguien
+      if(D.a>0&&h0<0.30&&!manso){ h=0; D.vh=Math.min(FM163.boteTope,e*Math.max(Math.abs(D.vh),D.vuela>16?D.g0*D.vuela*0.5:0)); D.g=D.g0; pica(D,b,v,K); }
+      else {
+        if(kick&&v>2.4&&h0<0.10) D.vh=Math.max(D.vh,Math.min(FM163.saltoMax,FM163.salto*(v-2)*(0.7+0.6*_h99('s'+(T|0)))));
+        else if(ve>2.4&&v<ve*0.72&&h0<0.10) D.vh=Math.max(D.vh,0.016+0.006*_h99('c'+(T|0)));          // el control la levanta apenas
+        D.g+=(FM163.g-D.g)*0.03; if(D.a>0||D.hx!=null) D.vh=Math.min(D.vh,0.02);                       // la cortaron en el aire: no sigue subiendo
+        const g=manso?0.0125:D.g; D.vh-=g; if(manso&&h0>0.15) D.vh=Math.min(D.vh,0); h=(h0+D.vh)*(manso&&h0>0.5?0.95:1);
+        if(h<=0){ h=0; const z=-D.vh; if(z>(manso?0.045:0.011)){ D.vh=z*(manso?0.25:e); pica(D,b,v,K); } else D.vh=0; } }
+      if(h<=0.02){ const w=v*fmMxPx(f)/(0.11*E3_ESC*FM162.bola), m=0.10; const q=[w*(b.vy||0)/(v||1),0,-w*(b.vx||0)/(v||1)]; for(let i=0;i<3;i++) D.w[i]+=(q[i]-D.w[i])*(ve<0.1?1:m+(v<2.2?0.25:0)); } else D.w=D.w.map(q=>q*0.997);
+      D.aire=h>0.02?1:0;
+    }
+    D.a=a; D.hx=tiro?b._hLx:null;
+  }
+  D.px=x0; D.py=y0; D.ph=h0; D.x=X; D.y=Y; D.h=h; D.ex=b.x; D.ey=b.y; D.evx=b.vx||0; D.evy=b.vy||0; D.t=T; D.n=(D.n||0)+1;
+  // al picar el pasto la agarra: pierde el giro raro y toma el de rodar
+  function pica(D,b,v,K){ const w=v*fmMxPx(f)/(0.11*E3_ESC*FM162.bola), q=[w*(b.vy||0)/(v||1),0,-w*(b.vx||0)/(v||1)]; for(let i=0;i<3;i++) D.w[i]+=(q[i]-D.w[i])*0.45; D.w[1]*=0.6; D.pico=T; }
+}
+function fmMxPx(f){ return 105/((f.rightGL-f.leftGL)||1); }
+// dónde se dibuja ahora mismo (entre el tick anterior y éste)
+function fm163Pos(f){ const b=f&&f.ball; if(!FM163.on||!b||f._var) return null; if(f._rpOn) return b._rp3||null; const D=b._d3; if(!D||D.px==null||Math.hypot(b.x-D.ex,b.y-D.ey)>45+Math.hypot(D.evx,D.evy)) return null;
+  const u=FM106.interp&&f._iOk?_cl(f.acc||0,0,1):1; if(Math.hypot(D.x-D.px,D.y-D.py)>90) return [D.x,D.y,D.h,D.w]; return [_lp(D.px,D.x,u),_lp(D.py,D.y,u),Math.max(0,_lp(D.ph,D.h,u)),D.w]; }
+// lo que hizo el arquero: 1 la agarra · 2 la manotea afuera · 3 la rechaza ·
+// 4 no llega · 5 toma una que venía mansa. El motor lo decide cuando la pelota
+// entra en su alcance (a un par de metros); acá se la ve llegar a las manos.
+function fm163Gk(p,k,P){ const f=FM; if(!FM163.on||!f||!P) return; const [x,y,vx,vy,hL,hLx,hLg,air,air0]=P, K=fm131PxM(f), v=Math.hypot(vx,vy), T=f.ticks||0.001;
+  if(k===4){ p._dvR=4; return; }
+  let tau, X, Y; const s=p.x<f.VW/2?1:-1;
+  if(k===5){ const d=Math.hypot(p.x+s*FM163.mano*K-x,p.y-y); tau=Math.round(_cl(v>0.4?d/v:14,9,16)); X=p.x+s*FM163.mano*K; Y=y+(p.y-y)*0.75; }
+  else { tau=Math.round(_cl((Math.abs(p.x-x)-FM163.mano*K)/Math.max(1,Math.abs(vx)),0,12)); X=x+vx*tau; Y=y+vy*tau; }
+  const at=n=>{ if(hL>0&&hLx!=null){ const L=hLg-hLx, q=Math.abs(L)<1?1:_cl((x+vx*n-hLx)/L,0,1.3); return hL*(1.6*q-0.6*q*q); } return fmAlturaM(Math.max(0,air-n),air0||air); };
+  const D=f.ball._d3, h0=D?D.h:at(0), h=k===5?Math.max(0,Math.min(h0,at(tau))):at(tau);
+  f._ev163={g:p,k,t:T,x,y,vx:tau?(X-x)/tau:0,vy:tau?(Y-y)/tau:0,tau:Math.max(tau,0),h0,h};
+  if(!p._dvT0||T-p._dvT0>(p._dvTc||0)+10){ p._dvT0=T; p._dvTc=Math.max(tau,k===5?9:4); p._dvK106=null; } else { p._dvTc=T-p._dvT0+tau; p._dvK106=Math.round(Y*10)+'|'+Math.round(p._dvTc*10); }
+  p._dvY=Y; p._dvH=h; p._dvR=k; }
+// mientras el remate viaja, la atajada se sigue ajustando a dónde le va a pasar
+function fm163Sigue(f,g,eq){ const b=f.ball; if(g._dvR||f.phase!=='play'||!b.isShot||b.isShot===(eq===f.my?'my':'opp')||b.vx*(g._dvV||0)<=0) return; const K=fm131PxM(f), t=(Math.abs(g.x-b.x)-FM163.mano*K)/Math.max(0.5,Math.abs(b.vx)); if((g.x-b.x)*b.vx<=0||!(t>1)) return;
+  g._dvTc=f.ticks-g._dvT0+t; const y=b.y+b.vy*t, R=g._dvAl||90; g._dvY=g.y+_cl(y-g.y,-R,R); g._dvH=b._hL>0&&b._hLx!=null?fmRemateH(b,b.x+b.vx*t):fmAlturaM(Math.max(0,(b.air||0)-t),b._air0||b.air||0); if(g._dvTipo106&&g._dvK106) g._dvK106=Math.round(g._dvY*10)+'|'+Math.round(g._dvTc*10); }
+// ── el cuerpo del arquero ──────────────────────────────────────────────
+// Todo se arma alrededor del momento en que la pelota llega a las manos (c=0,
+// en ticks): se agacha y carga la pierna, empuja, vuela con su peso, cae de
+// costado, se queda con la pelota contra el pecho, apoya la rodilla y se para.
+// Las manos van a la pelota con cinemática inversa.
+const _g3={};
+function _g3v(n){ return _g3[n]||(_g3[n]=new THREE.Vector3()); }
+function _g3q(n){ return _g3[n]||(_g3[n]=new THREE.Quaternion()); }
+// El brazo `h` (lado s) para que la palma quede en el punto P del cuerpo (metros,
+// con el jugador parado en 0) y el codo para afuera.
+function _ikBrazo163(J,h,s,P,w,codo){ const B=J.B, co=h.userData.codo, a=0.285, b=0.335, v=_g3v('v'), q=_g3q('q');
+  v.copy(P).applyQuaternion(q.copy(J.cuerpo.quaternion).invert()); for(const k of ['pelvis','cintura','pecho']) v.sub(B[k].position).applyQuaternion(q.copy(B[k].quaternion).invert());
+  v.sub(h.position); const d=_cl(v.length(),0.16,a+b-0.004); v.normalize(); const th=Math.PI-Math.acos(_cl((a*a+b*b-d*d)/(2*a*b),-1,1));
+  const r=_g3v('r').set(0,-a-b*Math.cos(th),b*Math.sin(th)).normalize(), q1=_g3q('q1').setFromUnitVectors(r,v);
+  // girar sobre el eje del brazo hasta que el codo apunte para donde tiene que apuntar
+  const e=_g3v('e').set(0,-1,0).applyQuaternion(q1), t=_g3v('t').set(s*(codo==null?0.75:codo),-0.55,-0.45); e.addScaledVector(v,-e.dot(v)); t.addScaledVector(v,-t.dot(v));
+  if(e.lengthSq()>1e-5&&t.lengthSq()>1e-5){ e.normalize(); t.normalize(); q1.premultiply(_g3q('q2').setFromUnitVectors(e,t)); }
+  const c1=_g3q('c1').copy(co.quaternion); h.quaternion.slerp(q1,w); co.rotation.set(-th,0,0); const c2=_g3q('c2').copy(co.quaternion); co.quaternion.copy(c1).slerp(c2,w); (s>0?B.manoD:B.manoI).rotation.set(-0.30*w,0,0); }
+function _mez163(J,w,fn){ if(w<=0) return; const L=[J.pi.cad,J.pi.rod,J.pi.pie,J.pd.cad,J.pd.rod,J.pd.pie], S=_g3.L||(_g3.L=L.map(()=>new THREE.Quaternion())); L.forEach((o,i)=>S[i].copy(o.quaternion)); fn(); if(w<1) L.forEach((o,i)=>{ const q=_g3q('mz').copy(o.quaternion); o.quaternion.copy(S[i]).slerp(q,w); }); }
+// El plan de la atajada: con qué salta, dónde está la cadera al llegar y cómo cae.
+function _plan163(L,h,av){ const s=L>=0?1:-1, ad=Math.abs(L), P={s,ad,h};
+  if(ad<0.95&&!(ad>0.70&&h<0.45)){ const salta=Math.max(0,h-2.02); P.k='parado'; P.sal=salta?Math.min(0.55,salta+0.10):0; P.tu=P.sal?Math.sqrt(2*P.sal/FM163.gC):0; P.lead=Math.max(16,P.tu+9); P.fin=h<0.55?46:P.sal?P.tu+26:30; return P; }
+  P.k='vuelo'; const R=1.14; let Py=h>=1.5?1.02+(h-1.5)*0.55:h>=0.5?0.60+(h-0.5)*0.42:0.24+h*0.72, co=_cl((h-Py)/R,-0.10,0.92), si=Math.sqrt(1-co*co);
+  let Px=ad-R*si; if(Px<0.18){ Px=0.18; si=_cl((ad-0.18)/R,0.3,1); co=Math.sqrt(1-si*si)*(h<Py?-1:1); if(co<-0.1)co=-0.1; Py=_cl(h-R*co,0.26,1.45); }
+  P.Px=Px; P.Py=Py; P.fi=Math.atan2(si,co); P.T=_cl(8+8*Px+5*Math.max(0,Py-0.75),9,30); P.car=11; P.q=Math.min(1,Math.max(0.5,(av||99)/(P.T+P.car+3))); P.lead=P.T+P.car;
+  const g=FM163.gC, y0=0.60; P.y0=y0; P.vx=(Px-0.20)/P.T; P.vy=(Py-y0)/P.T-0.5*g*P.T; const yl=0.185; P.yl=yl; P.tl=(P.vy+Math.sqrt(Math.max(0,P.vy*P.vy+2*g*Math.max(0.001,Py-yl))))/g; P.xl=Px+P.vx*P.tl*0.92; return P; }
+// arma la pose en el momento c. R: 1/5 la tiene · 2/3 la sacó · 4 pasó de largo · 0 todavía no se sabe
+function _pose163(J,P,c,R,T,o){ const B=J.B, s=P.s, N=s>0?J.pd:J.pi, F=s>0?J.pi:J.pd, hN=s>0?B.homD:B.homI, hF=s>0?B.homI:B.homD, tiene=R===1||R===5, sem=J.A.sem*50;
+  const pel=B.pelvis, set=(b,x,y,z)=>b.rotation.set(x,y,z), eq=(x,y,z,fi,tw,pi)=>{ pel.position.set(x,y,z); const q=pel.quaternion; q.setFromAxisAngle(_g3v('z').set(0,0,1),-s*fi); if(tw) q.premultiply(_g3q('tw').setFromAxisAngle(_g3v('x').set(1,0,0),tw)); q.multiply(_g3q('pi').setFromAxisAngle(_g3v('x').set(1,0,0),pi||0)); };
+  J.cuerpo.rotation.set(0,0,0); [B.manoI,B.manoD].forEach(m=>set(m,0,0,0)); set(B.cuello,0,0,0);
+  const mI=_g3v('mI'), mD=_g3v('mD'), mN=s>0?mD:mI, mF=s>0?mI:mD, H=_g3v('H').set(T[0],T[1],T[2]);
+  const pecho=(ade,alt,ab)=>{ // un punto delante del pecho
+    const p=new THREE.Vector3(0,alt,ade); for(const k of ['pecho','cintura','pelvis']) p.applyQuaternion(B[k].quaternion).add(B[k].position); const l=new THREE.Vector3(ab,0,0); for(const k of ['pecho','cintura','pelvis']) l.applyQuaternion(B[k].quaternion); return [p,l]; };
+  const guardia=(w)=>{ const y=0.90-0.13*w; eq(0,y,-0.05*w,0,0,0.20*w); set(B.cintura,0.14*w,0,0); set(B.pecho,0.10*w,0,0); };
+  let brazos=0;
+  if(P.k==='parado'){
+    const L=P.ad*s, bajo=P.h<0.55, u=_ss(-P.lead,-1,c), d=c<0?0:c, F2=P.fin, sale=1-_ss(F2*0.45,F2,d);
+    // la cadera acompaña a la pelota; si viene abajo se arrodilla de costado
+    const dx=L*(bajo?0.72:0.70)*u, yB=bajo?_lp(0.80,0.42,u*sale+0*(1-u)):0.80-0.05*u*sale; let y=_lp(0.92,yB,Math.max(sale,0.0)*(c<0?1:1)), jy=0;
+    if(P.sal){ const k=c+0; if(k>-P.tu&&k<P.tu) jy=P.sal*(1-(k/P.tu)*(k/P.tu)); const f=_ss(-P.lead,-P.tu,c)*(1-_ss(-P.tu,-P.tu*0.6,c))+_ss(P.tu*0.8,P.tu+4,c)*(1-_ss(P.tu+4,P.tu+18,c)); y-=0.16*f; }
+    const cede=Math.sin(Math.PI*_cl(d/12,0,1))*(R===4?0:1), fi=(P.ad*0.26)*u*sale;
+    eq(dx,y+jy,(bajo?-0.06:-0.05)*u-0.05*cede,fi,0,(bajo?0.62:0.14)*u*sale+0.10*cede);
+    set(B.cintura,(bajo?0.34:0.06)*u*sale+0.10*cede,0,0); set(B.pecho,(bajo?0.26:0.04)*u*sale+0.14*cede-(P.sal?0.14*u*sale:0),0,0);
+    const aire=P.sal?_ss(0,0.10,jy):0, xn=dx+s*(bajo?0.24:0.21), xf=dx-s*(bajo?0.26:0.21+0.10*u*sale), le=(x)=>Math.sin(Math.PI*x)*0.10*(P.ad>0.25?1:0.2), pas=_cl((c+P.lead)/(P.lead*0.7),0,1);
+    _ikPierna(J,N,s,xn,0.08+le(pas)+jy,bajo?0.12*u*sale:0.02,0,0.25); _ikPierna(J,F,-s,xf,(bajo?_lp(0.08,0.13,u*sale):0.08)+jy,bajo?-0.42*u*sale:-0.05,bajo?1.05*u*sale:0,0.25);
+    if(aire>0) _mez163(J,aire,()=>{ N.cad.rotation.set(-1.15,0,s*0.12); N.rod.rotation.set(1.45,0,0); N.pie.rotation.set(0.35,0,0); F.cad.rotation.set(0.10,0,-s*0.06); F.rod.rotation.set(0.35,0,0); F.pie.rotation.set(0.6,0,0); });
+    // las manos: a la pelota y después al pecho
+    const w=_ss(-P.lead*0.8,-2,c), ab=0.115, rec=tiene?_ss(1,bajo?20:13,d):0, [pp,la]=pecho(0.27,0.02,ab), gu=pecho(0.42,-0.10,0.24), z=_g3v('zz');
+    for(const [m,q,k] of [[mI,-1,0],[mD,1,1]]){ z.copy(gu[0]).addScaledVector(gu[1],q); m.copy(H); m.x+=q*ab; if(R===4) m.x-=s*0.22; m.lerpVectors(z,m,w); if(rec) m.lerp(_g3v('p2').copy(pp).addScaledVector(la,q),rec); else if(!tiene&&d>0) m.lerp(z,_ss(4,16,d)); }
+    brazos=1; J.fin163=c>=F2; set(B.cabeza,_cl((1.6-P.h)*0.35,-0.45,0.45)*sale,0,0);
+  } else {
+    const q=P.q, ini=-P.T*q, l0=ini-P.car*q, carga=_ss(l0,ini,c), v=_cl((c-ini)/(P.T*q),0,1), d=Math.max(0,c), tl=P.tl, toca=_cl(d/tl,0,1);
+    let x,y,fi,z=0,tw=0,pi=0, base=P.pr||1; const D=d*1, enP=Math.max(0,D-tl)*base, tG=tiene?15:R===4?24:9, dG=tiene?44:36, g=_cl((enP-tG)/dG,0,1);
+    if(c<=ini){ x=s*0.20*carga; y=_lp(0.80,P.y0,carga); fi=0.36*carga; pi=0.22+0.10*carga; z=-0.05; }
+    else if(d<=0){ const t=v*P.T; x=s*(0.20+P.vx*t); y=P.y0+P.vy*t+0*t; y=P.y0+(P.vy+FM163.gC*P.T)*t-0.5*FM163.gC*t*t; const e=v*v*(3-2*v)*0.55+v*0.45; fi=_lp(0.36,P.fi,e); pi=_lp(0.32,-0.04,_ss(0,0.7,v)); z=-0.05+0.08*v; }
+    else { const t=Math.min(D,tl); x=s*(P.Px+P.vx*t*0.92); y=P.Py+P.vy*t-0.5*FM163.gC*t*t; const lim=1.60; fi=_lp(P.fi,lim,_ss(0,1,toca)); pi=-0.04; z=0.03; tw=0.10*toca;
+      if(D>tl){ const e=enP/base; x=s*(P.xl+P.vx*0.55*6*(1-Math.exp(-e/6))); y=P.yl+0.035*Math.exp(-e/5)*Math.abs(Math.sin(e*0.55)); } }
+    // pararse: gira sobre la pelota, apoya la rodilla, después el pie, y arriba
+    if(g>0){ const S=[0,0.30,0.58,0.80,1]; y=_curva(S,[P.yl,0.34,0.52,0.66,0.88],g); fi=_curva(S,[1.60,1.12,0.42,0.12,0],g); tw=_curva(S,[0.10,0.78,0.40,0.10,0],g); pi=_curva(S,[-0.02,0.30,0.46,0.34,0.05],g); x-=s*0.42*_ss(0.05,0.75,g); z+=0.06*_ss(0,0.5,g); }
+    J.px163=x; eq(x,y,z,fi,tw,pi);
+    const vu=_ss(0.10,0.6,v)*(1-toca), sG=1-_ss(0,0.5,g);
+    set(B.cintura,(c<=ini?0.16*carga:-0.10*vu)+(tiene?0.26*_ss(tl*0.7,tl+14,D):0.05)*sG+0.22*Math.sin(Math.PI*g),0,-s*(0.12*carga*(1-vu)-0.05*vu)*(d>0?1-toca:1));
+    set(B.pecho,(c<=ini?0.10*carga:-0.12*vu)+(tiene?0.24*_ss(tl*0.7,tl+14,D):0.04)*sG+0.16*Math.sin(Math.PI*g),s*0.12*vu,s*0.10*vu);
+    // piernas: la de afuera empuja contra el piso, la otra sube la rodilla
+    const xn=s*0.40, xf=-s*0.26;
+    const fijas=()=>{ _ikPierna(J,N,s,s*_lp(0.22,Math.abs(xn),carga),0.08+0.10*Math.sin(Math.PI*carga)*(c<ini?1:0),0.03,v>0?0.75*_ss(0,0.5,v):0,0.45); _ikPierna(J,F,-s,xf,0.08,-0.02,0.5*carga,0.35); };
+    const fk=(n,f)=>{ N.cad.rotation.set(n[0],0,s*n[1]); N.rod.rotation.set(n[2],0,0); N.pie.rotation.set(n[3],0,0); F.cad.rotation.set(f[0],0,-s*f[1]); F.rod.rotation.set(f[2],0,0); F.pie.rotation.set(f[3],0,0); };
+    fijas();
+    if(v>0){ // vuelo: la de abajo estirada atrás, la de arriba flexionada; en el piso, las dos recogidas
+      const w=_ss(0.08,0.42,v), k=_ss(0.05,0.55,v), e=_ss(tl*0.5,tl+10,D);
+      _mez163(J,w,()=>fk([_lp(_lp(0.05,0.16,v),-0.42,e),_lp(-0.02,0.04,v),_lp(_lp(0.20,0.34,v),0.72,e),0.65],[_lp(_lp(-1.15*k,-0.62,_ss(0.5,1,v)),-0.78,e),_lp(0.20,0.02,e),_lp(_lp(1.55*k,0.95,_ss(0.5,1,v)),1.05,e),0.50])); }
+    if(g>0) _mez163(J,_ss(0.10,0.42,g),()=>{ const X=x, r=_ss(0.62,0.95,g); _ikPierna(J,N,s,X+s*_lp(0.10,0.20,r),_lp(0.11,0.08,r),_lp(-0.44,0.0,r),_lp(1.15,0,r),0.15); _ikPierna(J,F,-s,X-s*0.22,0.08+0.05*Math.sin(Math.PI*_cl((g-0.1)/0.4,0,1)),_lp(-0.10,_lp(0.24,0.02,r),_ss(0.15,0.55,g)),0,0.2); });
+    // ── manos ──
+    const ab=0.105, sube=_ss(ini-2,ini*0.45,c), [pp,la]=pecho(0.26,0.00,ab), gu=pecho(0.40,-0.12,0.26), z2=_g3v('zz'), rec=tiene?_ss(3,tl+13,D):0, lejos=R===2&&P.ad>1.9;
+    // de dónde a dónde: apuntan a la pelota y se estiran hasta alcanzarla
+    const ce=pecho(0.02,0.25,0)[0], dir=_g3v('di').subVectors(H,ce), dd=dir.length(); dir.divideScalar(dd||1);
+    const per=_g3v('pe').set(-dir.y,dir.x,0).normalize(), al=Math.min(dd,_lp(0.42,0.76,_ss(0,0.8,v)));
+    for(const [m,q] of [[mN,-1],[mF,1]]){ const g0=z2.copy(gu[0]).addScaledVector(gu[1],q<0?s:-s), t=_g3v('tt').copy(ce).addScaledVector(dir,al); t.addScaledVector(per,(s>0?1:-1)*q*ab);
+      if(R===4&&c>-9) t.addScaledVector(per,-(s>0?1:-1)*0.20*_ss(-9,-1,c)); if(lejos&&q<0) t.addScaledVector(per,-(s>0?1:-1)*0.26*_ss(-8,0,c)).addScaledVector(dir,-0.12);
+      m.lerpVectors(g0,t,sube); if(D>0){ if(tiene) m.lerp(_g3v('p2').copy(pp).addScaledVector(la,(q<0?s:-s)),rec); else { const b=_ss(tl*0.45,tl+3,D); const ap=_g3v('ap'); if(q<0) ap.set(x+s*_lp(0.80,0.36,_ss(0,0.4,g)),0.07,0.16+0.18*_ss(0,0.4,g)); else ap.copy(pecho(0.34,-0.05,0)[0]).setY(Math.max(0.09,0.42*(1-b))); m.lerp(ap,b*(1-_ss(0.45,0.85,g))); if(g>0.45) m.lerp(g0,_ss(0.45,0.95,g)); } } }
+    if(D>=tl&&!tiene) for(const m of [mN,mF]) m.y=Math.max(m.y,0.06);
+    brazos=1; J.fin163=g>=1;
+    // la cabeza sigue a la pelota; en el piso mira para adelante
+    set(B.cabeza,-0.05,_cl(s*0.35*vu,-0.5,0.5),s*_cl(fi*0.55,0,0.75)*(1-0.4*toca)*(1-g)); set(B.cuello,0,0,s*_cl(fi*0.22,0,0.35)*(1-g)); }
+  if(brazos){ _ikBrazo163(J,hN,s,mN,1,0.55); _ikBrazo163(J,hF,-s,mF,1,0.55); }
+}
+// La atajada de un arquero, de punta a punta. Devuelve true si se encarga.
+function e3dArquero163(J,p,x,z,E,R,dts){ const f=FM, esc=J.raiz.scale.x, S=J.cuerpo.scale; let G=J.g163;
+  const lag=R.lag162||0, ac=f._rpOn?0:Math.min(1,f.acc||0), el=p._dvT0?f.ticks-p._dvT0+ac:-1;
+  if(el<0||(f.phase!=='play'&&!/^goal/.test(f.phase))){ if(G){ e3dSuelta163(J,x,z); } return false; }
+  const key=f._rpOn?'r'+Math.round((R.rpT||0)-el):'v'+p._dvT0;
+  const kx=E.L/((f.rightGL-f.leftGL)||1), fr=x<0?1:-1, mx0=x+fr*FM163.mano*fm131PxM(f)*kx, mz=(p._dvY/f.VH-0.5)*E.A, c=el-p._dvTc-lag, Rr=p._dvR||0, nuevoG=!G||(f._rpOn?!G.rp||el<G.el-3:G.key!==key);
+  // hasta que le toca moverse sigue suelto: acomodándose, achicando
+  if(nuevoG&&(!G||G.fin)){ const O=J.of163, P=_plan163((mz-z-(O?O[1]:0))/(esc*S.x),(0.18+(p._dvH||0))/(esc*S.y),p._dvTc+lag); if(c<-P.lead*(P.q||1)-2) return false; if(c>P.lead) return false; }
+  if(nuevoG){ if(G&&!G.fin) e3dSuelta163(J,x,z); if(G&&G.key===key&&G.fin&&!f._rpOn) return false;
+    // de dónde sale: donde se lo ve ahora, mirando a la pelota
+    const X=x+(J.of163?J.of163[0]:0), Z=z+(J.of163?J.of163[1]:0), b=R.mira163||[0,Z], f0=x<0?Math.PI/2:-Math.PI/2; let y=Math.atan2(b[0]-X,b[1]-Z); y=f0+_cl(_angd(y,f0),-0.5,0.5);
+    G=J.g163={key,rp:!!f._rpOn,x:X,z:Z,yaw:J.yaw,yo:y,el,fin:false,P:null}; J.w163=0; J.todos.forEach((o,i)=>J.de[i].copy(o.quaternion)); G.dp=J.B.pelvis.position.clone(); G.d0=J.yy||0; G.en=0; }
+  if(G.fin) return false; G.el=el; G.en+=dts;
+  G.yaw+=_angd(G.yo,G.yaw)*Math.min(1,dts*9); J.yaw=G.yaw; const cy=Math.cos(J.yaw), sy=Math.sin(J.yaw);
+  // la meta, en los ejes del cuerpo y en metros de su tamaño
+  const aLoc=(X,Y,Z)=>{ const dx=X-G.x, dz=Z-G.z; return [(dx*cy-dz*sy)/(esc*S.x),Y/(esc*S.y),(dx*sy+dz*cy)/(esc*S.z)]; };
+  if(!Rr||G.mx==null) G.mx=mx0; else if(!G.fijo){ G.mx=mx0; G.fijo=1; }
+  // si la va a buscar más adelante (o más atrás), se tira en diagonal
+  const M=aLoc(G.mx,0.18+(p._dvH||0),mz), vz=Math.abs(M[0])>0.95?0.24:0.42; let ade=_cl(M[2]-vz,-0.8,1.5); M[2]=_cl(M[2]-ade,0.12,0.70); G.ade=G.ade==null||c<-12?ade:G.ade+(ade-G.ade)*Math.min(1,dts*14);
+  if(!G.P||(c<-6&&Math.abs(G.P.ad*G.P.s-M[0])>0.12)||(c<0&&G.R!==Rr&&!G.P.usa)){ const s0=G.P; G.P=_plan163(M[0],M[1],p._dvTc+lag); if(s0&&s0.k==='vuelo'&&G.P.k==='vuelo'&&c>-G.P.T) G.P.usa=1; G.R=Rr; }
+  // lo que le queda en las manos antes de sacar manda cuánto tarda en pararse
+  const P=G.P; if(P.k==='vuelo') P.pr=Rr===1||Rr===5?_cl(59/Math.max(26,FM163.manosVuelo-14-P.tl),0.85,1.9):1;
+  const patea=p._toqK===TOQ106.pie&&p._toqT>p._dvT0+p._dvTc; if(patea&&c>6){ e3dSuelta163(J,x,z); return false; }
+  J.raiz.rotation.set(0,J.yaw,0); J.rz=0;
+  // antes de cargar está en guardia: un saltito cuando le pegan
+  _pose163(J,P,c,Rr,M);
+  let yy=0; if(c<-P.lead*(P.q||1)){ yy=0.055*Math.sin(Math.PI*_cl((el-lag)/11,0,1)); }
+  const e=1-_ss(0,0.15,G.en); if(e>0){ J.todos.forEach((o,i)=>o.quaternion.slerp(J.de[i],e)); J.B.pelvis.position.lerp(G.dp,e); yy=_lp(yy,G.d0,e); }
+  J.yy=yy; { const w=G.ade*esc*S.z*_ss(P.k==='vuelo'?-P.T*(P.q||1)-3:-P.lead,-1,c); G.rx=G.x+sy*w; G.rz=G.z+cy*w; } J.raiz.position.set(G.rx,yy,G.rz); J.som.position.set(G.rx+(J.B.pelvis.position.x*cy)*esc,0.02,G.rz-(J.B.pelvis.position.x*sy)*esc); J.lx=G.rx; J.lz=G.rz; J.vx=J.vz=0; J.mv=0; J.ke='gk163'; J.mm162=-9;
+  if(J.fin163&&c>0){ e3dSuelta163(J,x,z,1); }
+  return true; }
+// termina: queda donde está el cuerpo y vuelve caminando a donde lo tiene el motor
+function e3dSuelta163(J,x,z,ult){ const G=J.g163; if(!G||G.fin) return; G.fin=true; G.ult=ult||0; const e=J.raiz.scale.x*J.cuerpo.scale.x, px=J.B.pelvis.position.x*e, X=(G.rx==null?G.x:G.rx)+px*Math.cos(J.yaw), Z=(G.rz==null?G.z:G.rz)-px*Math.sin(J.yaw); J.raiz.position.set(X,J.yy||0,Z); J.of163=[X-x,Z-z]; J.lx=X; J.lz=Z; J.B.pelvis.position.x=0; J.som.position.set(X,0.02,Z); }
+// sacar con la mano: rodada por abajo o por arriba del hombro (la pelota sale en ag=h)
+function _saca163(J,A){ const B=J.B, s=J.A.zurdo?-1:1, h=s>0?B.homD:B.homI, h2=s>0?B.homI:B.homD, a=A.ag-A.h, w=_ss(-A.h,-A.h*0.5,a)*(1-_ss(9,20,a)), c=h.userData.codo, c2=h2.userData.codo, T=[-7,-3,0,6,14];
+  const pon=(b,x,y,z)=>{ const q0=_g3q('s0').copy(b.quaternion); b.rotation.set(x,y,z); const q1=_g3q('s1').copy(b.quaternion); b.quaternion.copy(q0).slerp(q1,w); };
+  if(A.alto){ pon(h,_curva(T,[-1.2,-3.4,-2.75,-1.0,-0.2],a),0,s*_curva(T,[0.5,0.55,0.22,0.05,0.1],a)); pon(c,_curva(T,[-1.6,-1.2,-0.2,-0.15,-0.4],a),0,0); pon(h2,-1.35+0.9*_ss(-3,5,a),0,-s*0.25); pon(c2,-0.25,0,0); B.pecho.rotation.y+=-s*w*_curva(T,[-0.5,-0.55,0.15,0.55,0.3],a); B.cintura.rotation.x+=w*0.22*_ss(-3,5,a); return 0; }
+  pon(h,_curva(T,[-0.4,0.75,-0.30,-1.7,-1.2],a),0,s*0.12); pon(c,_curva(T,[-0.9,-0.1,-0.05,-0.25,-0.5],a),0,0); pon(h2,-0.35,0,-s*0.75); pon(c2,-0.5,0,0); const ba=w*_ss(-6,-1,a)*(1-_ss(5,16,a)); B.pecho.rotation.x+=0.32*ba; B.cintura.rotation.x+=0.34*ba; B.pelvis.rotation.x+=0.30*ba; B.cabeza.rotation.x-=0.55*ba; return 0; }
+function e3dMano163(J){ const s=J.A.zurdo?-1:1; J.raiz.updateMatrixWorld(true); return _g3v('m1').set(-s*0.02,-0.14,0.03).applyMatrix4((s>0?J.B.manoD:J.B.manoI).matrixWorld); }
+// lo mismo en los penales y las jugadas clave: f.tira = {z (a dónde va, m), h, c, n (ticks que tiene), R}
+function e3dTira163(J,f,dt){ const q=f.tira, S=J.cuerpo.scale, esc=J.raiz.scale.x; let G=J.s163;
+  if(!G||(q.c<0&&q.c<G.c-4)){ G=J.s163={x:f.x,z:f.z,c:q.c,e:0,P:null}; J.todos.forEach((o,i)=>J.de[i].copy(o.quaternion)); G.dp=J.B.pelvis.position.clone(); }
+  const L=(q.z-G.z)/(esc*S.x), h=q.h/(esc*S.y); if(!G.P||(q.c<-5&&Math.abs(G.P.ad*G.P.s-L)>0.15)) G.P=_plan163(L,h,q.n);
+  G.c=q.c>=0?Math.max(G.c,0)+dt:q.c; G.e+=dt/60; const P=G.P, c=G.c; if(P.k==='vuelo'&&c<-P.lead*P.q-2) return false;
+  J.yaw+=_angd(-Math.PI/2,J.yaw)*Math.min(1,dt*0.2); J.raiz.rotation.set(0,J.yaw,0); J.rz=0; _pose163(J,P,c,q.R,[L,h,0.34]); P.pr=1;
+  const e=1-_ss(0,0.13,G.e); if(e>0){ J.todos.forEach((o,i)=>o.quaternion.slerp(J.de[i],e)); J.B.pelvis.position.lerp(G.dp,e); }
+  J.yy=0; J.raiz.visible=J.som.visible=true; J.raiz.position.set(G.x,0,G.z); J.som.position.set(G.x,0.02,G.z+J.B.pelvis.position.x*esc); J.lx=G.x; J.lz=G.z; J.ke='gk163'; return true; }
+// <<fin fase 163>>
 // <<fin fase 140>>
 // Los 22 y la pelota del 11v11, leídos de FM: el motor no cambia, sólo cómo
 // se dibuja. ⚠️ El kit puede traer 'var(--gold)' y WebGL no resuelve
@@ -42430,8 +42683,14 @@ function e3dJugadores(E){
         J._aK=null; J._manos=null;
       } else { J._aK=null; J._manos=null; }
       if(_FM3.yawFijo!=null){ o.gk=false; o.yaw=_FM3.yawFijo; o.giro=1; o.mira=null; o.mv=0; o.lista=false; o.anim=null; }
+      // Fase 163: el arquero que ataja se dibuja aparte; al terminar vuelve caminando
+      if(F.es140&&p.isGK&&FM163.on&&_FM3.yawFijo==null){ const kd=_cl(performance.now()/1000-(J.t163||0),0.004,0.05); J.t163=performance.now()/1000; const [gx3,gz3]=toW(p);
+        if(e3dArquero163(J,p,gx3,gz3,E,R,kd)){ J._manos=null; return; }
+        const O=J.of163; if(O){ const l=Math.hypot(O[0],O[1]), n=l-(FM163.vuelta+Math.max(0,l-2)*0.02)*kd*59; if(n<0.02||l>14) J.of163=null; else { O[0]*=n/l; O[1]*=n/l; o.x=gx3+O[0]; o.z=gz3+O[1]; o.mv=Math.max(o.mv,Math.min(1.2,l*6)); o.tirado=false; } } else if(o.tirado&&!(p._slideT>0||p._tiradoT>0)) o.tirado=false;
+        const Q3=p._saca163; if(Q3&&Q3.t===p._toqT&&!FM._rpOn&&!A&&FM.phase==='play'){ const ag=FM.ticks-p._toqT+Math.min(1,FM.acc||0); if(ag<FM162.hold+20){ o.toque=null; o.anim={k:'saca163',alto:Q3.alto,ag,h:FM162.hold}; J.gk162=false; } }
+        if(o.anim&&o.anim.k==='estirada'){ o.anim=null; o.x=gx3+(O?O[0]:0); o.z=gz3+(O?O[1]:0); } }
       if(F.es140){ // el arquero, con la pelota cerca y casi quieto, espera en guardia (su pose de siempre)
-        if(p.isGK){ const d=Math.hypot(p.x-b0.x,p.y-b0.y), q=J.gk162; J.gk162=FM.phase==='play'&&d<(q?1000:900)&&(o.mv||0)<(q?1.0:0.6); }
+        if(p.isGK){ const d=Math.hypot(p.x-b0.x,p.y-b0.y), q=J.gk162; J.gk162=FM.phase==='play'&&!J.of163&&!(o.anim&&o.anim.k==='saca163')&&d<(q?1000:900)&&(o.mv||0)<(q?1.0:0.6); }
         o.mm=_FM3.yawFijo==null&&!J.gk162; o.marca162=o.marca&&(o.mv||0)<1.7; }
       F.posar(J,o);
       if(F.es140&&A&&A.k==='estirada') J._manos=e3dManos140(J);      // de verdad donde quedaron las manos
@@ -42445,7 +42704,7 @@ function e3dJugadores(E){
           F.posar(J,{x:ox,z:oz,mv:Math.hypot(o.vx||0,o.vy||0),mira:_FM3.yawFijo!=null?null:mira,yaw:_FM3.yawFijo!=null?_FM3.yawFijo:_tarjYaw(o,i,ox,oz,toW),giro:1,gk:false,tirado:false,patada:0,animo:(o.flag||0)>0?'bandera':(!i&&o.card&&o.card.t>30)?'tarjeta':null,anim:!i&&F.es140&&_FM3.yawFijo==null?fmAnim106(o,FM):null,mm:F.es140&&_FM3.yawFijo==null}); if(!i&&J.B) fm143Tarj(J,o); });
       }
     }catch(e){}
-    const b=FM.ball; let [bx,bz]=toW(b);
+    const b=FM.ball; let [bx,bz]=toW(b); const P3=F.es140?fm163Pos(FM):null; if(P3) [bx,bz]=toW({x:P3[0],y:P3[1]});
     // Fase 109: la pelota del que la lleva PEGADA (la IA, o vos al trote) se ve
     // tocada: va y viene adelante al ritmo de su paso. Sólo dibujo: en el motor
     // sigue pegada. La que vos tocás a fondo tiene velocidad propia y no se toca.
@@ -42460,13 +42719,17 @@ function e3dJugadores(E){
         } } }
     // Fase 106: la parábola sobre el vuelo entero (antes sin(air/60·π)·5: un
     // centro largo se veía rodando y recién al final subía y bajaba)
-    let alt=fmAlturaPelota(FM);
-    if(F.es140&&mov162()){ const t=performance.now()/1000, q=e3dPelota162(R,todos,jugs,[bx,bz,alt],_cl(t-(R._t162||t),0.004,0.05)); R._t162=t; bx=q[0]; bz=q[1]; alt=q[2]; }
+    let alt=P3?P3[2]:fmAlturaPelota(FM);
+    if(F.es140&&mov162()){ const t=performance.now()/1000, q=e3dPelota162(R,todos,jugs,[bx,bz,alt],_cl(t-(R._t162||t),0.004,0.05)); R._t162=t; bx=q[0]; bz=q[1]; alt=q[2]; } R.mira163=[bx,bz];
     // el lateral, en las manos del que lo va a sacar
     if(R._mano&&F.es140){ const q=e3dManos140(R._mano); bx=q[0]; alt=Math.max(0,q[1]-0.10); bz=q[2]; }
     else if(R._mano){ const J=R._mano; bx=J.raiz.position.x-Math.sin(J.yaw)*0.16*E3_ESC; bz=J.raiz.position.z-Math.cos(J.yaw)*0.16*E3_ESC; alt=2.14*E3_ESC-0.18; }
     // la que el arquero agarró en el aire, en sus manos
     else { const H=FM._gkHold; if(H&&H.gk&&Math.hypot(H.gk.x-b.x,H.gk.y-b.y)<40){ const J=jugs[todos.indexOf(H.gk)]; if(J&&J._manos){ bx=J._manos[0]; alt=Math.max(0,J._manos[1]-0.18); bz=J._manos[2]; } } }
+    // Fase 163: en las manos del arquero, y sale desde ahí
+    if(P3){ let e=0, hm=null; todos.forEach((p,i)=>{ const J=jugs[i], G=p.isGK&&J&&J.g163; if(!G||(G.fin&&!G.ult)||!p._dvT0||p._dvR===4||!p._dvR) return; G.ult=0; const c=FM.ticks-p._dvT0+(FM._rpOn?0:Math.min(1,FM.acc||0))-p._dvTc-(R.lag162||0), t=p._dvR===1||p._dvR===5; if(c<-7||(!t&&c>=1)||(t&&c>0&&!FM._rpOn&&!(FM._gkHold&&FM._gkHold.gk===p))) return; e=_ss(-7,0,c); hm=e3dManos140(J); });
+      if(hm){ bx=_lp(bx,hm[0],e); alt=_lp(alt,Math.max(0,hm[1]-0.18),e); bz=_lp(bz,hm[2],e); }
+      const on=e>0.98||!!R._mano, S=R.s163; if(on) R.s163={p:[bx,alt,bz],t:FM.ticks,en:1}; else if(S){ if(S.en){ S.en=0; S.d=[S.p[0]-bx,S.p[1]-alt,S.p[2]-bz]; S.t=FM.ticks; if(Math.hypot(S.d[0],S.d[1],S.d[2])>6||FM._rpOn) R.s163=null; } if(R.s163){ const k=1-_ss(0,16,FM.ticks-S.t+Math.min(1,FM.acc||0)); if(k<=0) R.s163=null; else { bx+=S.d[0]*k; alt=Math.max(0,alt+S.d[1]*k); bz+=S.d[2]*k; } } } }
     { const q=_FM3.cine&&(_FM3.cine.k==='saque'||_FM3.cine.k==='lateral'||_FM3.cine.k==='lateral2')?0.82:1; if(pel.userData.q!==q){ pel.userData.q=q; pel.scale.setScalar(q); } }   // de cerca, del tamaño que es
     pel.position.set(bx,0.18+alt,bz); jugs.forEach(J=>{ J._altB=0.18+alt; });
     const bv=Math.hypot(b.vx||0,b.vy||0);
@@ -42475,7 +42738,8 @@ function e3dJugadores(E){
     // conserva el giro con que salió.
     { const L=R._pl||(R._pl=[bx,bz]), dX=bx-L[0], dZ=bz-L[1], dd=Math.hypot(dX,dZ); L[0]=bx; L[1]=bz;
       const q=R._q||(R._q=new THREE.Quaternion()), ej=R._ej||(R._ej=new THREE.Vector3(1,0,0));
-      if(dd>0.0008&&dd<3){ if(alt<0.05||!R._w){ ej.set(dZ/dd,0,-dX/dd); R._w=1; } pel.quaternion.premultiply(q.setFromAxisAngle(ej,dd/(0.11*E3_ESC*FM162.bola)*(alt<0.05?1:0.45))); } }
+      if(P3){ const W=P3[3], m=Math.hypot(W[0],W[1],W[2]), tk=FM._rpOn?1:FM.ticks+Math.min(1,FM.acc||0), n=FM._rpOn?1:_cl(tk-(R.tk163==null?tk:R.tk163),0,4); R.tk163=tk; const quieta=!!R._mano||!!(R.s163&&R.s163.en); if(m>0.002&&!quieta&&n>0){ ej.set(W[0]/m,W[1]/m,W[2]/m); pel.quaternion.premultiply(q.setFromAxisAngle(ej,Math.min(FM163.giroMax,m)*n)); } }
+      else if(dd>0.0008&&dd<3){ if(alt<0.05||!R._w){ ej.set(dZ/dd,0,-dX/dd); R._w=1; } pel.quaternion.premultiply(q.setFromAxisAngle(ej,dd/(0.11*E3_ESC*FM162.bola)*(alt<0.05?1:0.45))); } }
     // Fase 130: la sombra se achica y se aclara con la altura: así se lee la
     // parábola de un centro o de un remate alto (a ras del piso, como antes)
     pelSom.position.set(bx+alt*0.25,0.021,bz);
@@ -42671,7 +42935,10 @@ function _s3Escena(s){
     // el arquero se tira: hacia el palo que eligió, se levanta del piso y cae
     const gkFig=(wx,kit,tirado,dir,meta,t)=>{
       const prog=tirado?Math.min(1,t/10):0, dz=meta!=null?(meta-wx)*k*prog:dir*1.2*prog;
-      fig('gk',wx,0.965,kit,{name:'Arquero',num:1,isGK:true},{gk:true,tirado,roll:-dir*1.35,salto:tirado?Math.sin(prog*Math.PI)*0.45:0,dz});
+      // Fase 163: a dónde va la pelota y si llega (la misma cuenta que decide la jugada)
+      let tira=null; if(tirado&&s.kicked&&s.dur){ const mio=s.type==='penalty'&&s.isOpp, tx=s.txWx, sale=mio?Math.abs(sC(s.gkWx+s.diveDir*0.030*Math.max(0,s.dur-s.flightT),-0.75,0.75)-tx)<0.30+(s.diveUp?0.06:0):Math.abs((s.gkGuess||0)-tx)<(s.type==='penalty'?(s.gkReach||0.26)*(1-s.tyWy*0.45):(s.gkKeep||0.2)*(1-s.tyWy*0.5)), va=sale?tx:(dir||1)*Math.max(0.42,Math.abs(meta!=null?meta:0.5)+0.12);
+        tira={z:w(va,0.965,0)[2],h:0.12+(sale||tx*dir>0?w(0,1,Math.max(0.05,s.tyWy))[1]:0.5),c:s.flightT-s.dur,n:s.dur-2,R:sale?3:4}; }
+      fig('gk',wx,0.965,kit,{name:'Arquero',num:1,isGK:true},{gk:true,tira,tirado,roll:-dir*1.35,salto:tirado?Math.sin(prog*Math.PI)*0.45:0,dz});
     };
     if(s.type==='penalty'){
       const opp=s.isOpp, dive=opp?s.dove:(s.kicked&&s.flightT>2);
@@ -42687,7 +42954,8 @@ function _s3Escena(s){
     } else {
       // Fase 93: el arquero sale del arco, cada uno salta cuando va a la pelota
       const g=s.gk||{wx:s.gkWx,wz:0.965}, prog=s.phase==='shot'&&s.flightT>2?Math.min(1,(s.flightT-2)/10):0;
-      fig('gk',g.wx,g.wz,rv,{name:'Arquero',num:1,isGK:true},{gk:true,tirado:prog>0,roll:-(s.gkDiveDir||1)*1.35,
+      const sale=s.phase==='shot'&&Math.abs((s.gkGuess||0)-s.txWx)<(s.gkReach||0.22)*(1-s.tyWy*0.4);
+      fig('gk',g.wx,g.wz,rv,{name:'Arquero',num:1,isGK:true},{gk:true,tira:prog>0?{z:w(sale?s.txWx:(s.gkDiveDir||1)*0.42,g.wz,0)[2],h:0.12+w(0,1,Math.max(0.05,s.tyWy))[1],c:s.flightT-s.dur,n:s.dur,R:sale?3:4}:null,tirado:prog>0,roll:-(s.gkDiveDir||1)*1.35,
         salto:prog?Math.sin(prog*Math.PI)*0.45:(s.phase==='claim'?0.35:0),dz:prog&&s.gkGuess!=null?(s.gkGuess-g.wx)*k*prog:0,brazosArriba:s.phase==='claim'});
       const sal=o=>(o.salto||0)>0?Math.sin(Math.min(1,o.salto)*Math.PI)*0.55:0;
       s.defs.forEach((d,i)=>fig('d'+i,d.wx,d.wz,rv,{name:'Central'+i,num:i+2},{salto:sal(d)}));
@@ -42707,7 +42975,8 @@ function sit3DFrame(s,dt){
   const mira=[esc.ball[0],esc.ball[2]];
   esc.figs.forEach(f=>{
     const J=_s3Fig(f.id,f.p||{name:f.id},f.kit,f.kit===esc.my,f.kit===esc.my?esc.rv:esc.my);
-    _S3.F.posar(J,{mm:_S3.F.es140&&!f.gk,x:f.x,z:f.z+(f.dz||0),dt,mira,gk:f.gk,tirado:f.tirado,roll:f.roll,salto:f.salto,patada:_S3.F.es140&&f.toque?0:f.patada,toque:f.toque,barrida:f.barrida&&_S3.F.es140,miraY:esc.ball[1],lista:true,brazosArriba:f.brazosArriba,giro:0.12});
+    if(!(f.tira&&_S3.F.es140&&FM163.on&&e3dTira163(J,f,dt||1))){ if(!f.tira) J.s163=null;
+    _S3.F.posar(J,{mm:_S3.F.es140&&!f.gk,x:f.x,z:f.z+(f.dz||0),dt,mira,gk:f.gk,tirado:f.tirado,roll:f.roll,salto:f.salto,patada:_S3.F.es140&&f.toque?0:f.patada,toque:f.toque,barrida:f.barrida&&_S3.F.es140,miraY:esc.ball[1],lista:true,brazosArriba:f.brazosArriba,giro:0.12}); }
     if(_S3.F.lod) _S3.F.lod(J,Math.hypot(J.raiz.position.x-_S3.cam.position.x,_S3.cam.position.y,J.raiz.position.z-_S3.cam.position.z)*(SIT&&SIT._m3&&SIT._m3.tipo==='t'?1:0.4));
   });
   Object.values(_S3.figs).forEach(J=>{ if(!J._usado){ J.raiz.visible=false; J.som.visible=false; } });

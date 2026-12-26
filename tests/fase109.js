@@ -214,7 +214,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     o.picos = picos; o.max = Math.max(...hs);
     o.termina = despues.slice(-5).every(h => h === 0); o.boteMax = FM109.boteMax;
     // la repetición lo graba
-    const n = f.my.length + f.opp.length; f._rp = null; fmRpGrabar(f); o.st = f._rp.st === n * 14 + 8;
+    const n = f.my.length + f.opp.length; f._rp = null; fmRpGrabar(f); o.st = f._rp.st === n * 15 + 14;
     b._hB = 0.7; fmRpGrabar(f); b._hB = 0; f._rpSv = null; fmRpPoner(f, f._rp.tot - 1); o.rpH = b._hB; fmRpSacar(f); o.rpVuelve = b._hB === 0;
     // si la toca alguien, deja de picar
     Object.assign(b, { x: f.VW / 2, y: f.VH / 2, vx: 5, vy: 0, air: 30 }); b._air0 = 30; b._airV = 30;
@@ -253,7 +253,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
       const P = f.opp.find(q => !q.isGK); f.poss = P; P.vx = 1.6; P.vy = 0;
       // (Fase 162: el dibujo va con el reloj, así que cada cuadro avanza 1/60 s)
       const pos = [], now0 = performance.now.bind(performance); let T0 = now0(); performance.now = () => T0; const an = []; const ci0 = f.my.length + f.opp.indexOf(P);
-      for (let i = 0; i < 150; i++) { T0 += 1000 / 60; P.x = f.VW / 2 - 100 + i * 1.6; P.y = f.VH / 2; Object.assign(b, { x: P.x + 22, y: P.y, vx: 1.6, vy: 0, air: 0 }); b._hB = 0;
+      for (let i = 0; i < 150; i++) { T0 += 1000 / 60; P.x = f.VW / 2 - 100 + i * 1.6; P.y = f.VH / 2; Object.assign(b, { x: P.x + 22, y: P.y, vx: 1.6, vy: 0, air: 0 }); b._hB = 0; b._d3 = null;
         const [bx] = _FM3.J.sync(); const [px] = _FM3.J.toW(P); if (i > 25) { pos.push(bx - px); an.push(_FM3.J.jugs[ci0].pd.cad.rotation.x); } }
       o.pierna = Math.max(...an) - Math.min(...an); performance.now = now0;
       o.vaivien = Math.max(...pos) - Math.min(...pos);
