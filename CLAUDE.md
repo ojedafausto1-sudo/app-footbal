@@ -40,7 +40,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase172`, `fase173` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase172`, `fase173`, `fase174` |
 
 ## Formato de `players-db.js`
 
@@ -13186,6 +13186,18 @@ El presidente, con una captura del Inter 2000 en −19,3M: *"¿es normal que en 
 Medido con una temporada entera (la caja al empezar y al terminar): Madrid sin comprar 387 → 455 ganando casi todo; gastando el 75% en refuerzos, 387 → 120 sin bajar de 80; Inter 2000 gastando, 67 → 32-56 (antes tocaba −28); Boca 28 → 62; un paraguayo 5 → 8-11. Último en la tabla se pierde plata, como corresponde.
 
 `tests/fase173.js`, **12 checks**.
+
+## Fase 174: los precontratos se pueden firmar
+
+El presidente, con el Inter 2000 en la semana 29 y 16M de caja: *"no me deja firmar los precontratos"*. Llega la temporada que viene, pero se
+miraban los sueldos, el cupo, el plantel y la caja de HOY, y recién al apretar «Firmar» (después de negociar) decía que no.
+
+- `preCuenta(p)` cuenta a los que van a estar (contrato más allá de esta temporada + los ya firmados) y `preTraba(p,w)` dice si entra. El cupo sólo se avisa.
+- Si algo impide firmar, **se lee antes de tocar el botón y con cómo se arregla** (`chTraba`: pedirle más a la Comisión, volver a hablar el sueldo). Vale para todas las charlas.
+- En el celular la fila del mercado muestra el botón **Precontrato** (antes "3m · €13.5M", que era lo que cuesta la ficha). Si ya había una charla con el club, pasa a precontrato.
+- En las últimas fechas quedaban 0 meses y `puedePrecontrato` daba falso. Siendo DT, el presidente también los hace (`presPre`, `o.pre`).
+
+`tests/fase174.js`, **17 checks**.
 
 ## Deploy
 

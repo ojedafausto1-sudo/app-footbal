@@ -34,7 +34,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
 
   // ── la ficha ofrece el precontrato ──
   const fi = await pg.evaluate((id) => { openP(id, false); const h = document.getElementById('modBox') ? document.getElementById('modBox').innerHTML : document.body.innerHTML; closeMod(); return h; }, S.id);
-  chk('la ficha tiene el botón de precontrato', /Precontrato \(llega gratis\)/.test(fi));
+  chk('la ficha tiene el botón de precontrato', /Precontrato \(llega gratis en \d+\)/.test(fi));
 
   // ── el mercado no tiene el botón apagado ──
   const mk = await pg.evaluate(() => { gTab('mkt'); renderMkt(); const bs = [...document.querySelectorAll('#mkList button')].filter(x => /Fichar|Precontrato/.test(x.textContent)); return { n: bs.length, apagados: bs.filter(x => x.disabled).length }; });
