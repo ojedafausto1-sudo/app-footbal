@@ -120,7 +120,8 @@ const apagar = () => new Promise(r => { srv.close(() => r()); sockets.forEach(s 
     const mide = (n) => { const vw = document.documentElement.clientWidth;
       if (document.documentElement.scrollWidth > vw + 1) malas.push(n + ':doc');
       document.querySelectorAll('.tc.on *, .fhead *, #fnav *').forEach(e => { const r = e.getBoundingClientRect();
-        if (r.width && r.right > vw + 2 && getComputedStyle(e.parentElement).overflowX === 'visible') malas.push(n + ':' + (e.className || e.tagName)); }); };
+        let q = e.parentElement; while (q && q !== document.body && getComputedStyle(q).overflowX === 'visible') q = q.parentElement; // adentro de una tira que se desliza no cuenta
+        if (r.width && r.right > vw + 2 && (!q || q === document.body || getComputedStyle(q).overflowX === 'visible')) malas.push(n + ':' + (e.className || e.tagName)); }); };
     for (const t of ['ov', 'sq', 'dt', 'tac', 'mkt', 'trn', 'stad', 'juv', 'ct', 'pat', 'cal', 'stats', 'news', 'social', 'pres']) {
       gTab(t); await new Promise(r => setTimeout(r, 120)); mide(t); }
     for (const h of ['plantel', 'mercado', 'oficina', 'temporada']) { irSec(h); await new Promise(r => setTimeout(r, 120)); mide('hub-' + h); }

@@ -39,7 +39,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166` |
 
 ## Formato de `players-db.js`
 
@@ -13052,6 +13052,37 @@ El presidente mandó 19 videos de referencia: *"mejorar la jugabilidad, las cine
 - Balance, 72 partidos por lado: goles 1,62 → 1,54 (26 suben, 26 bajan), remates 8,1 → 8,4, pases 76 → 78.
 
 `tests/fase164.js`, **24 checks** (~30 s). 🛑 Sin medir en un celular de verdad.
+
+## Fase 165: se entiende qué cobró el árbitro, los técnicos dan órdenes y el arquero ataja de más maneras
+
+Todo cuelga de `FM165` (`dt`, `ataj`). Con `dt:false` el partido es el de la 164, hash por hash.
+
+- **El panel de la decisión** (`#fm-dec`): qué se cobró, a favor de quién, quién a quién, por qué, y qué viene ahora; en el fuera de
+  juego, la foto con la línea y por cuánto. Mientras está, los carteles grandes que no son urgentes van al relato.
+- **Los técnicos usan las órdenes de la Fase 141** (los dos equipos): `fm165DT` arma `f.ord` / `f.ordO` desde `dtPlan(dt)` = su
+  idea (umbrales del perfil) + `ARQ_ORD` (lo de cada arquetipo) + `DT_ORD` (lo de cada nombre), y las cambia según el partido. El bueno
+  (táctica 72+) no pide lo que su once no puede (`dtAjusta`) y marca a tu figura. Se lee en la ficha del técnico, en el informe del
+  rival y en la Pizarra. ⚠️ **`f.ord` ya no es `null` con un técnico de la IA**; si agregás una orden, pasala por `ordT(f,team)`.
+- **Cinco atajadas más** (`fm165Ataj`): con el pie, abierto como una estrella, por arriba del travesaño, con los puños y tapando
+  en el piso. Es dibujo y relato: qué ataja lo decide el motor de siempre.
+- 48 partidos por lado con las órdenes puestas: goles 1,52 → 1,90, remates 8,8 → 9,2, pases 78 → 66 (centros y pelotazos de
+  los que juegan así), pases que llegan 86 → 81% (real 82-87).
+
+`tests/fase165.js`, **29 checks**.
+
+## Fase 166: el equipo se arma arrastrando
+
+Táctica es un tablero (`#board166`): la cancha y, al lado (abajo en el celular), el plantel.
+
+- Arrastrás uno sobre otro y **se cambian**; del plantel a la cancha, **entra**; al pasto, **se le mueve el puesto** (`puesto166`
+  lee la zona y el dibujo pasa a ser tuyo); al plantel, **sale**. Mientras lo llevás, cada puesto dice cuánto rendiría ahí
+  (`rinde166`). Tocar sin arrastrar sigue abriendo la ficha.
+- **↶ Deshacer** (25 pasos, `_b166`, fuera de `G`), **Mejor once** y **Mis equipos** (`G.equipos166`, datos planos, hasta 8, cada uno con su
+  dibujo; el que ya no puede jugar se reemplaza solo). Arriba, cuánto suma lo que armaste y cuánto cambió, contra el próximo rival.
+- Todo pasa por `noPuede166` (lesionado, suspendido, filial, selección) y el cupo. Con técnico contratado se mira y no se toca.
+- ⚠️ El arrastre es con `pointer events`: en el celular la tira del plantel se desliza de costado y se arrastra para arriba.
+
+`tests/fase166.js`, **25 checks**.
 
 ## Deploy
 
