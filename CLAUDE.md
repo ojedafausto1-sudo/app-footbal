@@ -13174,6 +13174,7 @@ Todo cuelga de `FM171` (`on:false` da la versión anterior, hash por hash).
 - ⚠️ **Jugando vos, el rival casi no llegaba** (0,78 → 0,34 goles): esperaba a los suyos con una persona encima y la perdía. Contra una persona espera menos (`rivEsp` 11 m; medido 1 · 5 · 8 · 11 → 0,34 · 0,32 · 0,54 · 0,66). Subirle el remate o bajar al arquero no movía nada: no llegaba a patear. 64 partidos: 0,99 a 0,49 contra 1,41 a 0,81.
 - ⚠️ Hacer caminar a TODOS (`T`, `minV`) baja la llegada al área de 2,0 a 1,0-1,6. Caminan sólo los que están a más de `lejos` = 26 m de la jugada y no tienen que llegar: los de atrás atacando y los de arriba defendiendo (`p._le171`). Con 18 m caminan 34%, pero en 32 partidos hubo menos goles.
 - Dos órdenes de la 141 habían dejado de notarse y se reforzaron: la marca hombre a hombre no usa el paso lento (`pega`), y al que le pedís que patee lo buscan y remata más (`ordSi`, `ordNo`, `ordBusca`: 2,6 contra 1,6 remates en 40 partidos).
+- **La orden de la contra también se había perdido** (3,1 contra 3,0 m ganados): el paso nuevo no la miraba. Con `conOrd`, «buscarla» hace picar a todos los de arriba y el que la lleva no espera; con «nunca» nadie se apura y espera siempre. Medido, 30 partidos: 4,2-6,6 m contra −1,7-0,5 (27 de 30). ⚠️ Si agregás una orden que mueva gente, tiene que llegar a `fm171Va` / `fm171Vuelve`: lo que diga `acc` ahí no se usa.
 - `empuja` (más gente todavía arriba) empeora: llegan menos.
 
 `tests/fase171.js`, **12 checks** (~3 minutos).
