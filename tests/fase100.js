@@ -95,8 +95,10 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
       const id = Object.keys(TEAMS).find(k => TEAMS[k].name === club); if (!id) return { err: 'sin ' + club };
       startGame(id); try { autoFill(); preseasonSaltear(); closeMod(); } catch (e) { }
       const pool = G.dtPool || [], N = n => pool.find(d => d.name === n);
-      const jugaban = pool.filter(d => { const a = (window.DTS_ANIOS || {})[d.name]; return a && a[1] >= y; }).map(d => d.name);
-      const chicos = pool.filter(d => !d.generado && !d.exJugador && dtNacimiento(d) && y - dtNacimiento(d) < DT_EDAD_MIN).map(d => d.name);
+      // Fase 179: los que dirigieron de verdad ese año o los tres anteriores valen aunque también jugaran (Klopp en el Mainz a los 33)
+      const real = new Set(); if (window.DATOS_HIST) for (let q = y - 3; q <= y; q++) { const t = DATOS_HIST.t[q] || []; for (let i = 1; i < t.length; i += 2) real.add(_dtHistNom(DATOS_HIST.n[t[i]])); }
+      const jugaban = pool.filter(d => { if (real.has(_dtHistNom(d.name))) return false; const a = (window.DTS_ANIOS || {})[d.name]; return a && a[1] >= y; }).map(d => d.name);
+      const chicos = pool.filter(d => !d.generado && !d.exJugador && !real.has(_dtHistNom(d.name)) && dtNacimiento(d) && y - dtNacimiento(d) < DT_EDAD_MIN).map(d => d.name);
       const riv = [...new Set(G.calendar.slice(0, 12).map(m => m.home === G.teamName ? m.away : m.home))].filter(c => c !== G.teamName);
       const anacr = riv.map(c => dtDelRival(c)).filter(d => d && !dtDisponibleEn(d, y)).map(d => d.name);
       return { dt: G.dt.name, edad: G.dt.age, guardiola: N('Pep Guardiola') ? (N('Pep Guardiola').club || 'libre') : 'no', jugaban, chicos, anacr, libres: pool.filter(d => !d.club).length };

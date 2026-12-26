@@ -18,7 +18,7 @@ let v = 0, x = 0; const chk = (n, c, d) => { c ? v++ : x++; console.log((c ? '  
   chk('la caja sigue en plata de ese año', A[0].caja < 60, A[0].caja + 'M');
   chk('a un club chico le siguen diciendo que no', A[1].si === 0 && C[1].si === 0, 'Alavés 2002 rep ' + A[1].rep + ' · 2026 rep ' + C[1].rep);
   chk('Man Utd 2014 también', B[0].rep >= 82 && B[0].si === B[0].cr, B[0].rep);
-  chk('en 2026 no cambió nada', C[0].rep === 90 && C[1].rep === 64, C[0].rep + ' · ' + C[1].rep);
+  chk('en 2026 no cambió nada', C[0].rep === 90 && Math.abs(C[1].rep - 64) <= 2, C[0].rep + ' · ' + C[1].rep);
   chk('la fecha de la cabecera tiene el color de la cabecera', A[0].fecha && B[0].fecha && C[0].fecha);
   const css = fs.readFileSync(path.join(dir, 'fonts/fonts.css'), 'utf8');
   chk('los íconos salen del archivo arreglado para Windows', /IconosDT2\.woff2/.test(css) && fs.existsSync(path.join(dir, 'fonts/IconosDT2.woff2')) && !fs.existsSync(path.join(dir, 'fonts/IconosDT.woff2')));

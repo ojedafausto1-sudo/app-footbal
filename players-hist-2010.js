@@ -19432,7 +19432,7 @@
 [8,"Cristian González","MC",24,"COL","Rionegro Aguilas","Colombia",0.1,"der",2011,168,"",0,0,0,0,""],
 [8,"Hernando Patiño","MC",36,"COL","Rionegro Aguilas","Colombia",0.1,"der",2011,174,"",0,0,0,0,"",0.39,2011],
 [8,"Daniel Arango","MC",19,"COL","Rionegro Aguilas","Colombia",0.1,"der",2011,184,"",0,0,0,0,""],
-[8,"Mauricio Restrepo","MC",28,"COL","Rionegro Aguilas","Colombia",0.1,"der",2019,173,"",0,0,0,0,"",0.42,2014],
+[8,"Mauricio Restrepo","MC",28,"COL","Rionegro Aguilas","Colombia",0.1,"der",2019,173,"",0,0,0,0,"",0.41,2014],
 [8,"Mauricio Gómez","MC",26,"COL","Rionegro Aguilas","Colombia",0.1,"izq",2009,168,"",0,0,0,0,""],
 [9,"Émerson Chamorro","ED",33,"COL","Rionegro Aguilas","Colombia",0.1,"izq",2010,172,"",0,0,0,0,""],
 [9,"Yonaider Ortega","ED",22,"COL","Rionegro Aguilas","Colombia",0.1,"der",2008,179,"",0,0,0,0,"",0.28,2013],

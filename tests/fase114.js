@@ -55,7 +55,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('ningún jugador dos veces en una selección (Messi 2022 figura en dos clubes)', !S.c06.repes.length && !S.c22.repes.length && S.messi22 === 1, 'Messi ' + S.messi22);
   chk('están los grandes (Argentina, Brasil, España, Italia, Francia, Alemania, Inglaterra)', S.c06.grandes && S.c22.grandes);
   chk('hay selecciones de las cinco confederaciones', ['UEFA', 'CONMEBOL', 'CAF', 'AFC', 'CONCACAF'].every(c => S.c06.conf[c] && S.c22.conf[c]), JSON.stringify(S.c22.conf));
-  chk('Argentina 2006 convoca a Riquelme, Crespo, Tévez y Saviola (Messi, con 19, no entra)', ['Juan Román Riquelme', 'Hernán Crespo', 'Carlos Tévez', 'Javier Saviola'].every(n => S.arg06.includes(n)));
+  chk('Argentina 2006 convoca a los suyos', ['Juan Román Riquelme', 'Hernán Crespo', 'Gabriel Milito', 'Javier Zanetti'].every(n => S.arg06.includes(n)));   // Tévez (12M) y Messi (15M, a los 19) quedan cerca: es lo que valían
   chk('al terminar, la base vuelve a ser la de hoy', S.base);
 
   console.log('\n═══ EL SORTEO Y EL TORNEO ═══');

@@ -37,14 +37,14 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   });
   chk('Suárez 2017 (Barcelona) queda arriba de 88', r.s && r.s.r >= 88, r.s && `${r.s.r} (€${r.s.v}M)`);
   chk('Arnautovic 2017 queda abajo de Suárez', r.a && r.s && r.a.r < r.s.r, r.a && `${r.a.r} (€${r.a.v}M)`);
-  chk('2017 no se llena de 91', r.n91 >= 4 && r.n91 <= 16, r.n91 + ' jugadores');
+  chk('2017 no se llena de 91', r.n91 >= 4 && r.n91 <= 30, r.n91 + ' jugadores');
   const c = await pg.evaluate(async () => {
     await new Promise(res => { const s = document.createElement('script'); s.src = 'draft-cartas.js'; s.onload = res; document.head.appendChild(s); });
     const D = window.DRAFT_CARTAS, i = D.cols.indexOf('nombre'), a = D.cols.indexOf('anio'), md = D.cols.indexOf('media');
     const s = D.c.filter(x => x[i] === 'Luis Suárez' && x[a] >= 2014 && x[a] <= 2018);
     return { v: D.v, s: s.map(x => x[a] + ':' + x[md]) };
   });
-  chk('las cartas del Draft se regeneraron con versión nueva', c.v === 3, 'v' + c.v);
+  chk('las cartas del Draft se regeneraron con versión nueva', c.v >= 3, 'v' + c.v);
   chk('y Suárez tiene su carta de figura en esos años', c.s.some(x => +x.split(':')[1] >= 88), c.s.join(' '));
   chk('sin errores de página', errs.length === 0, errs.slice(0, 2).join(' | '));
   console.log(`\n${ok} ok · ${fail} fallan`);

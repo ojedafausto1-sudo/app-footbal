@@ -5664,7 +5664,7 @@
 [4,"Samuel Gigot","DFC",32,"FRA","Lazio","Italia",3,"der",2025,187,"",0,2,1,23,"",0,0,4.3,3],
 [4,"Nuno Tavares","DFI",26,"POR","Lazio","Italia",25,"izq",2025,183,"",0,0,9,30,"CPV",0,0,5.58,3],
 [4,"Luca Pellegrini","DFI",27,"ITA","Lazio","Italia",3,"izq",2025,178,"",0,0,6,30,"",0,0,4,3],
-[4,"Adam Marusic","DFD",33,"MNE","Lazio","Italia",2.03,"der",2017,185,"",0,0,0,0,"SER",0,0,5.5,1],
+[4,"Adam Marusic","DFD",33,"MNE","Lazio","Italia",1.89,"der",2017,185,"",0,0,0,0,"SER",0,0,5.5,1],
 [4,"Manuel Lazzari","DFD",32,"ITA","Lazio","Italia",2.66,"der",2019,174,"",0,0,0,0,"",0,0,15,1],
 [4,"Elseid Hysaj","DFD",32,"ALB","Lazio","Italia",1.2,"der",2021,182,"",0,0,3,14,""],
 [8,"Nicolò Rovella","MCD",24,"ITA","Lazio","Italia",30,"der",2025,179,"",0,0,4,44,"",0,0,17,3],

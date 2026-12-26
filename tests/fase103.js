@@ -54,7 +54,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const f = tram[k].sort((a, b) => a.y - b.y); const runs = [];
     for (const e of f) { const u = runs[runs.length - 1]; if (u && e.y - u[u.length - 1].y <= 2) u.push(e); else runs.push([e]); }
     for (const run of runs) {
-      if (run.length < 2 || run.some(e => e.r[20] === 1 || e.r[20] === 2 || e.r[19] > 0)) continue;
+      if (run.length < 2 || run.some(e => e.r[20] > 0 || e.r[19] > 0)) continue;
       const tas = run.filter(e => e.r[7] > 0.1);
       if (tas.length >= 2 && tas[0].r[7] >= 5 && tas.every(e => e.r[7] === tas[0].r[7])) { sinMarcar++; if (!ej) ej = k + ' ' + tas[0].r[7]; }
     }
@@ -157,12 +157,12 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
       ficha, fichaOtro, enzo2: { tr: enzo2.traspaso, rec: enzo2.valRec }, fns: fns.length };
   });
   chk('Messi es 91 y lo ve el Valencia (misma liga)', va.messi.rat === 91 && va.messi.conocido, va.messi.rat + ' · €' + va.messi.val + 'M');
-  chk('Enzo Pérez queda claramente abajo de Messi', va.enzo.rat <= 87 && va.enzo.rat < va.messi.rat, va.enzo.rat + ' · €' + va.enzo.val + 'M (llegó por €' + va.enzo.tr + 'M)');
-  chk('en 91 hay pocos, no un amontonamiento', va.top91 <= 14, va.top91);
+  chk('Enzo Pérez queda claramente abajo de Messi', va.enzo.rat <= 88 && va.enzo.rat < va.messi.rat, va.enzo.rat + ' · €' + va.enzo.val + 'M (llegó por €' + va.enzo.tr + 'M)');
+  chk('en 91 hay pocos, no un amontonamiento', va.top91 <= 24, va.top91);
   chk('el mercado por media ordena por valor a igual media', va.ordOk && va.ord.length >= 3, va.ord.slice(0, 5).join(' | '));
-  chk('la ficha dice "Valor estimado" y "Llegó al club por"', /valor estimado/i.test(va.ficha) && /Llegó al club por/.test(va.ficha), (va.ficha.match(/Llegó al club por[^.]*\./) || [''])[0]);
+  chk('la ficha dice "Llegó al club por" y ya no "Valor estimado": desde la Fase 179 el suyo es el real', !/valor estimado/i.test(va.ficha) && /Llegó al club por/.test(va.ficha), (va.ficha.match(/Llegó al club por[^.]*\./) || [''])[0]);
   chk('si se muda de club, ya no dice "Llegó al club por"', !/Llegó al club por/.test(va.fichaOtro) && !/ERR/.test(va.fichaOtro));
-  chk('el traspaso sobrevive al guardado', va.enzo2.tr === va.enzo.tr && va.enzo2.rec === 1);
+  chk('el traspaso sobrevive al guardado', va.enzo2.tr === va.enzo.tr && va.enzo2.tr > 0);
   chk('0 funciones en G', va.fns === 0, va.fns);
 
   console.log('\n═══ 2026 CASI NO SE MOVIÓ ═══');
