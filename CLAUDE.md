@@ -13148,7 +13148,11 @@ letra grande y un jugador nuestro de cuerpo entero.
   juega, se dirige, se mira o se simula. **Camiseta titular o alternativa** (`kitPoner170`): vale sólo en la cancha y sólo en ese partido.
 - ⚠️ **Antes de inventar una clase CSS, buscala**: `.pr-g` ya era de Presidencia y la rompió en el celular (lo encontró `fase161`).
 
-`tests/fase170.js`, **28 checks**.
+- 🛑 **Nada de `vh`/`vw` pelados en el CSS**: con «Versión para computadoras» (Fase 99, así juega el presidente) miden 2,4 pantallas. El menú salió con dos
+  pantallas y media de aire. Siempre `calc(N*var(--vh,1vh))`; el test recorre todos los estilos y mide el menú así. Las capturas propias hay que sacarlas también con
+  página de 980 y pantalla de 412 (v171).
+
+`tests/fase170.js`, **32 checks**.
 
 ## Deploy
 

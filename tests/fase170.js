@@ -47,6 +47,15 @@ let ok = 0, mal = 0; const chk = (n, c, d) => { c ? ok++ : mal++; console.log((c
     chk('en el menú se para un jugador de cuerpo entero', o.fig); chk('en la portada, la figura de cada lado', o.dos); chk('y de fondo, la cancha del local', o.foto && o.ok, o.ms + ' ms sin placa de video'); chk('sacar la foto no usa el azar del juego', o.az === 0); chk('las fotos no van a la partida', !o.g);
   })();
   await Promise.all([A, B, C]);
+  console.log('\n═══ EL CELULAR CON «VERSIÓN PARA COMPUTADORAS» ═══');   // la página mide 980 y se agranda: el menú medía dos pantallas y media
+  { const cx = await b.newContext({ viewport: { width: 980, height: 1978 }, screen: { width: 412, height: 915 }, hasTouch: true }), q = await cx.newPage(), al = () => q.evaluate(() => { const t = document.getElementById('teamSelect'); return [t.scrollHeight - t.clientHeight, window._celZ > 2]; });
+    await q.goto('file://' + path.join(RAIZ, 'director-tecnico.html')); await q.waitForTimeout(500);
+    const a = await al(); chk('el menú entra en una pantalla', a[1] && a[0] <= 6, a[0] + ' px de más');
+    await q.evaluate(() => { document.getElementById('teamSelect').style.display = 'none'; startGame('boca'); autoFill(); try { preseasonSaltear(); } catch (e) { } closeMod(); saveGame(); const m = JSON.parse(localStorage.getItem(SAVE_META)); delete m.fig; localStorage.setItem(SAVE_META, JSON.stringify(m)); });
+    await q.waitForTimeout(400); await q.reload(); await q.waitForTimeout(1800); const d = await al();
+    chk('también con «Seguir la partida»', d[0] <= 6, d[0] + ' px de más'); chk('un guardado viejo también muestra a su figura', await q.evaluate(() => /figura de tu plantel/.test(document.getElementById('inFig').textContent)));
+    const pel = await q.evaluate(() => { const n = [], L = r => { for (const x of r) { if (x.cssRules && x.cssRules.length) L(x.cssRules); else if (/\dv[hw]\b/.test((x.cssText || '').replace(/var\([^)]*\)/g, ''))) n.push(x.selectorText); } }; for (const s of document.styleSheets) try { L(s.cssRules); } catch (e) { } return n; });
+    chk('ningún estilo mide la pantalla sin pasar por --vh/--vw', !pel.length, pel.join(' · ')); await cx.close(); }
   chk('la foto del menú está en el repo y en el caché sin internet', fs.statSync(path.join(RAIZ, 'fotos/estadio.webp')).size > 20000 && /fotos\/estadio\.webp/.test(fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8')));
   chk('0 errores de página', !errs.length, [...new Set(errs)].slice(0, 3).join(' | ')); await b.close(); console.log(`\n${ok} ✓ · ${mal} ✗`); process.exit(mal ? 1 : 0);
 })();
