@@ -2356,6 +2356,8 @@ body.enliga #drOfer{background:rgba(18,26,21,.55);color:var(--tx)}.enliga #drOfe
 #fm-son button{min-height:38px;border-radius:7px;border:0;background:var(--gold);color:var(--dark);font-weight:700;cursor:pointer}
 </style>
 <style>
+.ch-traba{margin:0 0 10px;padding:10px 12px;border-radius:8px;border-left:4px solid var(--red);background:rgba(var(--ov),.05)}.ch-traba p{margin:0 0 8px;font-size:14px;color:var(--text)}.ch-traba>div{display:flex;gap:8px;flex-wrap:wrap}.ch-traba>div:empty{display:none}
+.mk-pre{font:inherit;font-size:12px;font-weight:700;color:var(--gold);background:none;border:1px solid currentColor;border-radius:7px;padding:5px 8px;margin-top:3px;cursor:pointer;white-space:nowrap}
 #flashes{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:10060;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
 #flashes .flash{position:static!important;transform:none!important;animation:avisa .22s ease-out;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 @keyframes avisa{from{opacity:0}to{opacity:1}}
@@ -10154,14 +10156,14 @@ function openP(id, inSquad){
         <button class="btn bo bs" style="border-color:var(--red);color:var(--red)" onclick="rescindPlayer('${p.id}')">🗑️ Rescindir</button>
         ${pIsForeign(p) && (p.seasonsAtClub||0)>=2 ? `<button class="btn bg bs" style="background:linear-gradient(135deg,#1565c0,#0d47a1)" onclick="naturalizePlayer('${p.id}')">${natGent(natLocalPrincipal())[1]} Nacionalizar</button>` : ''}
       ` : modoDT() ? `
-        <button class="btn bg bs" onclick="closeMod();pedido('jugador','${p.id}')">Pedirle al presidente que lo traiga</button>
+        <button class="btn bg bs" onclick="closeMod();pedido('jugador','${p.id}')">${puedePrecontrato(p)?'Pedirle al presidente un precontrato':'Pedirle al presidente que lo traiga'}</button>
         <button class="btn bo bs" data-sigue="1" onclick="seguirToggle('${p.id}')">${sigo(p.id)?'★ Siguiendo':'☆ Seguir'}</button>
       ` : `
         ${esLibre(p)?`
         <button class="btn bg bs" onclick="negStartPlayer('${p.id}')">🆓 Arreglar contrato (llega sin ficha)</button>
         <button class="btn bo bs" data-sigue="1" onclick="seguirToggle('${p.id}')">${sigo(p.id)?'★ Siguiendo':'☆ Seguir'}</button>
         ` : `
-        ${puedePrecontrato(p)?`<button class="btn bg bs" onclick="negStartPlayer('${p.id}')">📝 Precontrato (llega gratis)</button>`:''}
+        ${puedePrecontrato(p)?`<button class="btn bg bs" onclick="negStartPlayer('${p.id}')">📝 Precontrato (llega gratis en ${(p.contract||G.season)+1})</button>`:''}
         <button class="btn ${puedePrecontrato(p)?'bo':'bg'} bs" onclick="openNeg('${p.id}')">🤝 Negociar ficha</button>
         <button class="btn bo bs" data-sigue="1" onclick="seguirToggle('${p.id}')">${sigo(p.id)?'★ Siguiendo':'☆ Seguir'}</button>
         ${clauseOf(p)>0?`<button class="btn bo bs" onclick="payClause('${p.id}')">💥 Cláusula</button>`:''}
@@ -10614,7 +10616,20 @@ function ventanaAbreTxt(){
   const w=G.week||1, prox=ventanasPases().find(x=>x.ini>w);
   return prox?`el ${fechaTxt(prox.ini,1,false)} (en ${prox.ini-w} sem)`:'con la pretemporada que viene';
 }
-function puedePrecontrato(p){ if(!p||esLibre(p))return false; const m=contractMonths(p); return m>0&&m<=6; }
+function puedePrecontrato(p){ return !!p&&!esLibre(p)&&p.loanFin===undefined&&contractMonths(p)<=6; }   // hasta el último día: en las últimas fechas quedaban 0 meses y dejaba de poderse
+// Fase 174: un precontrato llega la temporada que viene. Se miraban los sueldos, el
+// cupo y el plantel de HOY, y casi siempre algo de eso lo trababa. Ahora se cuenta
+// quién va a estar: los que tienen contrato más allá de esta temporada y los ya firmados.
+function preCuenta(p){
+  const S=G.season||0, Q=(G.squad||[]).filter(q=>(q.contract===undefined?S+1:q.contract)>S), F=(G.firmas||[]).filter(f=>f.llega&&(!p||f.pid!==p.id)), T=topeDetalle();
+  return {masa:Math.round(Q.reduce((a,q)=>a+(q.wage||0),0)+F.reduce((a,f)=>a+(f.wage||0),0)),tope:T.tope,plantel:Q.length+F.length,ext:Q.filter(q=>pIsForeign(q)).length+F.filter(f=>f.jug&&pIsForeign(f.jug)).length};
+}
+function preTraba(p,w){          // null = se puede firmar
+  const K=preCuenta(p);
+  if(K.plantel>=PLANTEL_MAX) return {t:`Para la temporada que viene ya hay ${K.plantel} jugadores con contrato, y el máximo es ${PLANTEL_MAX}.`};
+  if(K.masa+w>K.tope) return {t:`Con sus ${w}k, los sueldos de la temporada que viene quedan en ${K.masa+w}k por semana y la Comisión aprueba hasta ${K.tope}k.`,amp:1};
+  return null;
+}
 
 // Estado del filtro de libres: es de la PANTALLA, no de la partida, así que
 // vive fuera de `G` igual que `_PT`, `_SPN` y `_DIL_FX`.
@@ -10742,7 +10757,7 @@ function renderMkt(){
       <div class="ac" style="display:flex;flex-direction:column;align-items:center;gap:1px"><span>${p.age}</span>${ageLabel(p.age)}</div>
       <div class="vc">${fv(p.val)}${mktTrend(p)}${(()=>{const m=contractMonths(p);
         if(isFreeAgent(p))return '<div style="font-size:8px;color:var(--green);font-weight:700">🆓 LIBRE</div>';
-        if(m<=6)return `<div style="font-size:8px;color:var(--gold)" title="Le quedan ${m} meses: se abarata y podés firmar precontrato">📝 ${m}m · ${fv(askingPrice(p))}</div>`;
+        if(puedePrecontrato(p))return `<div><button class="mk-pre" onclick="event.stopPropagation();${modoDT()?`pedido('jugador','${p.id}')`:`negStartPlayer('${p.id}')`}" title="Le quedan ${m} meses: firma ahora y llega gratis en ${(p.contract||G.season)+1}">Precontrato</button></div>`;
         if(m<=12)return `<div style="font-size:8px;color:var(--ora)" title="Contrato corto: pide menos">⏳ ${m}m · ${fv(askingPrice(p))}</div>`;
         return '';})()}${p.forceSale?'<div style="font-size:8px;color:var(--red)">🔥 QUIERE SALIR</div>':''}</div>
       <div>${potK(p)}</div>
@@ -37573,7 +37588,7 @@ function firmasTick(){
     if(f.llega&&(G.season||0)<f.llega){quedan.push(f);return;}      // Fase 134: precontrato
     if(f.ventana&&!isTransferWindowOpen()){quedan.push(f);return;}  // Fase 134: espera la ventana
     if(f.dias>0){f.dias--;quedan.push(f);return;}
-    const p=f.jug; if(!p)return;
+    const p=f.jug; if(!p)return; if(f.llega){ p.freeAgent=true; p.club='Libre'; }   // Fase 174: su contrato terminó; si no entra, queda libre
     // Si pasó una temporada mientras esperaba, cumplió años (no estaba en el
     // mercado, así que `nextSeason` no lo tocó).
     if(f.temp0&&(G.season||0)>f.temp0){ p.age=(p.age||25)+((G.season||0)-f.temp0); f.temp0=G.season; }
@@ -39531,7 +39546,7 @@ function offlineRegistrar(){
 // presidente estaba mirando la 140 con la 147 ya publicada. El navegador revisa
 // sw.js; si hay uno nuevo, aparece un aviso para actualizar (nunca adentro de un
 // partido, y guarda antes). ⚠️ DT_VERSION va igual que DT_VER de sw.js.
-const DT_VERSION='v174';
+const DT_VERSION='v175';
 function verTxt(){ return 'Versión '+DT_VERSION.replace(/^v/,'').replace(/-1$/,'').replace('-','.'); }
 async function verMirar(){
   if(!offlineSoportado()) return false;
@@ -45650,8 +45665,9 @@ function _presMejora(p){
 }
 // El tope salarial sin el cartel: el presidente pregunta en voz baja.
 function _topeOk(w){ try{ const d=topeDetalle(); return d.masa+(w||0)<=d.tope; }catch(e){ return true; } }
-function _presCosto(p){
-  const price=esLibre(p)?0:askingPrice(p);
+function presPre(p,k){ return puedePrecontrato(p)&&(k!=='puesto'||!isTransferWindowOpen()); }   // si hace falta uno YA y el mercado está abierto, se compra
+function _presCosto(p,pre){
+  const price=esLibre(p)||pre?0:askingPrice(p);
   const wage=_negWageExpect(p);
   return {price, wage, total:Math.round((price+wage*3*4/1000)*10)/10};
 }
@@ -45660,13 +45676,13 @@ function _presCosto(p){
 // pregunta, proponía a uno, lo rechazaba al decirle que sí, y volvía a proponer
 // al anterior, en círculo. `aprieta`: lo que suma insistir.
 const presTramo=()=>G.season+'|'+Math.floor(((G.week||1)-1)/9);
-function presEvaluaFichaje(p,aprieta){
+function presEvaluaFichaje(p,aprieta,pre){
   const pf=presPerfil(), P=presIA();
-  if((G.squad||[]).length>=PLANTEL_MAX) return {si:false,motivo:'el plantel está completo',chance:0};
-  if(esClasico(G.teamName,p.club)) return {si:false,motivo:`es de ${p.club}: a ese club no le compramos`,chance:0};
+  if(!pre&&(G.squad||[]).length>=PLANTEL_MAX) return {si:false,motivo:'el plantel está completo',chance:0};
+  if(!pre&&esClasico(G.teamName,p.club)) return {si:false,motivo:`es de ${p.club}: a ese club no le compramos`,chance:0};
   try{ if(!jugadorTeAtiende(p).ok) return {si:false,motivo:'el jugador no quiere venir',chance:0}; }catch(e){}
-  const c=_presCosto(p);
-  if(!_topeOk(c.wage)) return {si:false,motivo:'el sueldo no entra en el tope salarial',chance:0};
+  const c=_presCosto(p,pre);
+  if(pre?preTraba(p,c.wage):!_topeOk(c.wage)) return {si:false,motivo:'el sueldo no entra en el tope salarial',chance:0};
   const caja=Math.max(0,G.budget||0)*pf.gasto;
   if(c.total>caja) return {si:false,motivo:`no hay plata: cuesta ${fv(c.total)} y la caja no lo banca`,chance:0};
   const mej=_presMejora(p), frac=c.total/Math.max(1,caja);
@@ -47511,12 +47527,14 @@ function chAbrir(pid,modo){
   const p=(G.market||[]).find(x=>x.id===pid);
   if(!p){ flash('Ese jugador ya no está en el mercado','draw'); return null; }
   const ya=chPorJug(pid);
-  if(ya){ chMostrar(ya.id,modo); return ya; }
+  if(ya){           // ya había una charla por él: si ahora se puede hacer precontrato, es eso lo que pidió
+    if(ya.t==='compra'&&ya.est==='abierta'&&!(ya.c&&ya.c.ok)){ if(modo==='jug'&&!ya.pre&&puedePrecontrato(p)&&!modoDT()){ ya.pre=1; if(ya.j&&ya.j.h.length) chPush(ya,'j','a',`Le quedan ${contractMonths(p)} meses: hagamos un precontrato y llega gratis en ${(p.contract||G.season)+1}.`); chMiraAcuerdo(ya); } else if(modo==='club'&&ya.pre) ya.pre=0; }
+    chMostrar(ya.id,modo); return ya; }
   if(chFirmado(pid)){ flash('Ya tenés un acuerdo cerrado por '+p.name,'draw'); return null; }
-  if(!ffpOk()) return null;
   const libre=esLibre(p), pre=!libre&&puedePrecontrato(p)&&modo==='jug', cl=modo==='clausula';
+  if(!pre&&!ffpOk()) return null;
   if(cl&&!(clauseOf(p)>0)){ flash('🔒 '+p.name+' no tiene cláusula de rescisión','draw'); return null; }
-  if(chPuerta(p,cl||pre)) return null;
+  if(pre?jerarquiaBloquea(p,true):chPuerta(p,cl)) return null;          // en un precontrato el cupo que cuenta es el de la temporada que viene
   if(p.loanFin!==undefined&&modo==='prestamo'){ flash(p.name+' está a préstamo en '+p.club+': no lo pueden volver a ceder','loss'); return null; }
   const frio=charlas().find(c=>c.pid===pid&&c.est==='cortada'&&c.frio>semAbs());
   if(frio){ flash(`📵 La última charla por ${p.name} terminó mal. Probá en ${frio.frio-semAbs()} sem`,'loss'); return null; }
@@ -47543,7 +47561,7 @@ function chSaludoJug(ch){
   const T=ch.t==='renov'?(p.wantsOut?`Mi representado quiere irse. Para que se quede hay que hablar de otra cosa: ${w}k por semana.`
       :esLeal(p)?`${_ape(p)} quiere quedarse. Pedimos ${w}k por semana, y lo hablamos.`:`Lo que pide ${_ape(p)} para renovar son ${w}k por semana. Cobra ${p.wage||0}k.`)
     :ch.t==='libre'?`${_ape(p)} está libre: no hay club al que pagarle. Pide ${w}k por semana${ptRoleExpect(p)<3?' y ser '+PT_ROLES[ptRoleExpect(p)].toLowerCase():''}.`
-    :ch.pre?`Le quedan ${contractMonths(p)} meses. Podemos firmar un precontrato y llega gratis en ${(p.contract||G.season)+1}. Pide ${w}k por semana.`
+    :ch.pre?`${contractMonths(p)>1?`Le quedan ${contractMonths(p)} meses`:'Se le termina el contrato en unas semanas'}. Podemos firmar un precontrato y llega gratis en ${(p.contract||G.season)+1}. Pide ${w}k por semana.`
     :`${_ape(p)} los escucha. Pretende ${w}k por semana${ptRoleExpect(p)<3?', ser '+PT_ROLES[ptRoleExpect(p)].toLowerCase():''}${ptComisEspera(p)?`, y mi comisión es del ${ptComisEspera(p)}%`:''}.`;
   chPush(ch,'j','a',(q?q+' ':'')+T); chAvisoCerrado(ch,'j');
 }
@@ -47767,11 +47785,12 @@ function chFirmar(id){
   if(ch.t==='venta') return chVentaFirma(ch);
   const p=chJug(ch); if(!p) return false;
   const T=ch.j.m, K=chCosto(ch), M=ch.pre||!ch.c?null:ch.c.m;
-  if(K.hoy>(G.budget||0)+0.001){ flash(`❌ No alcanza: hoy salen ${fv(K.hoy)} y hay ${fv(G.budget)}`,'loss'); return false; }
+  if(!ch.pre&&K.hoy>(G.budget||0)+0.001){ flash(`❌ No alcanza: hoy salen ${fv(K.hoy)} y hay ${fv(G.budget)}`,'loss'); return false; }
   if(ch.t==='renov'){ if(!renovFirmar(p,T.w,T.y,T.cl)) return false; return chHecho(ch); }
-  if(!ffpOk()||cupoBloquea(p)||topeBloquea(T.w)) return false;
+  if(ch.pre){ const _t=preTraba(p,T.w); if(_t){ flash('❌ '+_t.t,'loss'); return false; } }
+  else if(!ffpOk()||cupoBloquea(p)||topeBloquea(T.w)) return false;
   const canje=M&&M.modo==='compra'?(M.canje||[]).slice():[];
-  if(G.squad.length-canje.length>=PLANTEL_MAX){ flash('❌ Plantel lleno','loss'); return false; }
+  if(!ch.pre&&G.squad.length-canje.length>=PLANTEL_MAX){ flash('❌ Plantel lleno','loss'); return false; }
   if(M&&M.modo==='clausula'&&!(clauseOf(p)>0)) return false;
   p._pacto={comis:chComis(ch,T,K.fee),rol:T.rol,primaTipo:T.pri?ptPrimaTipo(p):null,prima:ptPrimaMonto(p,T.pri,T.w)};
   const clau=PT_CLAUS[T.cl].m?Math.round((p.val||1)*PT_CLAUS[T.cl].m*10)/10:0, club=p.club;
@@ -48111,13 +48130,31 @@ function chCabHTML(ch){
   return `<header class="ch-cab"><button class="mclose" onclick="chCerrarVentana()" aria-label="Cerrar">✕</button>${jug}
     ${ch.c&&ch.j&&!ch.pre?`<div class="ch-tabs" role="tablist">${tb('c','Con el club',ch.c.ok)}${tb('j','Con el representante',ch.j.ok)}</div>`:''}${q}</header>`;
 }
+// Qué impide firmar, dicho ANTES de tocar el botón y con cómo se arregla
+function chTraba(ch){
+  if(ch.t==='renov'||ch.t==='venta'||ch.est!=='acuerdo') return null; const p=chJug(ch), T=ch.j&&ch.j.m; if(!p||!T) return null;
+  if(ch.pre) return preTraba(p,T.w);
+  if((G.budget||0)<0) return {t:'El club está en rojo: la Comisión no autoriza fichajes.'};
+  if(cupoLleno(p)) return {t:'Hoy está el '+cupoTxt().replace(/^./,x=>x)+'. Hay que liberar una plaza antes de firmar.'};
+  const d=topeDetalle(); if(d.masa+T.w>d.tope) return {t:`Con sus ${T.w}k, los sueldos quedan en ${d.masa+T.w}k por semana y la Comisión aprueba hasta ${d.tope}k.`,amp:1};
+  return null;
+}
+function chAmpliar(id){ pedirAmpliacion(); if(_CH&&_CH.id===id) chPinta(); }
+function chBajaSueldo(id){          // volver a hablar el sueldo sin perder la charla
+  const ch=chDe(id); if(!ch||ch.est!=='acuerdo'||!ch.j) return; ch.est='abierta'; ch.j.ok=0; _CH.lado='j'; chPush(ch,'j','y','No me dan los números. Tenemos que volver a hablar del sueldo.'); chPush(ch,'j','a',`Escucho. Hasta acá, lo hablado eran ${ch.j.m.w}k.`); _CH.t=chTBorr(ch); _CH.arma=true; saveSoon(); chPinta();
+}
+function chTrabaHTML(ch){
+  const q=chTraba(ch); if(!q) return ''; const p=chJug(ch), sal=(G.squad||[]).filter(x=>x.contract!==undefined&&x.contract<=G.season).length;
+  return `<div class="ch-traba"><p>${q.t}${ch.pre&&q.amp&&sal?` Los ${sal} que terminan contrato este año ya están descontados.`:''}</p><div>${q.amp&&!(G.wageAmp&&G.wageAmp.season===G.season)?_chB('Pedirle más a la Comisión',`chAmpliar('${ch.id}')`):''}${q.amp?_chB('Volver a hablar el sueldo',`chBajaSueldo('${ch.id}')`):''}</div></div>`;
+}
 function chPieHTML(ch){
   if(ch.est==='acuerdo'){
     if(ch.t==='venta'){ const o=chOferta(ch); return `<div class="ch-fin"><p>${o?`${_esc(ch.club)} se lleva a ${_esc(ch.nom)}: ${chOfDice(o)}. Falta que él quiera irse.`:'La oferta ya no está.'}</p><div class="ch-dos">${o?`<button class="btn bg" onclick="chFirmar('${ch.id}')">Cerrar la venta</button>`:''}<button class="btn bo" onclick="chDi(c=>chIrse(c))">Me arrepentí</button></div></div>`; }
-    const K=chCosto(ch), no=K.hoy>(G.budget||0)+0.001;
-    return `<div class="ch-fin"><div class="ch-cta">${K.L.map(([t,v])=>`<span>${t}</span><b>${fv(v)}</b>`).join('')}<span class="tot">Hoy</span><b class="tot${no?' mal':''}">${fv(K.hoy)}</b>${K.luego>0?`<span>En las cuotas que siguen</span><b>${fv(K.luego)}</b>`:''}</div>
+    const K=chCosto(ch), no=!ch.pre&&K.hoy>(G.budget||0)+0.001, _tr=chTraba(ch), _ex=ch.pre&&chJug(ch)&&pIsForeign(chJug(ch))&&preCuenta(chJug(ch)).ext>=cupoExt();
+    return `<div class="ch-fin">${chTrabaHTML(ch)}<div class="ch-cta">${K.L.map(([t,v])=>`<span>${t}</span><b>${fv(v)}</b>`).join('')}<span class="tot">${ch.pre?'Cuando llegue':'Hoy'}</span><b class="tot${no?' mal':''}">${fv(K.hoy)}</b>${K.luego>0?`<span>En las cuotas que siguen</span><b>${fv(K.luego)}</b>`:''}</div>
       ${ch.t!=='renov'&&ch.t!=='libre'&&!isTransferWindowOpen()&&!ch.pre?`<p>El mercado está cerrado: llega cuando abra, ${ventanaAbreTxt()}.</p>`:''}
-      <div class="ch-dos"><button class="btn bg" ${no?'disabled':''} onclick="chFirmar('${ch.id}')">${ch.t==='renov'?'Firmar la renovación':ch.pre?'Firmar el precontrato':'Firmar'}</button><button class="btn bo" onclick="chDi(c=>chIrse(c))">Me bajo</button></div></div>`;
+      ${_ex?`<p>Ojo: para la temporada que viene ya tenés ${preCuenta(chJug(ch)).ext} ${labelCupo().toLowerCase()} con contrato y se anotan ${cupoExt()}.</p>`:''}
+      <div class="ch-dos"><button class="btn bg" ${no||_tr?'disabled':''} onclick="chFirmar('${ch.id}')">${ch.t==='renov'?'Firmar la renovación':ch.pre?'Firmar el precontrato':'Firmar'}</button><button class="btn bo" onclick="chDi(c=>chIrse(c))">Me bajo</button></div></div>`;
   }
   if(ch.est!=='abierta') return `<div class="ch-fin"><p>${ch.est==='cortada'?'Esta charla se cortó.':'Charla terminada.'}</p><div class="ch-dos">${_chB('Cerrar','chCerrarVentana()','bg')}${ch.club&&ch.club!=='Libre'&&!modoDT()?_chB('Llamar a '+_esc(ch.club),`dirLlamar('${_jsq(ch.club)}')`):''}</div></div>`;
   const l=_CH.lado, listo=(l==='c'?ch.c.ok||ch.c.esp:ch.j.ok), otro=l==='c'?'j':'c';
@@ -49020,23 +49057,23 @@ function pedCand(o,fuera,n){
 function pedArranca(o){
   const P=presIA(), cer=!isTransferWindowOpen();
   let p=o.k==='jugador'?_pm(o.pid):null, ev=null;
-  if(o.k==='puesto'){ const busca=()=>{ for(const x of pedCand(o,pedCaidos())){ const e=presEvaluaFichaje(x); if(e.si||e.chance>=(o.rec?0.2:0.35)){ p=x; ev=e; ev.si=true; break; } } };
+  if(o.k==='puesto'){ const busca=()=>{ for(const x of pedCand(o,pedCaidos())){ const e=presEvaluaFichaje(x,0,presPre(x,o.k)); if(e.si||e.chance>=(o.rec?0.2:0.35)){ p=x; ev=e; ev.si=true; break; } } };
     busca(); if(!p&&!o.min){ o.rec=1; busca(); if(!p) delete o.rec; }     // para titular no alcanza: uno que pelee el puesto
     if(!p){ o.estado='no'; o.respuesta='no hay nadie que podamos pagar'; return `Busqué un ${o.pos} y con ${fv(Math.max(0,G.budget))} en caja no hay nadie ${o.min||o.tope?'como el que me pide':'que nos mejore'}. Si vendemos a alguien, vuelvo a mirar. Se lo digo hoy para que no me espere.`; } }
   else { if(!p){ o.estado='no'; return `${_esc(o.nombre)} ya no está disponible, profe.`; }
-    ev=presEvaluaFichaje(p,o.ins?0.3:0); if(o.ofr&&ev.chance>0) ev.si=true;      // lo propuso él: no se desdice
-    if(cupoLleno(p)) ev={si:false,chance:0,motivo:'ocupa plaza de extranjero y tenemos el cupo lleno'};
+    ev=presEvaluaFichaje(p,o.ins?0.3:0,presPre(p,o.k)); if(o.ofr&&ev.chance>0) ev.si=true;      // lo propuso él: no se desdice
+    if(cupoLleno(p)&&!presPre(p,o.k)) ev={si:false,chance:0,motivo:'ocupa plaza de extranjero y tenemos el cupo lleno'};
     if(!ev.si){ o.estado='no'; o.tr=presTramo(); o.respuesta=ev.motivo; o.vistos=[p.id];
       if(o.ins) presRel(-2,'insististe con un jugador que no quiere');
       const t=`${o.ins?`Ya lo pensé, profe, y lo de ${_hbN(p)} sigue siendo no`:`Lo de ${_hbN(p)} no va, profe`}: ${ev.motivo}.`+pedPlanB(Object.assign({},o,{pos:p.pos,vistos:[p.id]}));
       if(!o.ins&&ev.chance>0){ const c=hbCx('pres'); c.esp=Object.assign(c.esp||{k:'insis',pos:p.pos},{ins:p.id}); }
       return t; } }
-  const c=ev.costo||_presCosto(p), D=esLibre(p)?null:dirigente(p.club), h=_h99('pf|'+p.id+'|'+_semN()), base=c.price, pf=presPerfil();
+  const _pp=presPre(p,o.k), c=ev.costo||_presCosto(p,_pp), D=esLibre(p)||_pp?null:dirigente(p.club), h=_h99('pf|'+p.id+'|'+_semN()), base=c.price, pf=presPerfil();
   o.f={pid:p.id,n:0,dia:_pDia()+1,pide:_mR(base*(1.12+h*0.2)),of:_mR(base*0.78),piso:base*(0.88+_h99('pp|'+p.id+'|'+_semN())*0.21),tope:Math.min(base*(0.98+pf.gasto*0.09+((P.rel||55)-55)/500),Math.max(0,G.budget)*0.9)};
-  o.nombre=p.name; o.vistos=(o.vistos||[]).concat(p.id);
+  o.pre=_pp?1:0; o.nombre=p.name; o.vistos=(o.vistos||[]).concat(p.id);
   hbCx('pres').mid=p.id; hbCx('pres').pos=p.pos;
   const q=o.k==='puesto'?`${o.rec?'Para titular no nos alcanza la plata. Como recambio, el':'El'} que más me cierra es ${_hbN(p)}: ${p.age} años, ${p.rat}, de ${_esc(p.club)}. `:'';
-  return `${q}${D?`Mañana mismo llamo a ${_esc(D.nom)}, de ${_esc(p.club)}.`:'Está libre: mañana hablo con su representante.'} ${cer?`El mercado está cerrado, así que si sale llega cuando abra, ${ventanaAbreTxt()}.`:_diasCierre()<=PED_F.AVISO?`Quedan ${_diasCierre()} días de mercado: si no sale, le aviso enseguida.`:'En unos días le digo si sale o no.'}`;
+  return `${q}${D?`Mañana mismo llamo a ${_esc(D.nom)}, de ${_esc(p.club)}.`:_pp?`Se le termina el contrato con ${_esc(p.club)}: mañana hablo con su representante para hacerle un precontrato. Llegaría gratis en ${(p.contract||G.season)+1}.`:'Está libre: mañana hablo con su representante.'} ${_pp?'':cer?`El mercado está cerrado, así que si sale llega cuando abra, ${ventanaAbreTxt()}.`:_diasCierre()<=PED_F.AVISO?`Quedan ${_diasCierre()} días de mercado: si no sale, le aviso enseguida.`:'En unos días le digo si sale o no.'}`;
 }
 function _diasCierre(){ const w=G.week||1, v=ventanasPases().find(x=>w>=x.ini&&w<=x.fin); return v?(v.fin-w)*7+(8-curDay()):99; }
 // A quién iría él. Sólo nombra a uno que ya aprobó, y a nadie dos veces.
@@ -49048,8 +49085,8 @@ function pedPlanB(o){
   return ` Si quiere, voy por ${_hbN(b)}: ${b.age} años, ${b.rat}, de ${_esc(b.club)}. Sale cerca de ${fv(_presCosto(b).price)}.`;
 }
 function pedSale(o,p,price){
-  if(!(G.market||[]).some(x=>x.id===p.id)) return false; const c=_presCosto(p);
-  return firmaProgramar(p,{price:Math.max(0,price),wage:c.wage,years:p.age<=26?4:p.age<=31?3:2,motivo:'pedido del DT'});
+  if(!(G.market||[]).some(x=>x.id===p.id)) return false; const c=_presCosto(p,o.pre);
+  return firmaProgramar(p,{isPre:!!o.pre,price:Math.max(0,price),wage:c.wage,years:p.age<=26?4:p.age<=31?3:2,motivo:'pedido del DT'});
 }
 function pedNo(o,t){ const p=_pm(o.f&&o.f.pid), pos=o.pos||(p&&p.pos); o.estado='no'; o.tr=presTramo(); o.respuesta=t.replace(/<[^>]+>/g,''); lg('❌',`Se cayó ${o.nombre||o.titulo}`); const b=pedPlanB(Object.assign({},o,{pos})); hbLlega('pres',t+b,hbCx('pres').esp); }
 // Un día de gestión
@@ -49059,10 +49096,10 @@ function pedDia(){
     if(o.season!==G.season){ o.estado='no'; o.respuesta='cambió la temporada'; hbLlega('pres',`Profe, cambió la temporada y lo de ${pedQue(o)} quedó sin cerrar. Si lo sigue necesitando, pídamelo de nuevo.`); return; }
     if(o.k!=='jugador'&&o.k!=='puesto'){ if(_pDia()>(o.d0||0)) pedResuelve(o); return; }
     if(!o.f){ const t=pedArranca(o); hbLlega('pres',t,hbCx('pres').esp); return; }      // un pedido de una partida vieja
-    const f=o.f; if(_pDia()<f.dia) return; const p=_pm(f.pid), D=p&&!esLibre(p)?dirigente(p.club):null;
+    const f=o.f; if(_pDia()<f.dia) return; const p=_pm(f.pid), D=p&&!esLibre(p)&&!o.pre?dirigente(p.club):null;
     if(!p) return pedNo(o,`Se nos adelantaron: <b>${_esc(o.nombre)}</b> arregló con otro club.`);
     f.n++; f.dia=_pDia()+1+(_h99('pd|'+p.id+f.n)<0.45?1:0);
-    if(!D){ if(_h99('pl|'+p.id+'|'+_semN())<0.85&&pedSale(o,p,0)) return pedSi(o,p,0); return pedNo(o,`${_hbN(p)} eligió otra propuesta.`); }
+    if(!D){ if(_h99('pl|'+p.id+'|'+_semN())<0.85&&(!o.pre||puedePrecontrato(p))&&pedSale(o,p,0)) return pedSi(o,p,0); return pedNo(o,`${_hbN(p)} eligió otra propuesta.`); }
     if(f.n>1&&isTransferWindowOpen()&&_h99('riv|'+p.id+'|'+_pDia())<0.05) return pedNo(o,`Apareció otro club y pagó más por ${_hbN(p)}. No quise entrar en una puja.`);
     if(f.n===1){ f.of=_mR(Math.min(f.of,f.tope)); const t=`Hablé con ${_esc(D.nom)}. Por ${_hbN(p)} piden ${fv(f.pide)}; les ofrecí ${fv(f.of)}. ${f.pide<=f.tope*1.05?'Estamos cerca.':f.pide>f.tope*1.3?'Están lejos, pero sigo.':'Hay que pelearlo.'}`; hbLlega('pres',t); return; }
     f.of=_mR(Math.min(f.tope,f.of+(f.pide-f.of)*0.5)); f.pide=_mR(Math.max(f.piso,f.pide-(f.pide-f.of)*0.4));
@@ -49072,7 +49109,7 @@ function pedDia(){
   }catch(e){ console.error('pedDia',e); } });
   pedCierre();
 }
-function pedSi(o,p,v){ o.estado='si'; o.respuesta='cerrado'; presRel(1); lg('✅',`Presidente: cerró a ${p.name}`); hbLlega('pres',`Hecho, profe: ${_hbN(p)} (${p.pos}, ${p.rat}) es nuestro${v?` por ${fv(v)}`:', llega libre'}. ${isTransferWindowOpen()||esLibre(p)?'Pasa la revisión médica y en unos días lo tiene.':`Se suma cuando abra el mercado, ${ventanaAbreTxt()}.`}`); }
+function pedSi(o,p,v){ o.estado='si'; o.respuesta='cerrado'; presRel(1); lg('✅',`Presidente: cerró a ${p.name}`); hbLlega('pres',`Hecho, profe: ${_hbN(p)} (${p.pos}, ${p.rat}) es nuestro${v?` por ${fv(v)}`:', llega libre'}. ${o.pre?`Firmó el precontrato y se suma en ${(p.contract||G.season)+1}.`:isTransferWindowOpen()||esLibre(p)?'Pasa la revisión médica y en unos días lo tiene.':`Se suma cuando abra el mercado, ${ventanaAbreTxt()}.`}`); }
 // La última semana de mercado: qué hay en el aire y qué falta
 function pedCierre(){
   if(!isTransferWindowOpen()) return; const d=_diasCierre(); if(d>PED_F.AVISO) return; const v=ventanasPases().find(x=>(G.week||1)>=x.ini&&(G.week||1)<=x.fin), k=G.season+v.k; if(!v||G._pedAv===k) return; G._pedAv=k;
