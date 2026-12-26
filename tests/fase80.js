@@ -90,8 +90,8 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     G.week = o.ventanas[1][0]; o.abierto = isTransferWindowOpen(); o.estado = getWindowStatus();
     G.week = o.ventanas[1][1] + 1; o.cerrado = !isTransferWindowOpen();
     G.week = 1;
-    gTab('cal'); try { rCal(); } catch (e) {}
-    o.agenda = (document.getElementById('agendaBox') || {}).innerText || '';
+    irTab('cal'); c7Ir('cal');   // la agenda vive en Competencias → Calendario (Fase 167)
+    o.agenda = document.getElementById('calView').innerText || '';
     return o;
   }, ARRANCA('boca'));
   chk('Boca 2026 arranca el lunes 5 de enero', fe.dia1 === 'lun 5 ene 2026', fe.dia1);
@@ -122,7 +122,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     o.cerr = G.arPhases ? Object.values(G.arPhases).every(p => p.cerrada) : null;
     o.camp = G.arCampeones ? Object.keys(G.arCampeones).filter(k => k !== 'season').length : 0;
     o.prom = descPromedios() ? promediosTabla(leagueSorted()).length : 0;
-    gTab('cal'); try { rCal(); } catch (e) {}
+    irTab('cal'); c7Ir('liga');
     o.uiProm = /Promedios/i.test((document.getElementById('calView') || {}).innerText || '');
     o.trofeos = (G.trophies || []).map(x => x.name);
     return o;

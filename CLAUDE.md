@@ -39,7 +39,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168` |
 
 ## Formato de `players-db.js`
 
@@ -13083,6 +13083,41 @@ Táctica es un tablero (`#board166`): la cancha y, al lado (abajo en el celular)
 - ⚠️ El arrastre es con `pointer events`: en el celular la tira del plantel se desliza de costado y se arrastra para arriba.
 
 `tests/fase166.js`, **25 checks**.
+
+## Fase 167: Competencias, premios y la entrega de la copa
+
+- **Las copas tienen cuadro entero** (`G.llaves`, `ll7*`): 32 clubes en la nacional, las llaves de la continental y los playoffs de la liga,
+  con todos los cruces jugados. Tu rival sale de ahí (`ll7Rivales`), no de un sorteo aparte. ~20 KB por temporada.
+- La pestaña **Calendario pasó a ser Competencias** (`rCal`, estado de pantalla `_c7`, se abre una vista con `c7Ir('liga'|'nac'|'cal'|'prem'|'palma'|'otras')`):
+  tabla con la forma de los últimos cinco, zonas de copa y descenso, y **chances de campeón** (`chances7`: 240 finales de temporada
+  simulados con azar propio). Ganadores de todo en `G.campeones`.
+- **Premios**: jugador, juvenil y técnico del mes (cada 4 fechas, `premMes7`) y los del año con el once ideal (`premAnio7`, `gala7`). Quedan
+  en `p.prem` y en la ficha.
+- **Salir campeón** (`campeon7`, `ceremonia7`): se avisa cuando ya es matemático y se entrega la copa en 3D (podio, papelitos, vuelta con
+  el capitán). La apaga `dt_cine` (con `navigator.webdriver` va apagada salvo `'1'`).
+- ⚠️ Los amistosos no pasan por `fase167Partido`: por eso `ll7Asegura` también corre desde `updateUI`.
+
+`tests/fase167.js`, **23 checks**.
+
+## Fase 168: los conflictos siguen
+
+Los dilemas empezaban y terminaban en la misma ventana. `H168` son **catorce historias por capítulos**: lo que elegís decide qué pasa semanas
+después (y a veces nada). Hinchada (pelea en la tribuna → la barra en el entrenamiento → la sanción; el banderazo, donde hay que cumplir lo
+prometido), plantel (la pelea, el pibe y los penales, las apuestas, el que filtra, el que extraña, la lesión escondida) y plata (la deuda con
+otro club → la FIFA, impuestos, el inversor, la obra parada). Siendo DT, además: el presidente que pide un titular y el vestuario que discute la idea.
+
+- En la partida va sólo `G.his` (`on` lo que falta pasar, `u` cuándo salió cada una, `pe` los que no se hablan, `inh` la inhibición, `h` la
+  memoria). Cada capítulo entra como dilema con `did:'_his'`: usa las puertas de siempre y se rearma al recargar (`hisFx`).
+- **Dejan algo puesto**: `inhibido()` cierra el mercado, `gesEst().vacio` deja sin taquilla, los peleados bajan la química si juegan juntos, la
+  deuda en cuotas va a `G.loans`. Se ve en Plantel y en Gestión (`hisHTML`).
+- 4-5 historias por temporada y ~1 capítulo más; la misma no vuelve antes de 46 semanas. El pool viejo bajó de 8,5% a 6% por semana.
+- Si agregás una: `rol` ('club' la decide el presidente, 'plantel' también vos siendo DT, 'dt' sólo siendo DT), siempre **una salida que no cueste
+  plata** (el 5º dato de una opción es lo que cuesta: sin caja, se apaga) y capítulos que existan. El test recorre todas las salidas.
+- ⚠️ **Una indisciplina sin contestar en el celular dejaba al club sin dilemas para siempre** (`weeklyDilema` miraba `_dilemaAbierto`). Ahora mira si
+  hay uno que frene de verdad.
+- Presidente de la liga: pelea de hinchadas en la ruta, amenaza de huelga y dos presidentes que se insultan (`LP_EV`).
+
+`tests/fase168.js`, **18 checks**.
 
 ## Deploy
 
