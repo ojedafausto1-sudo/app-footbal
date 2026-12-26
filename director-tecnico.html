@@ -7952,6 +7952,7 @@ function initGame(teamId){
   // Fase 128: cada partida tiene su marca, así el guardado sabe si lo que está
   // ocupando el lugar es OTRA partida (ver saveGame)
   G._pid='p'+Date.now().toString(36)+Math.floor(((typeof performance!=='undefined'&&performance.now)?performance.now():0)*1000).toString(36);  // sin Math.random: no corre el azar
+  try{ sponsorsHeredados(); }catch(e){ console.error('sponsorsHeredados',e); }
   try{ juntaManagerInicial(); }catch(e){}    // y el club arranca con un Mánager
   // Aprobación: no se guarda (se deriva de boardConf+fanMood). Lo único que
   // vive en G es el contador de semanas en crisis y el estado de destitución.
@@ -18827,6 +18828,22 @@ function finAnota(rubro,monto,detalle){
   G.finMov.unshift({s:t,w:G.week||1,r:rubro,m:Math.round(Math.abs(monto)*100)/100,d:detalle||''});
   if(G.finMov.length>60)G.finMov.length=60;   // tope: no infla el guardado
 }
+// ═══ FASE 173 — EL MES ENTERO ═══
+// Todo lo que entró y salió desde el balance anterior. Los pases, las obras y los
+// créditos van aparte: no son la marcha del club, son decisiones.
+const FIN_APARTE={ventas:1,fichajes:1,obras:1,credito:1,deuda:1};
+function finMesCierre(){
+  const t=G.season||2026, d=(G.fin&&G.fin[t])||{}, c=G._finCorte&&G._finCorte.t===t?G._finCorte.d:{}, m={}; let i=0, e=0, a=0;
+  Object.keys(d).forEach(k=>{ const v=Math.round(((d[k]||0)-(c[k]||0))*100)/100; if(v<=0.004) return; m[k]=v; const s=(FIN_RUBROS[k]||{}).in?1:-1; if(FIN_APARTE[k]) a+=s*v; else if(s>0) i+=v; else e+=v; });
+  G._finCorte={t,d:Object.assign({},d)}; const r=x=>Math.round(x*10)/10; return {m,ing:r(i),egr:r(e),neto:r(i-e),aparte:r(a)};
+}
+function finMesTxt(x){
+  const v=k=>x.m[k]||0, L=(A)=>A.filter(z=>z[1]>=0.05).map(z=>`${z[0]} ${fv(z[1])}`).join(', ');
+  const en=L([['entradas',v('borderó')],['sponsors',v('sponsors')],['cuotas de socios',v('socios')],['TV',v('tv')],['premios',v('premios')],['tienda',v('merch')],['otros',v('otros_in')+v('otros')]]);
+  const sa=L([['sueldos',v('sueldos')-(x.prima||0)],['primas e imagen, por ser un club grande',x.prima||0],['gastos del club',v('operativo')],['cuerpo técnico',v('cuerpo')],['inferiores',v('inferiores')],['otros',v('otros_out')]]);
+  const ap=L([['ventas de jugadores +',v('ventas')],['fichajes −',v('fichajes')],['obras −',v('obras')],['crédito +',v('credito')],['cuotas de créditos −',v('deuda')]]);
+  return `💰 Balance del mes: <b style="color:${x.neto>=0?'var(--green)':'var(--red)'}">${x.neto>=0?'ganamos':'perdimos'} ${fv(Math.abs(x.neto))}</b>. Entraron <b>${fv(x.ing)}</b> (${en}). Salieron <b>${fv(x.egr)}</b> (${sa}).${ap?` Aparte: ${ap}.`:''} En la caja hay <b style="color:${G.budget>=0?'var(--green)':'var(--red)'}">${fv(G.budget)}</b>.`;
+}
 function finTemporada(t){
   const d=(G.fin&&G.fin[t||G.season])||{};
   let ing=0,egr=0;
@@ -20459,7 +20476,9 @@ function applyMatchResult(m, gf, ga, providedScorers){
     // abajo del costo) va como gasto, si no se leería como ingreso.
     if(merch>=0) finAnota('merch',merch,`Tienda oficial: ${merchMes().camisetas.toLocaleString('es')} camisetas`);
     else finAnota('otros_out',-merch,'Tienda oficial: camisetas abajo del costo');
-    const neto=Math.round((tv+socInc+merch-wages-_prima-ops)*10)/10;
+    // Fase 173: el «neto» era sólo lo que se cobra ese día, sin entradas, sponsors ni
+    // premios: decía pérdida todos los meses aunque el club ganara plata.
+    const _mes=finMesCierre(), neto=_mes.neto; _mes.prima=_prima;
     // `tv` de finLast queda como el ingreso institucional completo: lo lee la
     // tarjeta de Finanzas de Estadísticas, que muestra un solo renglón.
     G.finLast={wages,tv:Math.round((tv+socInc)*10)/10,socios:socInc,merch,neto,wk,ops};
@@ -20478,7 +20497,7 @@ function applyMatchResult(m, gf, ga, providedScorers){
       G.boardConf=Math.min(100,(G.boardConf||50)+5);
     }
     lg('👥',`Cuotas de ${sociosActivos().toLocaleString('es')} socios: +${fv(socInc)}`);
-    addPhoneMsg('board','Tesorería',`💰 Balance del mes: salarios <b style="color:var(--red)">-${fv(wages+_prima)}</b> · gastos operativos <b style="color:var(--red)">-${fv(ops)}</b> · derechos de TV <b style="color:var(--green)">+${fv(tv)}</b> · cuotas de <b>${sociosActivos().toLocaleString('es')}</b> socios <b style="color:var(--green)">+${fv(socInc)}</b> · Neto <b style="color:${neto>=0?'var(--green)':'var(--red)'}">${neto>=0?'+':''}${fv(neto)}</b>. Presupuesto: <b>${fv(G.budget)}</b>.${G.budget<0?' ⚠️ EN ROJO: no se autorizan fichajes (Fair Play).':''}`,'🏛️');
+    addPhoneMsg('board','Tesorería',finMesTxt(_mes),'🏛️');
   }
   } // fin de la segunda parte semanal (Fase 98)
   const em = res==='W'?'🏆':res==='D'?'🤝':'💔';
@@ -22321,13 +22340,19 @@ function sociosActivos(){
 // ⚠️ La "ofertaza" del dilema era 2,1× el valor sin techo: 433M por
 // Bellingham, el doble del récord mundial (222M). Arriba de 240M paga 1,25×.
 const OFERTAZA_TOPE=240;
-const GRAN_REP0=78, GRAN_EXP=1.0, GRAN_K=3.0;
+// Fase 173: con 3,0 un grande saliendo campeón de todo cerraba en cero, y se le
+// cobraba igual a un club de reputación alta y cancha chica (Brighton). Ahora
+// también mira la masa societaria: 250.000 socios es un grande de verdad.
+const GRAN_REP0=78, GRAN_EXP=1.0, GRAN_K=2.2, GRAN_SOCIOS=250000;
 function granClubPrimaMult(rep){
   rep=(rep===undefined)?((typeof G==='object'&&G&&G.rep!==undefined)?G.rep:50):rep;
   if(rep<=GRAN_REP0) return 0;
   return Math.pow((Math.min(100,rep)-GRAN_REP0)/14,GRAN_EXP)*GRAN_K;
 }
-function granClubPrima(wagesMes){ return Math.round(Math.max(0,wagesMes||0)*granClubPrimaMult()*100)/100; }
+function granClubTam(){ let n=GRAN_SOCIOS; try{ n=sociosAncla(); }catch(e){} return Math.max(0.15,Math.min(1,n/GRAN_SOCIOS)); }
+// En 2000 ni las primas ni la tele eran las de hoy: se achican con la plata de la época.
+function granEpoca(){ let f=1; try{ f=inflFactor()||1; }catch(e){} return 1/Math.sqrt(Math.max(1,f)); }
+function granClubPrima(wagesMes){ return Math.round(Math.max(0,wagesMes||0)*granClubPrimaMult()*granClubTam()*granEpoca()*100)/100; }
 function escalaEstructura(){
   const rep=(typeof G==='object'&&G&&G.rep!==undefined)?G.rep:50;
   return Math.max(0.22,Math.min(1,Math.pow(Math.max(20,rep)/78,1.9)));
@@ -39410,7 +39435,7 @@ function offlineRegistrar(){
 // presidente estaba mirando la 140 con la 147 ya publicada. El navegador revisa
 // sw.js; si hay uno nuevo, aparece un aviso para actualizar (nunca adentro de un
 // partido, y guarda antes). ⚠️ DT_VERSION va igual que DT_VER de sw.js.
-const DT_VERSION='v172';
+const DT_VERSION='v173';
 function verTxt(){ return 'Versión '+DT_VERSION.replace(/^v/,'').replace(/-1$/,'').replace('-','.'); }
 async function verMirar(){
   if(!offlineSoportado()) return false;
@@ -45056,7 +45081,12 @@ function tvRendimiento(){
     if(!me||!me.pj||t.length<2)return 0.5;
     return 1-(me.pos-1)/(t.length-1); }catch(e){ return 0.5; }
 }
-function tvMensual(tipo){
+// Fase 173: la tele pagaba lo mismo en Inglaterra que en Paraguay. Sólo la primera
+// división de las cinco grandes; en el resto es la cuenta de siempre.
+const TV_LIGA={Premier:1.9,'España':1.5,Italia:1.4,Alemania:1.4,Francia:1.25};
+function tvLiga(){ try{ return 1+((TV_LIGA[ligaMia()]||1)-1)*granEpoca(); }catch(e){ return 1; } }
+function tvMensual(tipo){ return Math.round(tvBaseMes(tipo)*tvLiga()*10)/10; }
+function tvBaseMes(tipo){
   tipo=tipo||tvTipo();
   if(tipo==='fijo'){ const r=(G.tvDeal&&G.tvDeal.rep)||G.rep||50; return Math.round((1.15+r*0.017)*0.95*10)/10; }
   const base=1.15+(G.rep||50)*0.017;
@@ -51937,6 +51967,15 @@ function spnFirmar(oid){
   if(T.up>0){ G.budget=_r2((G.budget||0)+T.up); finAnota('otros_in',T.up,'Firma de '+sponName(o)); }
   lg('✍️',`Patrocinio: ${sponName(o)}, ${spnTxt(T)}`); newsPush({w:'S'+(G.week||1),ic:'🤝',type:'club',msg:`${sponName(o)} es nuevo patrocinador de ${G.teamName}.`});
   _SPC=null; closeMod(); flash(`${sponName(o)} firmó: +${fv(T.up)} a la caja`,'win'); rSponsors(); try{ updateUI(); }catch(e){}
+}
+// Fase 173: ningún club de verdad arranca sin nada en la camiseta. El que estaba dejó
+// firmados el pecho y la ropa, algo por debajo de lo que se consigue negociando, y vencen
+// en la primera mitad de la temporada: ahí los renovás vos.
+const SPN_HEREDA=[['Patrocinador Principal',24],['Camiseta',18]];
+function sponsorsHeredados(){
+  if(!G||G.fundado||(G.sponsors||[]).length) return; G.sponsors=[];
+  SPN_HEREDA.forEach(([cat,sem])=>{ const s=SPONSORS.filter(x=>x.cat===cat&&sponsorEnRegion(x)&&sponsorEnRep(x,G.rep||50)).sort((a,b)=>b.income-a.income)[0]; if(!s) return; const wk=Math.round(s.income*0.85*1000)/1000;
+    G.sponsors.push({id:s.id,cat,name:s.name,icon:s.icon,region:s.region,dyn:s.dyn,income:wk,weeks:s.weeks,reqRep:s.reqRep,weeksLeft:sem,weeksTotal:sem,winBonus:Math.round(wk*SPN_WIN_BONUS*100)/100,upfront:0,_rep0:G.rep||50,rel:SPX.REL,comp:[],cara:null,obj:null}); });
 }
 function spnRechazar(oid){ const o=ofertasSponsor().find(x=>x.oid===oid); if(!o) return; G.sponsorOffers=ofertasSponsor().filter(x=>x!==o); _SPC=null; closeMod(); flash('Le dijiste que no a '+sponName(o),'draw'); rSponsors(); }
 
