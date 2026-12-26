@@ -10,7 +10,7 @@ const chk = (n, c, d) => { c ? v++ : x++; console.log((c ? '  ✓ ' : '  ✗ ') 
 
 const MOCK = () => {
   window.__ped = []; window.__desc = []; window.__leist = '202'; window.__kaderCorte = 0;
-  window.addEventListener('DOMContentLoaded', () => {
+  window.addEventListener('DOMContentLoaded', () => { ['histZip','histDTs'].forEach(i=>{document.getElementById(i).checked=false;});
     window.sleep = async () => {};
     window.confirm = () => true; window.alert = () => {};
     window.rawGet = async () => ({ status: 200, body: '' });

@@ -33,7 +33,7 @@ const MOCK = () => {
   };
   window.__archivo = (rama, ruta) => { const t = G.trees[G.commits[G.refs[rama]].tree]; return t[ruta] ? G.blobs[t[ruta]] : null; };
   window.__desc = [];
-  window.addEventListener('DOMContentLoaded', () => {
+  window.addEventListener('DOMContentLoaded', () => { ['histZip','histDTs'].forEach(i=>{document.getElementById(i).checked=false;});
     window.histClubes = async (c, y) => Array.from({ length: 4 }, (_, i) => ({ id: c + '-' + i, name: 'club ' + c + ' ' + i }));
     window.histPlantel = async (cid, y) => ({ players: Array.from({ length: 12 }, (_, i) => ({ name: 'Jugador ' + cid + ' ' + y + ' ' + i + ' Ñúñez', pos: 'Centre-Back', nat: 'Argentina', age: 20 + i, value: 0.5 })) });
     window.rawGet = async () => ({ status: 200, body: '' });

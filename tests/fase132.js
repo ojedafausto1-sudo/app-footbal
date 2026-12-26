@@ -12,7 +12,7 @@ const MOCK = () => {
   window.__desc = [];
   window.__wake = 0;
   try { Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => { window.__wake++; return { release() {} }; } }, configurable: true }); } catch (e) {}
-  window.addEventListener('DOMContentLoaded', () => {
+  window.addEventListener('DOMContentLoaded', () => { ['histZip','histDTs'].forEach(i=>{document.getElementById(i).checked=false;});
     window.histClubes = async (c, y) => { __ped.clubes.push(c + '/' + y);
       return Array.from({ length: 6 }, (_, i) => ({ id: c + '-' + i, name: 'club ' + c + ' ' + i })); };
     window.histPlantel = async (id, y) => { __ped.plantel.push(id + '/' + y);

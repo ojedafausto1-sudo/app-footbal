@@ -55,7 +55,8 @@ button.secondary{background:#1a3a6a;color:#e8edf5}
     <label><input type="radio" name="apiChoice" value="flashscore"> Flashscore (equipos + stats)</label>
   </div>
   <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#8faed4;margin-bottom:8px"><input type="checkbox" id="fillNats" checked style="width:auto;margin:0"> Completar nacionalidades con TM-API libre (GRATIS, no gasta créditos — requiere Worker actualizado)</label><br>
-  <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#8faed4;margin-bottom:8px"><input type="checkbox" id="extractDTs" checked style="width:auto;margin:0"> Extraer DTs desde la web de Transfermarkt (GRATIS, no gasta créditos — requiere Worker actualizado)</label><br>
+  <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#8faed4;margin-bottom:8px"><input type="checkbox" id="extractDTs" checked style="width:auto;margin:0"> Extraer DTs desde la web de Transfermarkt (GRATIS, no gasta créditos)</label><br>
+  <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#8faed4;margin-bottom:8px"><input type="checkbox" id="tmExtra" checked style="width:auto;margin:0"> <b>Cedidos y estadísticas</b> desde la web de Transfermarkt (GRATIS, dos páginas más por club)</label><br>
   <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#f6d318;margin-bottom:8px"><input type="checkbox" id="deepNats" style="width:auto;margin:0"> <b>Nacionalidades desde el perfil de SportDB</b> — ⚠️ GASTA 1 CRÉDITO POR JUGADOR (~13.000). Sólo si la API libre está caída. Con el Worker actualizado quedan cacheadas y no se vuelven a pagar.</label><br>
   <button onclick="testAPI()">1. Probar conexión</button>
   <button class="secondary" onclick="discoverLeagues()">2. Descubrir ligas</button>
@@ -101,22 +102,28 @@ button.secondary{background:#1a3a6a;color:#e8edf5}
 </div>
 
 <div class="panel">
-  <label>🕰️ Planteles históricos — fútbol argentino</label>
+  <label>🕰️ Planteles por temporada (con cedidos, técnicos y estadísticas)</label>
+  <div style="font-size:12px;color:#0fb866;margin:-4px 0 8px;line-height:1.5">
+    ✅ <b>De 2000 a 2025 no hace falta bajar nada</b>: el juego ya trae los cedidos, los técnicos, las estadísticas y los valores de esos años.
+    Lo que falta es la temporada de <b>hoy</b>: dejá Desde y Hasta en 2026.</div>
   <div style="font-size:11px;color:#8faed4;margin:-4px 0 10px">
     SportDB sólo tiene el plantel <b>de hoy</b>. Los años viejos salen del HTML de Transfermarkt
     (<b style="color:#0fb866">gratis, sin créditos</b>), que guarda todas las temporadas desde los 90.
     Se baja <b>una temporada por vez</b> y cada una queda en su propio archivo
     <code>players-hist-AÑO.js</code>, que el juego carga solo si está en la carpeta.
-    <br><b style="color:#f6d318">⚠️ Esta parte no se pudo probar contra el sitio real</b> (se programó sin
-    salida a transfermarkt.com). Si una temporada vuelve vacía, apretá
+    <br>Los <b>cedidos</b> vienen solos con el plantel. Si una temporada vuelve vacía, apretá
     <b>🩺 Diagnosticar</b>: te dice cuántas filas encontró y te muestra el HTML crudo, que es lo que
     hace falta para arreglar el parser de una.
   </div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
-    <div><label style="font-size:11px">Desde</label><input id="histDesde" value="2024" style="width:90px"></div>
+    <div><label style="font-size:11px">Desde</label><input id="histDesde" value="2026" style="width:90px"></div>
     <div><label style="font-size:11px">Hasta</label><input id="histHasta" value="2026" style="width:90px"></div>
     <label style="font-size:11px;display:flex;gap:6px;align-items:center;cursor:pointer" title="Una página más por club: el doble de pedidos">
-      <input type="checkbox" id="histStats"> 📊 Bajar también las estadísticas (partidos, goles, asistencias, minutos) — duplica los pedidos</label>
+      <input type="checkbox" id="histStats"> 📊 Estadísticas (partidos, goles, asistencias, minutos) — duplica los pedidos</label>
+    <label style="font-size:11px;display:flex;gap:6px;align-items:center;cursor:pointer" title="Una página por club, sirve para todos los años">
+      <input type="checkbox" id="histDTs" checked> 🎩 Técnicos de cada temporada</label>
+    <label style="font-size:11px;display:flex;gap:6px;align-items:center;cursor:pointer" title="Con el .zip no hay archivos con el mismo nombre en Descargas">
+      <input type="checkbox" id="histZip" checked> 📦 Todo en un solo .zip al terminar (sin nombres repetidos)</label>
   </div>
   <div style="font-size:10px;color:#5a7aaa;margin:8px 0 6px">
     Los IDs son los de la URL de Transfermarkt: <code>/wettbewerb/<b>AR1N</b></code>. Si cambiaron,
@@ -251,9 +258,9 @@ let tmapiDown = false;
 //     el año se cerraría con todos esos clubes vacíos.
 const ST_FALLOS = 3, TM_FALLOS = 4;
 let _stSeg = 0, _stOff = false, _tmSeg = 0, _tmCorte = false;
-function tmReset() { _stSeg = 0; _stOff = false; _tmSeg = 0; _tmCorte = false; }
+function tmReset() { _dtSeg = 0; _dtOff = false; _stSeg = 0; _stOff = false; _tmSeg = 0; _tmCorte = false; }
 function tmBloqueo(apiType) {
-  if (apiType === 'tmleist' || _xCorre !== 'hist') return;   // las estadísticas las cuenta histPlantel, por club
+  if (apiType === 'tmleist' || apiType === 'tmdts' || _xCorre !== 'hist') return;   // las estadísticas las cuenta histPlantel, por club
   if (++_tmSeg >= TM_FALLOS && !_tmCorte) {
     _tmCorte = true; _xPausa = true;
     log(`\n🛑 Transfermarkt dejó de contestar los planteles (${_tmSeg} pedidos seguidos). Pauso para no cerrar el año con clubes vacíos.`);
@@ -275,6 +282,7 @@ async function apiGet(path, apiType) {
   const mkUrl = (w) => (w ? w.replace(/\/+$/,'') + '/?api=' : '/.netlify/functions/sportdb?api=')
     + apiType + '&key=' + encodeURIComponent(API_KEY) + '&path=' + encodeURIComponent(path);
   let fnUrl = mkUrl(cfW);
+  if (TM_PAGS.test(apiType)) { const o = await tmOrigen(); if (o) fnUrl = o + '?api=' + apiType + '&path=' + encodeURIComponent(path); }
   for (let intento = 0; intento < 3; intento++) {
     try {
       const res = await fetch(fnUrl);
@@ -304,10 +312,10 @@ async function apiGet(path, apiType) {
       // en silencio y el equipo desaparecía de la base. Así fue como se
       // perdieron Santos (Brasil) y Porto (Portugal): están en el sitio, pero
       // ese día el pedido falló y nadie se enteró.
-      if (res.status === 502 && /^tm(kader|clubs|leist)$/.test(apiType)) {
+      if (res.status === 502 && /^tm(kader|clubs|leist|dts)$/.test(apiType)) {
         let b = null; try { b = JSON.parse(await res.clone().text()); } catch (e) {}
         if (b && b.status === 202) {
-          log(`  ⛔ Transfermarkt no dio la página de ${path} (${apiType === 'tmleist' ? 'estadísticas' : apiType === 'tmclubs' ? 'lista de clubes' : 'plantel'}): pide verificación`);
+          log(`  ⛔ Transfermarkt no dio la página de ${path} (${apiType === 'tmleist' ? 'estadísticas' : apiType === 'tmclubs' ? 'lista de clubes' : apiType === 'tmdts' ? 'técnicos' : 'plantel'}): pide verificación`);
           tmBloqueo(apiType);
           return null;
         }
@@ -349,6 +357,24 @@ async function apiGet(path, apiType) {
     }
   }
   return null;
+}
+// ═══ FASE 179: LAS PÁGINAS DE TRANSFERMARKT SALEN DEL MISMO SITIO ═══
+// El Worker de Cloudflare había que pegarlo a mano cada vez que cambiaba, y con uno viejo los cedidos
+// no llegaban sin que nada avisara. Ahora el mismo código corre como función del sitio (/api/tm) y se
+// actualiza solo con cada publicación. El Worker se usa si ya es la versión nueva (tiene caché).
+const TM_SITIO = 'https://stately-elf-897da3.netlify.app/api/tm', TM_PAGS = /^tm(kader|clubs|leist|coach|dts)$/;
+let _tmOrigen;
+async function tmOrigen() {
+  if (_tmOrigen !== undefined) return _tmOrigen;
+  const cf = (document.getElementById('cfWorker') || { value: '' }).value.trim().replace(/\/+$/, '');
+  const sirve = async u => { try { const r = await fetch(u + '?api=ping'); const j = await r.json(); return !!(j && j.ok && j.tecnicos); } catch (e) { return false; } };
+  if (cf && await sirve(cf + '/')) _tmOrigen = cf + '/';
+  else {
+    const aca = /^http/.test(location.protocol) ? '/api/tm' : TM_SITIO;
+    _tmOrigen = await sirve(aca) ? aca : '';
+    if (_tmOrigen && cf) log('ℹ️ Tu Worker es una versión vieja: los planteles, cedidos, estadísticas y técnicos los pido por el sitio (no hace falta que lo actualices).');
+  }
+  return _tmOrigen;
 }
 // Restaurar la URL del Worker guardada
 window.addEventListener('DOMContentLoaded', () => {
@@ -519,6 +545,46 @@ async function histPlantelX(run, clubId, y) {
   if (r && (r.players || []).length) { await xdbPut(k, { players: r.players, diag: r.diag || null }); run.clubsAct = (run.clubsAct || 0) + 1; }
   return r;
 }
+// ═══ FASE 179: UN SOLO .ZIP ═══
+// Bajar un archivo por año chocaba con los de la corrida anterior (mismo nombre): el celular pregunta
+// uno por uno o los deja como «players-hist-2015 (1).js». El .zip lleva la fecha y la hora en el nombre.
+function histEnZip() { const el = document.getElementById('histZip'); return !!(el && el.checked); }
+const _crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = _crcT[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function zipArmar(archivos) {            // [{nombre, texto}] → Blob
+  const enc = new TextEncoder(), partes = [], dir = []; let pos = 0;
+  for (const a of archivos) {
+    const crudo = enc.encode(a.texto), nom = enc.encode(a.nombre), crc = crc32(crudo); let met = 0, dat = crudo;
+    if (typeof CompressionStream !== 'undefined') { try { dat = new Uint8Array(await new Response(new Blob([crudo]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); met = 8; } catch (e) { dat = crudo; } }
+    const cab = c => { const b = new DataView(new ArrayBuffer(c ? 46 : 30)); let o = 0; const h2 = v => { b.setUint16(o, v, true); o += 2; }, h4 = v => { b.setUint32(o, v, true); o += 4; };
+      h4(c ? 0x02014b50 : 0x04034b50); if (c) h2(20); h2(20); h2(0x0800); h2(met); h2(0); h2(0x21); h4(crc); h4(dat.length); h4(crudo.length); h2(nom.length); h2(0); if (c) { h2(0); h2(0); h2(0); h4(0); h4(pos); } return new Uint8Array(b.buffer); };
+    dir.push(cab(true), nom); const l = cab(false); partes.push(l, nom, dat); pos += l.length + nom.length + dat.length;
+  }
+  const td = dir.reduce((n, x) => n + x.length, 0), f = new DataView(new ArrayBuffer(22)); f.setUint32(0, 0x06054b50, true); f.setUint16(8, archivos.length, true); f.setUint16(10, archivos.length, true); f.setUint32(12, td, true); f.setUint32(16, pos, true);
+  return new Blob(partes.concat(dir, [new Uint8Array(f.buffer)]), { type: 'application/zip' });
+}
+async function histZipBajar(run) {
+  const L = [], dts = {};
+  for (const y of (run.hechos || []).slice().sort()) { const a = await xdbGet(`h|${run.id}|y|${y}`); if (!a) { log(`  ✗ ${y}: no está guardado`); continue; } L.push({ nombre: `players-hist-${y}.js`, texto: histJS(y, a.filas, a.clubes, a.porLiga) }); histIdxGuardar(y, a.filas, a.porLiga); if ((a.dts || []).length) dts[y] = a.dts; }
+  if (!L.length) return;
+  L.push({ nombre: 'players-hist-index.js', texto: histIdxJS(histIdxLeer()) });
+  if (Object.keys(dts).length) L.push({ nombre: 'dts-por-temporada.json', texto: JSON.stringify(dts) });
+  const d = new Date(), dd = n => String(n).padStart(2, '0'), nom = `temporadas-${d.getFullYear()}${dd(d.getMonth() + 1)}${dd(d.getDate())}-${dd(d.getHours())}${dd(d.getMinutes())}.zip`;
+  const b = await zipArmar(L), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nom; a.click();
+  window._zipUlt = { nom, blob: b };
+  log(`\n📦 ${nom} (${(b.size / 1048576).toFixed(1)} MB): ${L.length} archivos adentro. Los guardados del navegador siguen ahí por si se pierde.`);
+}
+// El técnico de un club en una temporada: el que estaba al 1° de noviembre. La página del club trae a
+// todos los que tuvo, así que se pide una vez y sirve para todos los años.
+async function histDT(run, clubId, y) {
+  if (_dtOff) return null;
+  const k = `h|${run.id}|d|${clubId}`; let L = await xdbGet(k);
+  if (!L) { const r = await apiGet(`/verein/${clubId}`, 'tmdts'); L = (r && r.coaches) || [];
+    if (L.length) { _dtSeg = 0; await xdbPut(k, L); } else { if (++_dtSeg >= ST_FALLOS) { _dtOff = true; log(`    🎩 Los técnicos no salen: no los pido más en esta corrida.${r && r.diag ? ' ' + JSON.stringify(r.diag).slice(0, 200) : ''}`); } return null; } }
+  const t = Date.UTC(y, 10, 1), c = L.find(q => q.desde <= t && (!q.hasta || q.hasta >= t));
+  return c ? c.name : null;
+}
+let _dtSeg = 0, _dtOff = false;
 async function histRunGuardar(run) {
   const o = Object.assign({}, run); delete o._deCache;
   await xdbPut('hist.run', o);
@@ -535,7 +601,7 @@ async function histRetomar() {
   // los años, las ligas marcadas y los IDs ya resueltos.
   document.getElementById('histDesde').value = run.d;
   document.getElementById('histHasta').value = run.h;
-  { const st = document.getElementById('histStats'); if (st) st.checked = !!run.stats; }
+  { const st = document.getElementById('histStats'); if (st) st.checked = !!run.stats; const dt = document.getElementById('histDTs'); if (dt) dt.checked = !!run.dts; }
   HIST_LIGAS.forEach((L, i) => { const el = document.getElementById('hl' + i); if (el) el.checked = false; });
   (run.ligas || []).forEach(L => {
     const el = document.getElementById('hl' + L.i); if (el) el.checked = true;
@@ -548,6 +614,7 @@ async function histRetomar() {
 async function histRebajar() {
   const run = await xdbGet('hist.run');
   if (!run || !(run.hechos || []).length) { alert('No hay años terminados guardados.'); return; }
+  if (histEnZip()) { await histZipBajar(run); return; }
   log(`\n💾 Bajando de nuevo ${run.hechos.length} año(s) guardados…`);
   for (const y of run.hechos.slice().sort((a, b) => b - a)) {
     const a = await xdbGet(`h|${run.id}|y|${y}`);
@@ -723,7 +790,7 @@ async function tmRetomar() {
   if (!run) { alert('No hay ninguna extracción guardada.'); xRetomarPinta(); return; }
   const key = (document.getElementById('apiKey').value || '').trim();
   if (!key && !run.fin) { alert('Pegá tu API key arriba y volvé a tocar ▶ Retomar (no se guarda en ningún lado).'); return; }
-  ['fillNats', 'extractDTs', 'deepNats'].forEach(id => { const el = document.getElementById(id); if (el && run.opts && id in run.opts) el.checked = !!run.opts[id]; });
+  ['fillNats', 'extractDTs', 'deepNats', 'tmExtra'].forEach(id => { const el = document.getElementById(id); if (el && run.opts && id in run.opts) el.checked = !!run.opts[id]; });
   return extractAll(false, { retomar: run });
 }
 
@@ -1331,7 +1398,7 @@ async function extractTM(selected, run) {
   }
   const wantNats = (document.getElementById('fillNats')||{}).checked;
   const wantDTs = (document.getElementById('extractDTs')||{}).checked;
-  allCoaches = [];
+  allCoaches = []; _exSeg = 0; _exOff = false; _stSeg = 0; _stOff = false;
   // ═══ LOS CLUBES QUE FALLAN NO SE PIERDEN MÁS ═══
   // Un club cuyo plantel no bajaba se salteaba con un '✗ Sin datos' perdido
   // entre cientos de líneas y desaparecía de la base sin que nadie lo notara:
@@ -1518,12 +1585,35 @@ async function extractTM(selected, run) {
         totalPlayers++;
       }
       log(`    ✓ ${added} jugadores`);
+      if ((document.getElementById('tmExtra') || {}).checked) await tmExtras(clubId, allPlayers.slice(p0));
       updateStats(li + 1, totalTeams, totalPlayers);
       if (run) await xdbPut(ckKey, { p: allPlayers.slice(p0), dt: allCoaches.length > dt0 ? allCoaches[allCoaches.length - 1] : null });
     }
     if (run && !run.ligasHechas.includes(li)) { run.ligasHechas.push(li); await xdbPut('tm.run', run); xRetomarPinta(); }
   }
   if (deCache) log(`\n💾 ${deCache} club(es) salieron de lo guardado, sin pedidos.`);
+}
+
+// ═══ FASE 179: CEDIDOS Y ESTADÍSTICAS DE LA TEMPORADA DE HOY ═══
+// SportDB no dice quién está a préstamo ni cuánto jugó. Sale del plantel y del rendimiento del club en
+// la web de Transfermarkt. Las estadísticas son de la temporada ANTERIOR (la actual está a medias), así
+// que el que llegó este año de otro club queda sin ellas.
+function tempHoy() { const d = new Date(); return d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1; }
+let _exSeg = 0, _exOff = false;
+async function tmExtras(clubId, ps) {
+  if (_exOff || !ps.length) return;
+  const cruza = (L, f) => { const id = {}, nm = {}; (L || []).forEach(q => { if (q.id) id[q.id] = q; nm[histNorm(q.name)] = q; }); let n = 0; ps.forEach(p => { const q = id[p.playerId] || nm[histNorm(p.name)]; if (q) { f(p, q); n++; } }); return n; };
+  const k = await apiGet(`/verein/${clubId}/saison/${tempHoy()}`, 'tmkader');
+  let ced = 0;
+  if (k && (k.players || []).length) { _exSeg = 0; cruza(k.players, (p, q) => { if (q.loan) { p.loan = q.loan; ced++; } if (q.contract && !p.contractUntil) p.contractUntil = parseContractYear(q.contract); }); }
+  else if (++_exSeg >= TM_FALLOS) { _exOff = true; log('    ⛔ Transfermarkt no contesta: sigo sin cedidos ni estadísticas (los planteles no dependen de eso).'); return; }
+  let st = 0;
+  if (!_stOff) {
+    const e = await apiGet(`/verein/${clubId}/saison/${tempHoy() - 1}`, 'tmleist');
+    if (e && (e.players || []).length) { _stSeg = 0; st = cruza(e.players, (p, q) => { p.apps = q.apps || 0; p.goals = q.goals || 0; p.assists = q.assists || 0; p.minutos = q.minutos || 0; }); }
+    else if (++_stSeg >= ST_FALLOS) { _stOff = true; log('    📊 Las estadísticas no salen: no las pido más en esta corrida.'); }
+  }
+  log(`    ↔️ ${ced} a préstamo · 📊 ${st} con estadísticas`);
 }
 
 // Flashscore extraction: /team/{slug}/{id} includes squad
@@ -1691,12 +1781,13 @@ async function rawGet(apiType, path, opts) {
   opts = opts || {};
   const cfW = (document.getElementById('cfWorker') || { value: '' }).value.trim();
   const base = cfW ? cfW.replace(/\/+$/, '') + '/?api=' : '/.netlify/functions/sportdb?api=';
-  const url = base + apiType + '&key=' + encodeURIComponent(API_KEY)
+  const o = TM_PAGS.test(apiType) ? await tmOrigen() : '';
+  const url = o ? o + '?api=' + apiType + '&path=' + encodeURIComponent(path) + (opts.extra || '') : base + apiType + '&key=' + encodeURIComponent(API_KEY)
     + '&path=' + encodeURIComponent(path) + (opts.extra || '');
   try {
     const r = await fetch(url);
     const t = await r.text();
-    return { status: r.status, body: t.slice(0, opts.max || 400), proxy: cfW ? 'worker' : 'netlify' };
+    return { status: r.status, body: t.slice(0, opts.max || 400), proxy: o ? 'sitio' : cfW ? 'worker' : 'netlify' };
   } catch (e) { return { status: 0, body: 'FETCH ERROR: ' + e.message, proxy: cfW ? 'worker' : 'netlify' }; }
 }
 
@@ -2096,7 +2187,7 @@ function generateOutput() {
       if (nat2 === nat) nat2 = '';
       const cl = p.clauseM || 0;
       const gl = p.goals || 0, as = p.assists || 0, ap = p.apps || 0;
-      js += `[${num},'${pName.replace(/'/g,"\\'")}','${pos}',${p.age||25},'${nat}','${pClub.replace(/'/g,"\\'")}','${lg}',${val},'${foot}',${cUntil},${hCm},'${p2}',${cl},${gl},${as},${ap},'${nat2}'],\n`;
+      js += `[${num},'${pName.replace(/'/g,"\\'")}','${pos}',${p.age||25},'${nat}','${pClub.replace(/'/g,"\\'")}','${lg}',${val},'${foot}',${cUntil},${hCm},'${p2}',${cl},${gl},${as},${ap},'${nat2}'${p.loan || p.minutos ? `,0,0,0,0,${p.minutos || 0},'${String(p.loan || '').replace(/'/g, "\\'")}'` : ''}],\n`;
       csv += `"${pName}","${pos}",${p.age||''},"${nat}","${p.foot||''}","${pClub}","${lg}",${gl},${as},${ap},${val},${cUntil||''},${hCm||''},"${p2}",${cl||''},"${nat2}","${String(p.loan||'').replace(/"/g,'')}"\n`;
     }
 
@@ -2107,6 +2198,7 @@ function generateOutput() {
     const cP = unique.filter(p=>p.pos2).length;
     const cL = unique.filter(p=>p.clauseM).length;
     const cS = unique.filter(p=>p.apps).length;
+    log(`↔️ A préstamo: ${unique.filter(p => p.loan).length}`);
     log(`Cobertura de datos: contrato ${cC} (${pct(cC)}%) · altura ${cH} (${pct(cH)}%) · 2ª posición ${cP} (${pct(cP)}%) · cláusula ${cL} (${pct(cL)}%) · estadísticas ${cS} (${pct(cS)}%)`);
 
     document.getElementById('output').value = js;
@@ -2519,7 +2611,7 @@ async function extraerHistorico(opt) {
     await xdbBorrar('h|');
     run = { id: Date.now().toString(36), t0: Date.now(), d, h, ligas: ligas.map(L => Object.assign({}, L)),
             conBase: Object.keys(base).length > 0, hechos: [], actual: 0, clubsAct: 0, fin: false,
-            stats: !!(document.getElementById('histStats') || {}).checked };
+            stats: !!(document.getElementById('histStats') || {}).checked, dts: !!(document.getElementById('histDTs') || {}).checked };
   }
   await histRunGuardar(run);
   tmReset();
@@ -2550,7 +2642,7 @@ async function extraerHistorico(opt) {
       if (L.c2) histPartes(L.c2).forEach(c => comps.push([c, histEtiqueta(L, 2)]));
       if (L.c3 && histEtiqueta(L, 3)) histPartes(L.c3).forEach(c => comps.push([c, histEtiqueta(L, 3)]));
     });
-    let clubesOK = 0, fallados = [], yaBajado = {}, dupFilas = 0;
+    let clubesOK = 0, fallados = [], yaBajado = {}, dupFilas = 0; const dtsAnio = [];
     const porLiga = {};
 
     for (const [cid, liga] of comps) {
@@ -2561,6 +2653,10 @@ async function extraerHistorico(opt) {
       // saber cuál de las dos falló.
       if (!clubs.length) { log(`  ✗ ${liga} ${y} [${cid}]: 0 clubes`); continue; }
       log(`  ${liga} ${y} [${cid}]: ${clubs.length} clubes`);
+      // ⚠️ Fase 179: con un ID de 2ª o 3ª que no existe, Transfermarkt contesta otra página con los MISMOS
+      // clubes. Todos «ya habían venido» y la liga entera terminaba con la etiqueta de la categoría de abajo.
+      { const rep = clubs.filter(c => yaBajado[c.id]).length;
+        if (rep >= 8 && rep > clubs.length * 0.7) { log(`  ⛔ ${rep} de ${clubs.length} clubes ya vinieron en otra categoría: el ID ${cid} no es el de ${liga}. La salteo.`); continue; } }
       for (let i = 0; i < clubs.length; i++) {
         const cl = clubs[i];
         // ⚠️ Un club puede salir en las DOS competiciones del año, y gana la
@@ -2574,13 +2670,15 @@ async function extraerHistorico(opt) {
         // El plantel NO se vuelve a bajar (es el mismo, verificado 36/36,
         // 55/55 y 31/31 nombres): sólo se le cambia la etiqueta.
         if (yaBajado[cl.id]) {
-          const nom0 = histClubNombre(cl.name);
-          let n = 0;
-          filas.forEach(f => { if (f[5] === nom0 && f[6] !== liga) { f[6] = liga; n++; } });
-          log(`    ↩︎ ${nom0} ya vino en la otra competición → queda en ${liga} (${n} filas)`);
+          // ⚠️ Fase 179: por el ID del club y no por el nombre. Buscando por nombre, el Racing de Montevideo
+          // le cambiaba la liga al de Avellaneda.
+          const g = yaBajado[cl.id]; let n = 0;
+          (g.filas || []).forEach(f => { if (f[6] !== liga) { f[6] = liga; n++; } });
+          if (g.nom) { if (porLiga[g.liga]) delete porLiga[g.liga][g.nom]; g.liga = liga; (porLiga[liga] = porLiga[liga] || {})[g.nom] = 1; if (g.dt) g.dt[1] = liga; }
+          log(`    ↩︎ ${g.nom || cl.name} ya vino en la otra competición → queda en ${liga} (${n} filas)`);
           continue;
         }
-        yaBajado[cl.id] = 1;
+        const G = yaBajado[cl.id] = { filas: [], liga };
         if (_xPausa) {
           await histRunGuardar(run);
           log(`\n⏸ PAUSADO en ${y} (${run.clubsAct} clubes de ese año guardados). Tocá ▶ Retomar arriba de todo para seguir.`);
@@ -2596,14 +2694,19 @@ async function extraerHistorico(opt) {
         }
         if (clubesOK === 0) log(`    (primer club OK — ${cl.name}: ${JSON.stringify(r.diag)})`);
         clubesOK++;
-        const nom = histClubNombre(cl.name);
-        log(`    [${i + 1}/${clubs.length}] ${nom}: ${ps.length} jugadores`);
+        // Dos clubes distintos con el mismo nombre en la misma liga: el segundo va con el nombre entero.
+        let nom = histClubNombre(cl.name);
+        if ((porLiga[liga] || {})[nom]) { const n0 = nom; nom = histNorm(cl.name).replace(/\b[a-z]/g, c => c.toUpperCase()); if ((porLiga[liga] || {})[nom]) nom += ' (2)'; log(`    ⚠️ Hay dos «${n0}» en ${liga}: éste queda como «${nom}»`); }
+        G.nom = nom;
+        log(`    [${i + 1}/${clubs.length}] ${nom}: ${ps.length} jugadores${ps.some(p => p.loan) ? ` · ${ps.filter(p => p.loan).length} a préstamo` : ''}`);
+        if (run.dts) { const dt = await histDT(run, cl.id, y); if (dt) { G.dt = [nom, liga, dt]; dtsAnio.push(G.dt); } }
         const vistos = {};
         ps.forEach(p => {
-          const k = String(p.name || '') + '|' + nom;
-          if (vistos[k]) { dupFilas++; return; }   // el mismo tipo dos veces en el kader
+          // el mismo tipo dos veces en el kader. Por su ID: dos que se llaman igual son dos personas.
+          const k = p.id ? 'i' + p.id : String(p.name || '') + '|' + (p.age || '');
+          if (vistos[k]) { dupFilas++; return; }
           vistos[k] = 1;
-          filas.push(histFila(p, nom, liga));
+          const fila = histFila(p, nom, liga); filas.push(fila); G.filas.push(fila);
         });
         (porLiga[liga] = porLiga[liga] || {})[nom] = 1;
       }
@@ -2648,12 +2751,13 @@ async function extraerHistorico(opt) {
     (window._histRun = window._histRun || {})[y] = fus.filas;
     const ref = histRefValores(Object.assign({}, window._histBase || {}, window._histRun), { solo: y });
     if (ref.sinValor) log(`  🧮 ${ref.conRef} de ${ref.sinValor} sin tasar tienen tasación en otro club o en un año vecino`);
-    histDescargar(y, fus.filas, fus.clubes, fus.porLiga);
+    if (!histEnZip()) histDescargar(y, fus.filas, fus.clubes, fus.porLiga);
     histIdxGuardar(y, fus.filas, fus.porLiga);
+    log(`  ↔️ ${filas.filter(f => f[22]).length} a préstamo · 🎩 ${dtsAnio.length} técnicos · 📊 ${filas.filter(f => f[15] > 0).length} con estadísticas`);
     if (run._deCache) log(`  💾 ${run._deCache} club(es) salieron de lo guardado, sin pedidos`);
     // El año entero queda guardado (para volver a bajarlo) y se borran sus
     // planteles sueltos: no hace falta tenerlos dos veces.
-    await xdbPut(`h|${run.id}|y|${y}`, { filas: fus.filas, clubes: fus.clubes, porLiga: fus.porLiga });
+    await xdbPut(`h|${run.id}|y|${y}`, { filas: fus.filas, clubes: fus.clubes, porLiga: fus.porLiga, dts: dtsAnio });
     run.hechos.push(y); run.actual = 0; run.clubsAct = 0;
     await histGhAnio(run, y, fus.filas, fus.clubes, fus.porLiga);   // Fase 133
     await histRunGuardar(run);
@@ -2691,9 +2795,10 @@ async function extraerHistorico(opt) {
   // al arrancar: lee `players-hist-index.js` (2 KB) para saber qué hay. Sin
   // ese archivo en la carpeta, el juego cae al modo viejo y los carga todos,
   // que con 25 ligas son 33-43 MB en cada apertura.
-  histIdxDescargar();
+  if (histEnZip()) await histZipBajar(run);
+  else histIdxDescargar();
   log('\n=== HISTÓRICO TERMINADO ===');
-  log('Dejá en la carpeta del juego los players-hist-AÑO.js Y el players-hist-index.js.');
+  log(histEnZip() ? 'Pasale el .zip a Claude (o descomprimilo en la carpeta del juego).' : 'Dejá en la carpeta del juego los players-hist-AÑO.js Y el players-hist-index.js.');
 }
 
 // ═══════════════════════════════════════════════════════════════════════

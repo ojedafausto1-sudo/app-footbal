@@ -17,7 +17,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
 (async () => {
   // ── el Worker ──
   const src = fs.readFileSync(path.join(R, 'cloudflare-worker/sportdb-cache.js'), 'utf8');
-  chk('el ping anuncia estadísticas y la fuente tmleist', /estadisticas: true/.test(src) && /'tmleist'\]/.test(src));
+  chk('el ping anuncia estadísticas y la fuente tmleist', /estadisticas: true/.test(src) && /apis: \[[^\]]*'tmleist'/.test(src));
   chk('el caché de tmleist lleva la versión del parser', /api === 'tmleist' \? `\$\{api\}:\$\{LEIST_PARSER\}/.test(src));
   const ctx = {}; vm.createContext(ctx);
   vm.runInContext(src.replace(/export default \{[\s\S]*?\n\};\n/, '') + '\nthis.parseLeist=parseLeist;', ctx);

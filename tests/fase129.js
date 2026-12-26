@@ -54,6 +54,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     histMarcar(0);
     ['Premier', 'España'].forEach(lg => { const i = HIST_LIGAS.findIndex(L => L.lg === lg); document.getElementById('hl' + i).checked = true; });
     document.getElementById('histDesde').value = 2025; document.getElementById('histHasta').value = 2025;
+    ['histZip','histDTs'].forEach(i=>{document.getElementById(i).checked=false;});
     await extraerHistorico();
     const f = des[0].f, por = {}; f.forEach(r => { por[r[6]] = por[r[6]] || {}; por[r[6]][r[5]] = 1; });
     const c0 = f.filter(r => /^c club 0$/i.test(r[5])).map(r => r[6]);

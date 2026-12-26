@@ -31,6 +31,7 @@ const { chromium } = require('playwright');
     const ped1 = pedidos.length; pedidos.length = 0;
     // volver a poner las listas para probar que la corrida larga también resuelve
     ['Paraguay','Ecuador','Bolivia','Venezuela'].forEach(lg => { const i = HIST_LIGAS.findIndex(L => L.lg === lg); document.getElementById('hc1' + i).value = HIST_LIGAS[i].c1; });
+    ['histZip','histDTs'].forEach(i=>{document.getElementById(i).checked=false;});
     await extraerHistorico();
     const d24 = descargas.find(d => d.y === 2024), d23 = descargas.find(d => d.y === 2023);
     return { campos, ped1, ped2: pedidos.slice(), d24: { n: d24.n, ligas: d24.ligas,
