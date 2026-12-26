@@ -44429,8 +44429,12 @@ function _presCosto(p){
   const wage=_negWageExpect(p);
   return {price, wage, total:Math.round((price+wage*3*4/1000)*10)/10};
 }
-// ¿Sí o no? Devuelve {si, motivo, chance}. Es determinista hasta el dado final.
-function presEvaluaFichaje(p){
+// ¿Sí o no? Devuelve {si, motivo, chance}. Es SIEMPRE la misma respuesta para el
+// mismo jugador en el mismo tramo de la temporada: con un dado nuevo en cada
+// pregunta, proponía a uno, lo rechazaba al decirle que sí, y volvía a proponer
+// al anterior, en círculo. `aprieta`: lo que suma insistir.
+const presTramo=()=>G.season+'|'+Math.floor(((G.week||1)-1)/9);
+function presEvaluaFichaje(p,aprieta){
   const pf=presPerfil(), P=presIA();
   if((G.squad||[]).length>=PLANTEL_MAX) return {si:false,motivo:'el plantel está completo',chance:0};
   if(esClasico(G.teamName,p.club)) return {si:false,motivo:`es de ${p.club}: a ese club no le compramos`,chance:0};
@@ -44444,9 +44448,9 @@ function presEvaluaFichaje(p){
   if(p.age>=32) ch-=0.12;
   if(p.age<=23&&(p.pot||0)>=p.rat+6) ch+=0.08;
   if(presIA().perfil==='populista'&&p.rat>=80) ch+=0.12;
-  ch=Math.max(0.05,Math.min(0.92,ch));
-  const motivo=mej<-3?'no mejora lo que ya tenemos':frac>0.6?'es demasiada plata para un solo jugador':p.age>=32?'no le veo futuro por la edad':'no me convence';
-  return {si:Math.random()<ch,motivo,chance:ch,costo:c};
+  ch=Math.max(0.05,Math.min(0.92,ch+(aprieta||0)));
+  const motivo=mej<-3?'no mejora lo que ya tenemos':frac>0.6?`sale ${fv(c.total)} y es demasiada plata para un solo jugador`:p.age>=32?'no le veo futuro por la edad':frac>0.3?`por ${fv(c.total)} prefiero guardar la plata`:mej<1?'es parecido a lo que ya tenemos':'no estoy convencido de que sea el indicado';
+  return {si:_h99('pe|'+p.id+'|'+p.name+'|'+presTramo())<ch,motivo,chance:ch,costo:c};
 }
 function presTrae(p,origen){
   const c=_presCosto(p), pf=presPerfil();
@@ -47774,22 +47778,29 @@ function dtEscribe(){
 const PED_F={RONDAS:4, AVISO:9};
 const _pDia=()=>chHoy();
 function pedQue(o){ return o.k==='puesto'?`el ${o.pos}`:_esc(o.nombre||o.titulo); }
-function pedCand(o,fuera){
+// Los que ya se cayeron en este tramo (los rechazó él o no salió): no se vuelven a ofrecer
+function pedCaidos(){ const v=[], t=presTramo(); pedidos().forEach(o=>{ if(o.estado==='no'&&o.tr===t) v.push(o.pid,o.f&&o.f.pid); }); return v.filter(Boolean); }
+function pedCand(o,fuera,n){
   const pf=presPerfil(), B=encargoBanda(), no=new Set((o.vistos||[]).concat(fuera||[])), S=G.squad.filter(p=>p.pos===o.pos).sort((a,b)=>b.rat-a.rat), tit=S[0], piso=o.rec?Math.max(B.min-4,S[1]?S[1].rat+1:tit?tit.rat-9:B.min):o.min?Math.min(o.min,B.max-1):Math.min(B.max-2,Math.max(B.min,tit?tit.rat-3:B.min));
   return (G.market||[]).filter(x=>x.pos===o.pos&&!no.has(x.id)&&x.rat>=piso&&x.rat<=B.max+2&&x.age<=(o.edad||31)&&(!o.tope||askingPrice(x)<=o.tope*1.05)&&!x.loanFin&&!esClasico(G.teamName,x.club)&&!cupoLleno(x))
     .map(x=>({x,c:_presCosto(x)})).filter(y=>y.c.total<=Math.max(0,G.budget)*pf.gasto*0.6&&_topeOk(y.c.wage)&&jugadorTeAtiende(y.x).ok)
-    .map(y=>({p:y.x,s:y.x.rat+(y.x.age<=25?1.5:0)-y.c.total/Math.max(1,G.budget)*5+_h99('pc|'+y.x.id+'|'+G.season)*2})).sort((a,b)=>b.s-a.s).slice(0,8).map(y=>y.p);
+    .map(y=>({p:y.x,s:y.x.rat+(y.x.age<=25?1.5:0)-y.c.total/Math.max(1,G.budget)*5+_h99('pc|'+y.x.id+'|'+G.season)*2})).sort((a,b)=>b.s-a.s).slice(0,n||8).map(y=>y.p);
 }
 // La respuesta al pedido, en el acto. Devuelve lo que te dice.
 function pedArranca(o){
   const P=presIA(), cer=!isTransferWindowOpen();
   let p=o.k==='jugador'?_pm(o.pid):null, ev=null;
-  if(o.k==='puesto'){ const busca=()=>{ for(const x of pedCand(o)){ const e=presEvaluaFichaje(x); if(e.si||e.chance>=(o.rec?0.2:0.35)){ p=x; ev=e; ev.si=true; break; } } };
+  if(o.k==='puesto'){ const busca=()=>{ for(const x of pedCand(o,pedCaidos())){ const e=presEvaluaFichaje(x); if(e.si||e.chance>=(o.rec?0.2:0.35)){ p=x; ev=e; ev.si=true; break; } } };
     busca(); if(!p&&!o.min){ o.rec=1; busca(); if(!p) delete o.rec; }     // para titular no alcanza: uno que pelee el puesto
     if(!p){ o.estado='no'; o.respuesta='no hay nadie que podamos pagar'; return `Busqué un ${o.pos} y con ${fv(Math.max(0,G.budget))} en caja no hay nadie ${o.min||o.tope?'como el que me pide':'que nos mejore'}. Si vendemos a alguien, vuelvo a mirar. Se lo digo hoy para que no me espere.`; } }
   else { if(!p){ o.estado='no'; return `${_esc(o.nombre)} ya no está disponible, profe.`; }
-    ev=presEvaluaFichaje(p); if(!ev.si&&cupoLleno(p)) ev.motivo='tenemos el cupo de extranjeros lleno';
-    if(!ev.si){ o.estado='no'; o.respuesta=ev.motivo; o.vistos=[p.id]; return `Lo de ${_hbN(p)} no va, profe: ${ev.motivo}.`+pedPlanB(Object.assign({},o,{pos:p.pos,vistos:[p.id]})); } }
+    ev=presEvaluaFichaje(p,o.ins?0.3:0); if(o.ofr&&ev.chance>0) ev.si=true;      // lo propuso él: no se desdice
+    if(cupoLleno(p)) ev={si:false,chance:0,motivo:'ocupa plaza de extranjero y tenemos el cupo lleno'};
+    if(!ev.si){ o.estado='no'; o.tr=presTramo(); o.respuesta=ev.motivo; o.vistos=[p.id];
+      if(o.ins) presRel(-2,'insististe con un jugador que no quiere');
+      const t=`${o.ins?`Ya lo pensé, profe, y lo de ${_hbN(p)} sigue siendo no`:`Lo de ${_hbN(p)} no va, profe`}: ${ev.motivo}.`+pedPlanB(Object.assign({},o,{pos:p.pos,vistos:[p.id]}));
+      if(!o.ins&&ev.chance>0){ const c=hbCx('pres'); c.esp=Object.assign(c.esp||{k:'insis',pos:p.pos},{ins:p.id}); }
+      return t; } }
   const c=ev.costo||_presCosto(p), D=esLibre(p)?null:dirigente(p.club), h=_h99('pf|'+p.id+'|'+_semN()), base=c.price, pf=presPerfil();
   o.f={pid:p.id,n:0,dia:_pDia()+1,pide:_mR(base*(1.12+h*0.2)),of:_mR(base*0.78),piso:base*(0.88+_h99('pp|'+p.id+'|'+_semN())*0.21),tope:Math.min(base*(0.98+pf.gasto*0.09+((P.rel||55)-55)/500),Math.max(0,G.budget)*0.9)};
   o.nombre=p.name; o.vistos=(o.vistos||[]).concat(p.id);
@@ -47797,12 +47808,19 @@ function pedArranca(o){
   return `${q}${D?`Mañana mismo llamo a ${_esc(D.nom)}, de ${_esc(p.club)}.`:'Está libre: mañana hablo con su representante.'} ${cer?`El mercado está cerrado, así que si sale llega cuando abra, ${ventanaAbreTxt()}.`:_diasCierre()<=PED_F.AVISO?`Quedan ${_diasCierre()} días de mercado: si no sale, le aviso enseguida.`:'En unos días le digo si sale o no.'}`;
 }
 function _diasCierre(){ const w=G.week||1, v=ventanasPases().find(x=>w>=x.ini&&w<=x.fin); return v?(v.fin-w)*7+(8-curDay()):99; }
-function pedPlanB(o){ const b=pedCand(o)[0]; if(!b){ hbCx('pres').esp=null; return ' Y hoy no tengo un plan B que podamos pagar.'; } hbCx('pres').esp={k:'planB',pid:b.id,pos:o.pos}; return ` Si quiere, voy por ${_hbN(b)}: ${b.age} años, ${b.rat}, de ${_esc(b.club)}. Sale cerca de ${fv(_presCosto(b).price)}.`; }
+// A quién iría él. Sólo nombra a uno que ya aprobó, y a nadie dos veces.
+function pedPlanB(o){
+  const c=hbCx('pres'), t=presTramo(); if(!c.pv||c.pv.t!==t) c.pv={t,l:[]};
+  const b=pedCand(o,pedCaidos().concat(c.pv.l),60).find(x=>presEvaluaFichaje(x).si);
+  if(!b){ c.esp=null; return ' Y hoy no tengo otro que me convenza y podamos pagar.'; }
+  c.pv.l.push(b.id); c.esp={k:'planB',pid:b.id,pos:o.pos};
+  return ` Si quiere, voy por ${_hbN(b)}: ${b.age} años, ${b.rat}, de ${_esc(b.club)}. Sale cerca de ${fv(_presCosto(b).price)}.`;
+}
 function pedSale(o,p,price){
   if(!(G.market||[]).some(x=>x.id===p.id)) return false; const c=_presCosto(p);
   return firmaProgramar(p,{price:Math.max(0,price),wage:c.wage,years:p.age<=26?4:p.age<=31?3:2,motivo:'pedido del DT'});
 }
-function pedNo(o,t){ const p=_pm(o.f&&o.f.pid), pos=o.pos||(p&&p.pos); o.estado='no'; o.respuesta=t.replace(/<[^>]+>/g,''); lg('❌',`Se cayó ${o.nombre||o.titulo}`); const b=pedPlanB(Object.assign({},o,{pos})); hbLlega('pres',t+b,hbCx('pres').esp); }
+function pedNo(o,t){ const p=_pm(o.f&&o.f.pid), pos=o.pos||(p&&p.pos); o.estado='no'; o.tr=presTramo(); o.respuesta=t.replace(/<[^>]+>/g,''); lg('❌',`Se cayó ${o.nombre||o.titulo}`); const b=pedPlanB(Object.assign({},o,{pos})); hbLlega('pres',t+b,hbCx('pres').esp); }
 // Un día de gestión
 function pedDia(){
   if(!modoDT()) return;
@@ -47843,12 +47861,12 @@ function presPedidosTxt(){ const A=pedidosAbiertos(); if(!A.length){ const u=ped
 // Un pedido desde la charla o desde cualquier pantalla: entra y contesta en el acto
 function pedHabla(o){ if(!_pedPush(o,1)) return o._no||'Ahora no puedo con más, profe: resolvamos lo que hay.'; if(o.k==='jugador'||o.k==='puesto'){ const t=pedArranca(o); if(o.estado==='no') lg('❌',`Presidente: no va lo de ${o.nombre||o.titulo}`); return t; } pedResuelve(o,1); return o._txt||'Lo veo y le digo mañana.'; }
 const _PV={vender:['venda','vender'],ceder:['ceda','ceder'],renovar:['renueve','renovar'],proteger:['toque','no vender']};
-function presPide(k,p){ return pedHabla({k,pid:p.id,nombre:p.name,pos:p.pos,titulo:{jugador:'Traer a ',ceder:'Ceder a ',vender:'Vender a ',renovar:'Renovar a ',proteger:'No vender a '}[k]+p.name}); }
+function presPide(k,p,x){ return pedHabla({...x,k,pid:p.id,nombre:p.name,pos:p.pos,titulo:{jugador:'Traer a ',ceder:'Ceder a ',vender:'Vender a ',renovar:'Renovar a ',proteger:'No vender a '}[k]+p.name}); }
 function presHabla(k,a,L){
   const c=hbCx('pres'), e=c.esp, t=L.t, P=presIA(), rel=P.rel===undefined?55:P.rel;
-  if(k==='_txt'){ if(e&&!L.pid&&!L.mid&&!L.pos){ if(L.y==='si') return presHabla('si',null,{t:''}); if(L.y==='no') return presHabla('no',null,{t:''}); if(e.k==='comoes'){ if(L.y==='joven'||/pib|joven|futuro/.test(t)) return presHabla('como','joven',{t:''}); if(/hecho|experien|ya|titular|grande/.test(t)) return presHabla('como','hecho',{t:''}); if(/da igual|cualquiera|usted/.test(t)) return presHabla('como','',{t:''}); } }
+  if(k==='_txt'){ if(e&&!L.pid&&!L.mid&&!L.pos){ if(e.ins&&/insist|lo necesito|hagame caso|ese quiero|lo quiero|creame/.test(t)) return presHabla('insisto',null,{t:''}); if(L.y==='si') return presHabla('si',null,{t:''}); if(L.y==='no') return presHabla('no',null,{t:''}); if(e.k==='comoes'){ if(L.y==='joven'||/pib|joven|futuro/.test(t)) return presHabla('como','joven',{t:''}); if(/hecho|experien|ya|titular|grande/.test(t)) return presHabla('como','hecho',{t:''}); if(/da igual|cualquiera|usted/.test(t)) return presHabla('como','',{t:''}); } }
     [k,a]=presTema(L,c); }
-  if(!['si','no','como'].includes(k)) c.esp=null;
+  if(!['si','no','como','insisto'].includes(k)) c.esp=null;
   switch(k){
     case 'hola': return `Profe, ¿cómo le va? ${presEstado()}`;
     case 'trabajo': return presOpina();
@@ -47870,12 +47888,14 @@ function presHabla(k,a,L){
     case 'felicitar': case 'gracias': return 'Gracias, profe. A seguir así.';
     case 'tactica': return 'La táctica es suya, profe. Yo miro la tabla.';
     case 'si': if(!e) return 'Bien, profe.'; c.esp=null;
-      if(e.k==='planB'){ const p=_pm(e.pid); return p?presPide('jugador',p):'Ya no está disponible.'; }
+      if(e.k==='planB'){ const p=_pm(e.pid); return p?presPide('jugador',p,{ofr:1}):'Ya no está disponible.'; }
+      if(e.k==='insis') return presHabla('insisto',null,L);
       if(e.k==='meta'){ acuPone({k:'dtp',pts:e.pts,n:5,n0:_ofi().length,t:G.season}); presRel(5,'te comprometiste con un objetivo'); return `Le tomo la palabra: ${e.pts} puntos en cinco partidos. Mientras tanto, lo banco.`; }
       if(e.k==='pidePos') return presHabla('refuerzo',e.pos,L);
       if(e.k==='comoes') return presHabla('como','',L);
       return 'Hecho.';
-    case 'no': if(!e) return 'Está bien, profe.'; c.esp=null; if(e.k==='meta'){ presRel(-2); return 'Entonces no me pida paciencia.'; } return e.k==='planB'?'Está bien. Si aparece otro, le aviso.':'Como quiera, profe.';
+    case 'insisto': { const p=e&&_pm(e.ins); c.esp=null; return p?presPide('jugador',p,{ins:1}):'Ese ya no está disponible, profe.'; }
+    case 'no': if(!e) return 'Está bien, profe.'; c.esp=null; if(e.k==='meta'){ presRel(-2); return 'Entonces no me pida paciencia.'; } return e.k==='planB'||e.k==='insis'?'Está bien. Si aparece otro, le aviso.':'Como quiera, profe.';
   }
   return 'No le entendí, profe. Pídame un jugador o un puesto, pregúnteme por la plata o cuénteme cómo ve al equipo.';
 }
@@ -47894,7 +47914,8 @@ function presBotones(B,b){
   const c=hbCx('pres'), e=c.esp, sq=G.squad||[], p=_pj(c.pid);
   if(e){
     if(e.k==='comoes'){ b('Uno hecho, para jugar ya','como','hecho','si'); b('Un pibe con futuro','como','joven'); b('El que le cierre a usted','como',''); return B; }
-    if(e.k==='planB'){ const m=_pm(e.pid); if(m){ b(`Vaya por ${_ape(m)}`,'si',null,'si'); b('No, dejémoslo','no'); return B; } }
+    if(e.k==='planB'){ const m=_pm(e.pid); if(m){ b(`Vaya por ${_ape(m)}`,'si',null,'si'); const q=e.ins&&_pm(e.ins); if(q) b(`Insisto con ${_ape(q)}`,'insisto'); b('No, dejémoslo','no'); return B; } }
+    if(e.k==='insis'){ const q=_pm(e.ins); if(q){ b(`Insisto con ${_ape(q)}`,'insisto',null,'si'); b('Está bien, dejémoslo','no'); return B; } }
     if(e.k==='meta'){ b('Se lo prometo','si',null,'si'); b('Eso no lo puedo prometer','no'); return B; }
     if(e.k==='pidePos'){ b(`Sí, un ${e.pos}`,'si',null,'si'); b('No, estoy bien así','no'); return B; }
   }
