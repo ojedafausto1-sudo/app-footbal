@@ -8,7 +8,8 @@
 //   · El mercado está abierto entre fechas y cierra CIERRE minutos antes de cada una.
 //   · El azar de cada fecha se tira recién a la hora: nadie puede probar formaciones hasta que le salga.
 import { CLUBES, PACKS } from './clubes.mjs';
-export { CLUBES, PACKS };
+import { EV, Q as HQ, ANIOS, LIGAS } from './historicas.mjs';
+export { CLUBES, PACKS, EV, ANIOS, LIGAS };
 const mm = v => `€${String(Math.round(v * 10) / 10).replace('.', ',')}M`;
 export const K = { MIN: 5, TAM: [6, 8, 10, 12, 16, 20], CIERRE: 30, DIN: 25, DINFLOJO: 6, PG: 3, PE: 1.6, PP: 1, FINAL: [12, 8, 5], MINPL: 16, MAXPL: 28, MINARQ: 2,
   GASTA: 16, REC: 9, REPOSO: 22, LES: 0.022, LIBRES: 8, OFMAX: 12, OFVENCE: 3, JUSTO: 0.6, MS: 60000, DIA: 86400000, AFUERA: 0.5, NOV: 70 };
@@ -24,7 +25,8 @@ const mezcla = (L, R) => { L = L.slice(); for (let i = L.length - 1; i > 0; i--)
 
 // ─── jugadores ───
 export const fit = (p, pos) => { const F = FIT[pos] || {}; return Math.max(F[p.p] || (p.p === 'ARQ' || pos === 'ARQ' ? .35 : .72), p.p2 && F[p.p2] ? F[p.p2] * .98 : 0); };
-export const valor = p => r1(Math.max(.3, 3 * Math.pow(1.17, p.r - 72) * (p.e <= 21 ? 1.25 : p.e <= 24 ? 1.12 : p.e >= 35 ? .4 : p.e >= 32 ? .62 : p.e >= 30 ? .82 : 1)));
+// p.b: cuánto más alta es la vara de una liga histórica (Fase 177). Sin eso, un 91 valdría más que toda la plata que hay
+export const valor = p => r1(Math.max(.3, 3 * Math.pow(1.17, p.r - (p.b || 0) - 72) * (p.e <= 21 ? 1.25 : p.e <= 24 ? 1.12 : p.e >= 35 ? .4 : p.e >= 32 ? .62 : p.e >= 30 ? .82 : 1)));
 export const rinde = (p, pos) => p.r - (1 - fit(p, pos)) * 55 - Math.max(0, 85 - p.en) * .12;
 export const puede = p => !(p.les > 0) && !(p.sus > 0);
 export const plantel = (L, c) => Object.values(L.P).filter(p => p.c === c);
@@ -44,16 +46,30 @@ export function fuerza(L, c, X) {
 export const media = (L, c) => { const T = plantel(L, c).map(p => p.r).sort((x, y) => y - x).slice(0, 14); return r1(T.reduce((a, x) => a + x, 0) / Math.max(1, T.length)); };
 
 // ─── la sala ───
-const clubDe = k => CLUBES.find(c => c.k === k) || mal('Ese club no existe.');
+const clubDe = (L, k) => (L.cl || CLUBES).find(c => c.k === k) || mal(L.cl ? 'Ese equipo no está en esta liga.' : 'Ese club no existe.');
+// ─── FASE 177: las ligas históricas ───: la sala lleva sus propios equipos (L.cl) y de dónde salen los libres (L.lib)
+export const mdDe = c => { const T = c.L.map(x => x[5]).sort((a, b) => b - a).slice(0, 14); return T.reduce((a, x) => a + x, 0) / Math.max(1, T.length); };
+export const resumen = c => ({ k: c.k, nom: c.nom, lg: c.lg, pack: c.pack || 0, col: c.col, md: Math.round(mdDe(c)), top: c.L.slice().sort((a, b) => valor({ r: b[5], e: b[3] }) - valor({ r: a[5], e: a[3] })).slice(0, 3).map(x => [x[0], x[1], x[5]]) });
+const PK = new Map(CLUBES.filter(c => c.pack).map(c => ['2026|' + c.k, c.pack]));   // los grandes de HOY siguen siendo de los que ganaron el pack; un Real Madrid 2002 es de cualquiera
+export const clubAnio = ([y, lg, c, col, L]) => ({ k: `${y}|${lg}|${c}`, nom: `${c.replace(/\s+(Fc|Cf|Afc)$/, '')} ${y}`, lg, col, L, y, pack: PK.get(`${y}|${lg}|${c}`) || 0 });
+export const deEvento = id => { const e = EV.find(x => x.id === id) || mal('Esa liga histórica no existe.'); return { n: e.n, t: 'ev', cl: e.c.map(i => clubAnio(HQ[i])), lib: e.l.map(i => clubAnio(HQ[i])) }; };
+// Parejos: a cada equipo se le corre lo mismo a todos, hasta el promedio de la liga. Como fueron: nadie se toca y al más flojo se lo compensa con plata al empezar.
+function historica(L, H, real) {
+  const un = new Set(H.cl.map(c => c.y)).size === 1;   // todos del mismo año: no hace falta repetirlo en cada nombre
+  const md = H.cl.map(mdDe), meta = md.reduce((a, x) => a + x, 0) / md.length, va = c => { const d = real ? 0 : meta - mdDe(c); return { k: c.k, nom: un ? c.nom.replace(/ \d{4}$/, '') : c.nom, lg: c.lg, col: c.col, pack: c.pack, L: c.L.map(x => [x[0], x[1], x[2], x[3], x[4], cl(Math.round(x[5] + d), 40, 96), un ? 0 : c.y]) }; };
+  L.cl = H.cl.map(va); L.cl.forEach((c, i) => { if (L.cl.some((z, j) => j !== i && z.nom === c.nom)) c.nom2 = un ? `${c.nom} (${c.lg})` : c.nom.replace(/ (\d{4})$/, ` (${c.lg}) $1`); }); L.cl.forEach(c => { if (c.nom2) { c.nom = c.nom2; delete c.nom2; } });
+  L.lib = H.lib.flatMap(c => va(c).L.slice(4, 18)); L.b = Math.round(meta - 78); L.hist = { n: H.n, real: real ? 1 : 0, t: H.t };
+}
 export function clubesPara(tipo, packs) { return CLUBES.filter(c => !c.pack || tipo === 'grandes' && packs.includes(c.pack)); }
-export function nueva(o, cta, ahora) {
-  if (!K.TAM.includes(o.n)) mal('Esa cantidad de equipos no va.'); if (!(o.hora >= 0 && o.hora < 1440)) mal('Falta la hora de los partidos.');
+export function nueva(o, cta, ahora, H) {
+  if (H ? !(o.n >= 6 && o.n <= 30 && o.n % 2 === 0 && o.n <= H.cl.length) : !K.TAM.includes(o.n)) mal('Esa cantidad de equipos no va.'); if (!(o.hora >= 0 && o.hora < 1440)) mal('Falta la hora de los partidos.');
   const L = { id: o.id, nom: o.nom, pub: !!o.pub, tipo: o.tipo === 'grandes' ? 'grandes' : 'parejo', n: o.n, vueltas: o.vueltas === 2 ? 2 : 1, hora: Math.round(o.hora), dueno: cta.id, est: 'abierta', cre: ahora, u: ahora, M: [], N: [] };
+  if (H) { L.tipo = 'parejo'; historica(L, H, !L.pub && !!o.real); }
   entrar(L, cta, o.k, ahora); return L;
 }
 export function entrar(L, cta, k, ahora) {
-  if (L.est !== 'abierta') mal('Esa liga ya empezó.'); if (L.M.length >= L.n) mal('La sala está llena.'); const ya = L.M.find(m => m.u === cta.id), c = clubDe(k);
-  if (c.pack && (L.tipo !== 'grandes' || !cta.packs.includes(c.pack))) mal(L.tipo !== 'grandes' ? 'En esta sala van sólo los clubes iniciales.' : 'Ese club todavía no lo desbloqueaste.');
+  if (L.est !== 'abierta') mal('Esa liga ya empezó.'); if (L.M.length >= L.n) mal('La sala está llena.'); const ya = L.M.find(m => m.u === cta.id), c = clubDe(L, k);
+  if (c.pack && (L.tipo !== 'grandes' && !L.cl || !cta.packs.includes(c.pack))) mal(L.tipo !== 'grandes' && !L.cl ? 'En esta sala van sólo los clubes iniciales.' : 'Ese club todavía no lo desbloqueaste.');
   if (L.M.some(m => m.k === k && m.u !== cta.id)) mal('Ese club ya lo tomó otro.'); if (ya) ya.k = k; else L.M.push({ u: cta.id, nom: cta.nom, k }); L.u = ahora;
 }
 export function salir(L, u, ahora) {
@@ -65,14 +81,14 @@ function fixture(n, vueltas) {
   const T = [...Array(n).keys()], F = []; for (let r = 0; r < n - 1; r++) { const f = []; for (let i = 0; i < n / 2; i++) { const a = T[i], b = T[n - 1 - i]; f.push((i === 0 ? r % 2 : i % 2) ? [b, a, null] : [a, b, null]); } F.push(f); T.splice(1, 0, T.pop()); }
   return vueltas === 2 ? F.concat(F.map(f => f.map(([a, b]) => [b, a, null]))) : F;
 }
-const agrega = (L, f, c, pre) => f.L.forEach((x, i) => { const id = pre + i.toString(36); L.P[id] = { id, n: x[0], p: x[1], p2: x[2], e: x[3], nat: x[4], r: x[5], c, en: 100, les: 0, sus: 0, am: 0, g: 0, pj: 0 }; });
+const agrega = (L, f, c, pre) => f.L.forEach((x, i) => { const id = pre + i.toString(36); L.P[id] = { id, n: x[0], p: x[1], p2: x[2], e: x[3], nat: x[4], r: x[5], c, en: 100, les: 0, sus: 0, am: 0, g: 0, pj: 0 }; if (L.b) L.P[id].b = L.b; if (x[6]) L.P[id].y = x[6]; });
 export function empezar(L, u, ahora, R) {
   if (L.est !== 'abierta') mal('La liga ya empezó.'); if (L.dueno !== u) mal('La empieza el que creó la sala.'); if (L.M.length < K.MIN) mal(`Hacen falta ${K.MIN} personas y son ${L.M.length}.`);
-  const us = new Set(L.M.map(m => m.k)), lib = mezcla(CLUBES.filter(c => !c.pack && !us.has(c.k)), R), Q = mezcla(L.M.map(m => ({ k: m.k, u: m.u, un: m.nom })).concat(lib.splice(0, L.n - L.M.length).map(c => ({ k: c.k, u: null, un: '' }))), R);
-  L.P = {}; L.C = Q.map((q, i) => { const c = clubDe(q.k); agrega(L, c, i, i.toString(36) + '_'); return { k: c.k, nom: c.nom, col: c.col, u: q.u, un: q.un, din: K.DIN, f: '4-3-3', m: 'eq', x: [], au: 1, lis: {}, v: ahora }; });
+  const us = new Set(L.M.map(m => m.k)), lib = mezcla((L.cl || CLUBES.filter(c => !c.pack)).filter(c => !us.has(c.k)), R), Q = mezcla(L.M.map(m => ({ k: m.k, u: m.u, un: m.nom })).concat(lib.splice(0, L.n - L.M.length).map(c => ({ k: c.k, u: null, un: '' }))), R);
+  L.P = {}; L.C = Q.map((q, i) => { const c = clubDe(L, q.k); agrega(L, c, i, i.toString(36) + '_'); return { k: c.k, nom: c.nom, col: c.col, u: q.u, un: q.un, din: K.DIN, f: '4-3-3', m: 'eq', x: [], au: 1, lis: {}, v: ahora }; });
   // con clubes desbloqueados en la sala, a los más flojos se les compensa con plata
   const md = L.C.map((c, i) => media(L, i)), mx = Math.max(...md); L.C.forEach((c, i) => { c.din = r1(K.DIN + (mx - md[i]) * K.DINFLOJO); const F = Object.keys(FORMAS).map(f => { c.f = f; const X = mejorOnce(L, i, f), z = fuerza(L, i, X); return [f, z.a + z.d]; }).sort((a, b) => b[1] - a[1]); c.f = F[0][0]; c.x = mejorOnce(L, i, c.f); });
-  L.LI = mezcla(lib.flatMap(c => c.L.slice(4, 18).map(x => x)), R).slice(0, 90); L.li = 0; L.F = fixture(L.n, L.vueltas); L.fe = 0; L.O = []; L.oi = 0; L.B = {}; L.M = L.M.map(m => ({ u: m.u, nom: m.nom })); L.est = 'jugando'; L.hum = L.C.filter(c => c.u).length;
+  L.LI = mezcla(lib.flatMap(c => c.L.slice(4, 18)).concat(L.lib || []), R).slice(0, 90); L.li = 0; L.F = fixture(L.n, L.vueltas); L.fe = 0; L.O = []; L.oi = 0; L.B = {}; L.M = L.M.map(m => ({ u: m.u, nom: m.nom })); L.est = 'jugando'; delete L.cl; delete L.lib; L.hum = L.C.filter(c => c.u).length;
   const d = new Date(ahora); let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) + L.hora * K.MS; while (t < ahora + 2 * 3600000) t += K.DIA; L.ini = t; L.u = ahora; libres(L); novedad(L, `Empieza la liga: ${L.hum} personas y ${L.n - L.hum} equipos de la máquina.`);
 }
 function libres(L) { for (const p of Object.values(L.P)) if (p.c === -1) delete L.P[p.id]; const Q = L.LI.splice(0, K.LIBRES); agrega(L, { L: Q }, -1, 'L' + (L.li++) + '_'); L.B = {}; }
@@ -109,8 +125,8 @@ const miClub = (L, u) => { const c = L.C ? L.C.findIndex(c => c.u === u) : -1; i
 const exige = (L, ahora) => { if (L.est !== 'jugando') mal('La liga no está en juego.'); if (!mercadoAbierto(L, ahora)) mal('El mercado está cerrado: está por jugarse la fecha.'); };
 const suma = (L, ids) => r1(ids.reduce((a, id) => a + valor(L.P[id]), 0));
 function sirve(L, c, sale, entra) {          // ¿le queda un plantel que pueda jugar?
-  const Q = plantel(L, c).filter(p => !sale.includes(p.id)), n = Q.length + entra.length, a = Q.filter(p => p.p === 'ARQ').length + entra.filter(id => L.P[id].p === 'ARQ').length;
-  return n < K.MINPL ? `${L.C[c].nom} se queda con ${n} jugadores y el mínimo es ${K.MINPL}.` : n > K.MAXPL ? `${L.C[c].nom} pasa de ${K.MAXPL} jugadores.` : a < K.MINARQ ? `${L.C[c].nom} se queda con menos de ${K.MINARQ} arqueros.` : '';
+  const Q = plantel(L, c).filter(p => !sale.includes(p.id)), n = Q.length + entra.length, a = Q.filter(p => p.p === 'ARQ').length + entra.filter(id => L.P[id].p === 'ARQ').length, a0 = plantel(L, c).filter(p => p.p === 'ARQ').length;   // un equipo viejo puede traer un solo arquero: eso no le cierra el mercado
+  return n < K.MINPL ? `${L.C[c].nom} se queda con ${n} jugadores y el mínimo es ${K.MINPL}.` : n > K.MAXPL ? `${L.C[c].nom} pasa de ${K.MAXPL} jugadores.` : a < Math.min(K.MINARQ, a0) ? `${L.C[c].nom} se queda ${a ? 'con un solo arquero' : 'sin arqueros'}.` : '';
 }
 function revisa(L, o) {                      // de = el que ofrece; q = lo que pide; d = lo que da; pl = plata que pone (negativa: la recibe)
   if (!Array.isArray(o.q) || !Array.isArray(o.d) || o.q.length > 3 || o.d.length > 3 || !(o.q.length + o.d.length)) mal('Elegí entre uno y tres jugadores por lado.'); if (new Set(o.q.concat(o.d)).size !== o.q.length + o.d.length) mal('Hay un jugador repetido.');
@@ -153,7 +169,7 @@ export function armar(L, u, b) {
 }
 // ─── lo que ve cada uno ───: ni los sobres ajenos, ni la táctica del rival antes de jugar, ni las cuentas
 export function vista(L, u, ahora) {
-  const b = { id: L.id, nom: L.nom, pub: L.pub, tipo: L.tipo, n: L.n, vueltas: L.vueltas, hora: L.hora, est: L.est, dueno: L.dueno === u, min: K.MIN, ahora }; if (L.est === 'abierta') return { ...b, M: L.M.map(m => ({ nom: m.nom, k: m.k, yo: m.u === u })), soy: L.M.some(m => m.u === u) };
+  const b = { id: L.id, nom: L.nom, pub: L.pub, tipo: L.tipo, n: L.n, vueltas: L.vueltas, hora: L.hora, est: L.est, dueno: L.dueno === u, min: K.MIN, ahora, hist: L.hist || null }; if (L.est === 'abierta') return { ...b, cl: L.cl ? L.cl.map(resumen) : null, M: L.M.map(m => ({ nom: m.nom, k: m.k, cn: clubDe(L, m.k).nom, yo: m.u === u })), soy: L.M.some(m => m.u === u) };
   const y = L.C.findIndex(c => c.u === u), P = {}; for (const p of Object.values(L.P)) P[p.id] = { ...p, v: valor(p), ...(p.c === y && y >= 0 ? { rd: Object.fromEntries(Object.keys(FIT).map(s => [s, r1(rinde(p, s))])) } : {}) };
   return { ...b, yo: y, fe: L.fe, tot: L.F.length, prox: L.est === 'jugando' ? cuando(L, L.fe) : null, cierra: L.est === 'jugando' ? cuando(L, L.fe) - K.CIERRE * K.MS : null, abierto: mercadoAbierto(L, ahora), hum: L.hum, afuera: K.AFUERA, justo: L.pub ? K.JUSTO : 0, camp: L.camp ? { c: L.camp.c, nom: L.camp.nom, un: L.camp.un, yo: !!L.camp.u && L.camp.u === u } : null, goleo: L.goleo || null,
     C: L.C.map((c, i) => ({ nom: c.nom, k: c.k, col: c.col, un: c.un, hu: !!c.u, lis: c.lis, ...(i === y ? { din: c.din, f: c.f, m: c.m, x: c.au ? mejorOnce(L, i, c.f) : c.x, au: c.au ? 1 : 0, av: c.av || [] } : {}) })), P, F: L.F, T: tabla(L), N: L.N, O: y < 0 ? [] : L.O.filter(o => o.de === y || o.a === y), B: y < 0 ? {} : Object.fromEntries(Object.entries(L.B).filter(([, z]) => z[y]).map(([k, z]) => [k, z[y]])) };

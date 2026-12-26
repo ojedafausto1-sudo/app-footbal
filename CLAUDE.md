@@ -12,6 +12,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `players-db.js` | Base de jugadores generada por el extractor |
 | `liga-online.js` | Las pantallas de la liga online (Fase 176). Se baja recién al entrar |
 | `online/` + `netlify/functions/liga.mjs` | El servidor de la liga online (Fase 176): `liga.mjs` las reglas, `servidor.mjs` cuentas y salas, `blobs.mjs` el guardado de Netlify (copia de `@netlify/blobs`), `clubes.mjs` los 64 clubes, **generado** por `tools/online-clubes.js` |
+| `online/historicas.mjs`, `online/anios/AÑO.json` + `tools/online-historicas.js` | Los equipos de las ligas online históricas y de cada país por temporada (Fase 177), **generados** (~20 s). **Correrla de nuevo si cambia una base** |
 | `tools/online-local.js` | El juego y el servidor online en la compu, con el guardado en memoria: `node tools/online-local.js 8888` |
 | `players-hist-AÑO.js` | Planteles de una temporada vieja. **Opcional**: el que esté en la carpeta aparece solo en el selector (Fase 39) |
 | `dts-db.js` | Base de DTs, **curada a mano** (no pisarla sin fusionar) |
@@ -44,7 +45,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177` |
 
 ## Formato de `players-db.js`
 
@@ -13273,6 +13274,23 @@ con el otro; a partir de 5 jugadores, y los que no completan los juega la máqui
 - ⚠️ **Sin poder abrir el sitio publicado desde acá**: abrir `/api/liga` en el navegador contesta la versión, y `{op:'ping',probar:1}` prueba el guardado. Todo lo demás se probó con el servidor de verdad y el guardado en memoria.
 
 `tests/fase176.js` (dos navegadores a la vez), **37 checks**; `tests/fase176-servidor.mjs`, **41**.
+
+## Fase 177 (v177): qué liga se juega online
+
+El presidente: *"quiero que haya esas ligas históricas que armamos"* y después *"que no sea una liga mezclando, sino que sea la liga argentina, la liga española, y así; lo de los 10
+mejores Bocas contra 10 Rivers o una personalizada es aparte"*. Al crear una sala se elige:
+
+- **La liga de un país** (la primera opción): sólo sus clubes, de hoy (44 categorías) o de cualquier temporada desde el 2000. Viene completa, hasta 30 equipos.
+- **Históricas**: las 15 de `EVENTOS`, con los mismos equipos que arma el juego (el test los compara). **Personalizada**: año, liga y club, de 6 a 20; trae la que armaste en el juego
+  (`dt_evento_db`). **Mezcla**: lo de la Fase 176.
+- **Los equipos los pone el servidor**: el celular manda sólo cuáles (`pais`, `ev` o `sel`). La sala los lleva (`L.cl`, y `L.lib` para los libres) hasta que empieza.
+  Los de un año salen de `online/anios/AÑO.json`, que la función le pide a su mismo sitio.
+- **Parejos**: a cada equipo se le corre la media hasta el promedio de ESA liga (así Zidane sigue siendo un 91). `p.b` corre la misma cantidad en los precios: si no, un crack valía
+  más que toda la plata del juego. En una sala privada pueden ir con su nivel de verdad, y se compensa con plata.
+- **Los grandes de HOY siguen pidiendo su pack**, también en la liga de su país (los maneja la máquina). Un Real Madrid 2002 es de cualquiera.
+- El año va en el nombre sólo si se mezclan años, y en el escudo si hay varias versiones del mismo club.
+
+`tests/fase177.js`, **44 checks** (~10 s).
 
 ## Deploy
 
