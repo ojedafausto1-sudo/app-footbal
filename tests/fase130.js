@@ -345,9 +345,9 @@ function cuerpo(src, nombre) {
       o.rx = _FM3.J.rx === f.my.indexOf(q);
       f.possSide = 'opp'; fm3DFrame(); o.rxDef = _FM3.J.rx === -1;
       // sombra: más chica y más clara con la pelota alta
-      Object.assign(b, { air: 0, _air0: 0 }); _FM3.J.sync(); const som = _FM3.J.jugs.length && _FM3.E.S.children.find(m => m.material && m.material.opacity !== undefined && m.userData && m.userData.s0);
+      b._d3 = null; Object.assign(b, { air: 0, _air0: 0 }); _FM3.J.sync(); const som = _FM3.J.jugs.length && _FM3.E.S.children.find(m => m.material && m.material.opacity !== undefined && m.userData && m.userData.s0);
       const s0 = som.scale.x, o0 = som.material.opacity;
-      Object.assign(b, { air: 40, _air0: 80 }); _FM3.J.sync(); const s1 = som.scale.x, o1 = som.material.opacity;
+      b._d3 = null; Object.assign(b, { air: 40, _air0: 80 }); _FM3.J.sync(); const s1 = som.scale.x, o1 = som.material.opacity;
       o.sombra = { s0: +s0.toFixed(2), s1: +s1.toFixed(2), o0: +o0.toFixed(2), o1: +o1.toFixed(2) };
       b.air = 0;
       // el palo (Fase 131: el choque es del motor): pega si cruza a ≤4 px del palo

@@ -39,7 +39,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164` |
 
 ## Formato de `players-db.js`
 
@@ -13031,6 +13031,27 @@ tarda más en sacar (`manosVuelo` 84 ticks: primero se levanta).
   a uno que ya aprobó, a nadie dos veces, y se le puede **insistir** (~30% de las veces afloja; si no, `presRel` −2).
 
 `tests/fase163.js`, **12 checks** (~20 s).
+
+## Fase 164: lo que salió de los videos (regates, festejos, repetición) y los tiros libres que no pasaban
+
+El presidente mandó 19 videos de referencia: *"mejorar la jugabilidad, las cinemáticas, los movimientos, todo"*. Todo cuelga de
+`FM164` (`on:false` da **los mismos partidos** que la versión anterior, hash por hash).
+
+- 🛑 **Todos los tiros libres directos morían en la barrera** (40 de 40, desde la Fase 142): con la pelota a 2,5 m de altura los
+  defensores se la sacaban "con el pie", porque el motor miraba `b.air`, que en un remate es 0. `fm164Alta(b)`: un remate a más de
+  0,9 m no lo tiene nadie (el cuerpo lo sigue tapando, `fmBodyBall`). Valía para todo remate alto. Ahora, tirando vos desde 20-24 m:
+  ~20% de goles y un tercio en la barrera; de muy cerca (15 m) la barrera tapa casi todo. ⚠️ Mirando casi no hay directos (0,01 por partido).
+- **La guía** (`fm164Guia`): en tu tiro libre y tu penal se ve por dónde va, con la comba y la altura según lo que cargás; el aro es
+  el error del que patea, y se pone rojo si se va por arriba. Es la misma cuenta del remate: la pelota va por ahí.
+- **Regates**: elástica, sombrero y lambreta (`RG142`), los dos últimos con lugar atrás del rival (`fm164Lugar`); el que la tira la
+  va a buscar **rodeándolo** (derecho chocaba contra él). Jugando: doble toque (o E) adelante. A uno de cada cuatro engañados lo
+  sientan (`fm164Sienta`; no con un amague ni un freno).
+- **Festejos** (`FEST164`): nueve; cada jugador hace siempre el suyo (sale del nombre). El festejo dura más (`festT`).
+- **Repetición**: de costado, después desde atrás de la red o el palo y, si hubo un regate, primero de cerca (`fm164Tomas`).
+- **Primer plano** del que la erró y cartel con el nombre ("Gol, 2 en el partido" · "La erró, desde 18 m").
+- Balance, 72 partidos por lado: goles 1,62 → 1,54 (26 suben, 26 bajan), remates 8,1 → 8,4, pases 76 → 78.
+
+`tests/fase164.js`, **23 checks** (~30 s). 🛑 Sin medir en un celular de verdad.
 
 ## Deploy
 
