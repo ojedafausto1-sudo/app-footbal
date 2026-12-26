@@ -71,7 +71,8 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
 
   console.log('\n═══ LA PELOTA ═══');
   const P = await p.evaluate(() => {
-    const V = new THREE.Vector3(), r = { pie: [], junta: [], cond: [], pases: 0 }; let K = null;
+    // La comba de la Fase 163 dibuja la pelota corrida a propósito: acá se mide lo otro
+    FM163.curvaPase = FM163.curvaTiro = 0; const V = new THREE.Vector3(), r = { pie: [], junta: [], cond: [], pases: 0 }; let K = null;
     for (let i = 0; i < 60 * 90 && r.pases < 25; i++) {
       cuadro(false); if (!FM || FM.phase !== 'play') { K = null; continue; }
       const L = FM.my.concat(FM.opp), bola = _FM3.J.pel.position, k = _FM3.J.k162;

@@ -39,7 +39,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163` |
 
 ## Formato de `players-db.js`
 
@@ -13011,6 +13011,26 @@ fórmula. **El motor no se tocó** (arnés contra la 161: `0↑ 0↓` en las 11)
 - ⚠️ Para mirar movimiento hacen falta tiras de cuadros con reloj falso (30 por segundo); una foto suelta no dice nada.
 
 `tests/fase162.js`, **16 checks** (~25 s). 🛑 Sin medir en un celular de verdad.
+
+## Fase 163: la pelota pesa y el arquero se tira (y el presidente que se desdecía)
+
+*"Hay que naturalizar los movimientos de la pelota, piques, efecto, y cómo se tira el arquero, cómo agarra la pelota"*. **Es
+dibujo** (`FM163`, `on:false` lo apaga): con la fase apagada el partido es el mismo, paso por paso, salvo que el arquero que voló
+tarda más en sacar (`manosVuelo` 84 ticks: primero se levanta).
+
+- **`b._d3` es la pelota que se ve** (`fm163Bola`, una vez por tick; la lee `fm163Pos`): tiene su gravedad, pica con lo que traía
+  (4,4 m → 1,2 → 0,3; en el barro casi nada), salta un poco si la pegan fuerte, cae cuando la controlan arriba, dobla en el
+  aire según con qué pie le dieron y gira. ⚠️ Termina siempre donde dice el motor.
+- **El arquero** (`fm163Gk` anota qué hizo, `_plan163` / `_pose163` lo actúan): se carga, vuela, llega con las manos a la pelota
+  (17 cm), cae de costado, se la guarda contra el pecho y se levanta. Al cuerpo la agarra parado. En las jugadas clave, igual.
+- La pelota salía "pegada" al botín y pegaba un latigazo de 2 metros en un cuadro (Fase 162): ahora se despega de a poco.
+- La repetición graba 15 datos por jugador (`_RP_POR`).
+- ⚠️ `fase162` mide la pelota con la comba en 0: dibujarla corrida es a propósito.
+- **«Lo de X no va. Si quiere, voy por Y» → «Vaya por Y» → «Lo de Y no va, voy por X»**, en círculo: `presEvaluaFichaje`
+  tiraba un dado nuevo en cada pregunta. Ahora la respuesta es fija por jugador y tramo de la temporada (`presTramo`), sólo propone
+  a uno que ya aprobó, a nadie dos veces, y se le puede **insistir** (~30% de las veces afloja; si no, `presRel` −2).
+
+`tests/fase163.js`, **12 checks** (~20 s).
 
 ## Deploy
 
