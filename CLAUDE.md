@@ -13230,7 +13230,7 @@ miraban los sueldos, el cupo, el plantel y la caja de HOY, y recién al apretar 
 El presidente: *"no existen los pases al espacio, desmarques, paredes, tampoco toques rápidos, y a veces uno está corriendo solo al arco, se para y la pasa
 atrás"*. Tenía razón en todo, medido con `tools/pases-real.js` (nuevo: la misma cuenta para el juego y para los dos partidos de Metrica):
 
-| 64 partidos | antes | ahora | real |
+| 32 partidos antes, 64 ahora | antes | ahora | real |
 |---|---|---|---|
 | de los que van adelante, se la ponen 4 m o más adelante | 4% | **15%** | 16-20% |
 | a la espalda de la línea, le llega | 23% | **50%** | 59-63% |
@@ -13245,7 +13245,7 @@ atrás"*. Tenía razón en todo, medido con `tools/pases-real.js` (nuevo: la mis
 - **El que se iba solo se frenaba por la espera de la Fase 155**: esperaba a los suyos sin nadie delante. En la escena del test, antes avanzaba 3,6 m y la pasaba atrás 15 de 30; ahora
   15,6 m y ninguna. `fm175Libre`.
 - **Pared** (`f._par175`): el que la toca con un rival encima sigue (`fm175Corre`). Jugando vos también, y el próximo pase va para él, adelante (`fm175Vuelta`).
-- ⚠️ Más llegadas claras = más goles: el arquero se recalibró (`gk`, `gkHum`) y jugando vos el rival la busca un tercio de las veces (`hum`). Bot, 64 partidos: 1,2 a 1,1.
+- ⚠️ Más llegadas claras = más goles: el arquero se recalibró (`gk`, `gkHum`) y jugando vos el rival la busca un tercio de las veces (`hum`). Bot, 64 partidos: 1,3 a 1,1.
 - ⚠️ Con `pr` 0,30 y `min` 24 salían de primera el 47% y 3,3 goles: subirlo no lo hace más parecido.
 - `FM175.on=false` da el motor de la 171, partido por partido. El precio: menos juego por las bandas (46% → 40%; real 48-52).
 
