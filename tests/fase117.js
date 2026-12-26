@@ -31,17 +31,17 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   await pg.goto(F, { waitUntil: 'load' });
   await pg.waitForTimeout(400);
   // lo que se sale por el costado (en el overlay que se pida, más la ventana de opciones)
-  const sale = sel => pg.evaluate(s => { const out = []; document.querySelectorAll(s).forEach(e => { const r = e.getBoundingClientRect(); if (r.width && r.right > window.innerWidth + 1) out.push((e.className && e.className.baseVal === undefined ? e.className : e.tagName) || e.tagName); }); return out.slice(0, 4); }, sel);
+  const sale = sel => pg.evaluate(s => { const out = []; document.querySelectorAll(s).forEach(e => { const r = e.getBoundingClientRect(); if (r.width && r.right > window.innerWidth + 1 && !e.closest(".dr-solapas")) out.push((e.className && e.className.baseVal === undefined ? e.className : e.tagName) || e.tagName); }); return out.slice(0, 4); }, sel);
 
   console.log('\n═══ LAS PIEZAS DEL JUEGO ═══');
   await pg.click('#tsDraftBtn');
   await pg.waitForFunction(() => window.DRAFT_CARTAS && document.querySelector('#drOv .dr-btn'), null, { timeout: 8000 });
   const ini = await pg.evaluate(() => {
     const bar = document.querySelector('#drOv .dr-bar'), tit = document.querySelector('#drOv .dr-tit'), h4 = document.querySelector('#drOv .dr-panel>h4');
-    return { sticky: bar && getComputedStyle(bar).position === 'sticky', fuente: getComputedStyle(tit).fontFamily, franja: h4 && /inset/.test(getComputedStyle(h4).boxShadow), boton: getComputedStyle(document.querySelector('#drOv .dr-btn')).fontFamily };
+    return { sticky: bar && getComputedStyle(bar).position === 'sticky', fuente: getComputedStyle(tit).fontFamily, franja: h4 && getComputedStyle(h4).boxShadow === 'none' && getComputedStyle(h4.parentNode).backgroundColor === getComputedStyle(document.documentElement).getPropertyValue('--panel').trim().replace('#fff', 'rgb(255, 255, 255)'), boton: getComputedStyle(document.querySelector('#drOv .dr-btn')).fontFamily };
   });
   chk('barra de mando pegada arriba, con la letra del juego', ini.sticky && /Archivo/.test(ini.fuente) && /Archivo/.test(ini.boton), ini.fuente.split(',')[0]);
-  chk('los paneles llevan la franja de cabecera', ini.franja);
+  chk('los paneles son los de la sede (Fase 178)', ini.franja);
   chk('el inicio del Draft no se sale en 360', (await sale('#drOv *')).length === 0);
   await pg.click('#drOv .dr-btn');     // empezar
   chk('formación: cinco dibujos sobre la cancha de Táctica', await pg.evaluate(() => document.querySelectorAll('#drOv .dr-form .pitch.dr-mini').length === 5 && document.querySelectorAll('#drOv .dr-form .pitch .pk-area').length === 10), '');

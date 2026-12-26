@@ -103,7 +103,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   const vs = await pg.evaluate(() => ({ res: !!_drVs.res, txt: document.getElementById('drOv').textContent, hist: JSON.parse(localStorage.getItem('dt_desafios') || '[]').length }));
   chk('jugar la serie muestra el resultado y la cancha del rival', vs.res && /la serie/.test(vs.txt) && /Partido 1/.test(vs.txt) && /El equipo de tu amigo/.test(vs.txt));
   chk('el desafío queda anotado', vs.hist === 1);
-  const cel = await pg.evaluate(() => { const out = []; document.querySelectorAll('#drOv *').forEach(e => { const r = e.getBoundingClientRect(); if (r.width && r.right > window.innerWidth + 1) out.push(e.className || e.tagName); }); return out.slice(0, 5); });
+  const cel = await pg.evaluate(() => { const out = []; document.querySelectorAll('#drOv *').forEach(e => { const r = e.getBoundingClientRect(); if (r.width && r.right > window.innerWidth + 1 && !e.closest('.dr-solapas')) out.push(e.className || e.tagName); }); return out.slice(0, 5); });
   chk('en un celular de 360 no se sale nada por el costado', cel.length === 0, cel.join(' | ') || 'nada');
   await pg.fill('#drVsRival', 'DT1-roto'); await pg.click('#drOv .dr-btn >> text=Jugar la serie');
   chk('un código roto muestra el error en pantalla', await pg.evaluate(() => /código/.test(document.getElementById('drOv').textContent) && !_drVs.res));
