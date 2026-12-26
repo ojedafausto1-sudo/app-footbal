@@ -13127,7 +13127,10 @@ otro club → la FIFA, impuestos, el inversor, la obra parada). Siendo DT, adem�
 capacidad y techo): antes se jugaba siempre en la propia. Sombra de las tribunas y zonas gastadas en una textura aparte (`uPiso9`: el sombreador del pasto ignora el
 mapa), banderas, trapos, alambrado y la ciudad alrededor. Todo cuelga de `FM169`; es dibujo, 0 `Math.random`. Boca pasa de 110 a 88 ms por cuadro; Bayern, de 92 a 105.
 
-`tests/fase169.js`, **11 checks**.
+⚠️ **Con las tribunas pegadas a la cancha, las cámaras de afuera quedaban adentro de los palcos** (Boca de local no se veía). `fm169Near` corta lo que hay antes de la línea
+de cal y `fm169X`/`fm169Z` no dejan pasar del cartel a las que corren con la jugada. El test tira rayos desde cada cámara en los siete tipos.
+
+`tests/fase169.js`, **12 checks**.
 
 ## Fase 170: el menú, la portada y la previa
 

@@ -241,7 +241,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
 
   console.log('\n═══ UNA TEMPORADA ENTERA, Y EL GUARDADO ═══');
   const t = await pg.evaluate(() => {
-    _arr('Lanús', 'Liga ARG', 'dt');
+    _arr('Lanús', 'Liga ARG', 'dt'); F168.PROB = 0;   // sin conflictos: en uno el presidente te pide que pongas a otro y el arnés dice que sí
     const elegidos = _xi(), ganaron = new Set(), _sn = window.suplNotas, fueraLog = [];
     window.suplNotas = (...x) => { const r = _sn(...x); (r || []).forEach(gg => ganaron.add(gg.t.id)); return r; };
     const drenar = () => { for (let k = 0; k < 6; k++) { const dd = dilemaBloqueante(); if (dd) { dilemaResolver(dd.id, 0); continue; } if (prensaPend()) { prensaResolver(0); continue; } break; } closeMod(); };

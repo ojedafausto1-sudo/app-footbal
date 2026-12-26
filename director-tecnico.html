@@ -23326,7 +23326,7 @@ function doTeamTalk(id,good){
   if(then)then();
 }
 
-function playMatch(){
+function playMatch(){_M170.arma=performance.now();
   if(finFrena())return;                        // te echaron: el club no se mueve
   if(armadoFrena())return;                     // Fase 90: todavía se está armando el plantel
   if(dilemaFrena())return;                     // hay una decisión sin tomar
@@ -27617,7 +27617,7 @@ function fmMove(body,dx,dy,dt,acc){
   }
 }
 
-function startFullMatch(watch){
+function startFullMatch(watch){_M170.arma=performance.now();
   if(finFrena())return;                        // te echaron: el club no se mueve
   if(armadoFrena())return;                     // Fase 90: todavía se está armando el plantel
   if(dilemaFrena())return;                     // hay una decisión sin tomar
@@ -42111,7 +42111,27 @@ function e3dHold162(p){ return !FM.watch&&FM.my[FM.ctrl]===p?3:FM162.hold; }
 // que está adelante de la línea de cal no se dibuja (el plano cercano).
 function fm162Cam(cam,cx,cz,lz,zoom){ const d=FM162.camD, p=FM162.camP+0.13*_ss(6,28,-cz);   // con la pelota en la banda de enfrente mira más de arriba: cancha, no tribuna
   if(Math.abs(cam.fov-FM162.camF)>0.01){ cam.fov=FM162.camF; } cam.position.set(cx,Math.sin(p)*d,lz+Math.cos(p)*d); cam.lookAt(cx,0,lz); zoom(cx,0,lz); _FM3.near162=1; }
-function fm162Near(E,cam,cine){ const v=_FM3.near162&&!cine&&!FM._rpOn; _FM3.near162=0; let n=0.5; if(v){ cam.fov=FM162.camF; const f=cam.fov*Math.PI/360, p=Math.asin(_cl(-cam.getWorldDirection(_q1.nv||(_q1.nv=new THREE.Vector3())).y,-1,1)); n=Math.max(0.5,(cam.position.z-(E.A/2+3.2))/(Math.cos(p)-Math.tan(f)*Math.sin(p))); }
+// Fase 169: con las tribunas pegadas a la cancha, las cámaras de afuera quedaban
+// adentro de los palcos. Las que corren con la jugada no pasan del cartel; las de
+// la platea cortan todo lo que hay antes de la línea de cal.
+function fm169X(E,x){ const m=E.L/2+4.5; return Math.max(-m,Math.min(m,x)); }
+function fm169Z(E,z){ const m=E.A/2+3.4; return Math.max(-m,Math.min(m,z)); }
+function fm169Near(E,cam){
+  const Z=E.A/2+3.2, p=cam.position; if(p.z<=Z+0.5) return 0.5; cam.updateMatrixWorld(); const q=_q1.nq||(_q1.nq=new THREE.Vector3()), d=cam.getWorldDirection(_q1.nv||(_q1.nv=new THREE.Vector3())), ty=Math.tan(cam.fov*Math.PI/360), tx=ty*cam.aspect; let n=1e9;
+  for(const [x,y] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ q.set(x*tx,y*ty,-1).applyQuaternion(cam.quaternion); if(q.z<-0.02) n=Math.min(n,(Z-p.z)/q.z); } return n>1e8?0.5:Math.max(0.5,n);
+}
+// Fase 169: con las tribunas pegadas a la cancha, las cámaras de afuera quedaban
+// adentro de los palcos. Las que corren con la jugada no pasan del cartel; las de
+// la platea cortan todo lo que hay antes de la línea de cal.
+function fm169X(E,x){ const m=E.L/2+4.5; return Math.max(-m,Math.min(m,x)); }
+function fm169Z(E,z){ const m=E.A/2+3.4; return Math.max(-m,Math.min(m,z)); }
+function fm169Near(E,cam){
+  const Z=E.A/2+3.2, p=cam.position; if(p.z<=Z+0.5) return 0.5; cam.updateMatrixWorld(); const q=_q1.nq||(_q1.nq=new THREE.Vector3()), d=cam.getWorldDirection(_q1.nv||(_q1.nv=new THREE.Vector3())), ty=Math.tan(cam.fov*Math.PI/360), tx=ty*cam.aspect; let n=1e9;
+  for(const [x,y] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ q.set(x*tx,y*ty,-1).applyQuaternion(cam.quaternion); if(q.z<-0.02) n=Math.min(n,(Z-p.z)/q.z); if(q.y<-0.02) n=Math.min(n,0.97*p.y/-q.y); } return n>1e8?0.5:Math.max(0.5,n);
+}
+function fm162Near(E,cam,cine){ const v=_FM3.near162&&!cine&&!FM._rpOn; _FM3.near162=0; let n=0.5; if(v){ cam.fov=FM162.camF; const f=cam.fov*Math.PI/360, p=Math.asin(_cl(-cam.getWorldDirection(_q1.nv||(_q1.nv=new THREE.Vector3())).y,-1,1)); n=Math.max(0.5,(cam.position.z-(E.A/2+3.2))/(Math.cos(p)-Math.tan(f)*Math.sin(p))); n=Math.max(0.5,Math.min(n,0.97*cam.position.y*Math.cos(f)/Math.max(0.05,Math.sin(p+f))));   // con la jugada contra la raya, abajo quedaba una franja negra
+  }
+  else if(!cine) n=fm169Near(E,cam);
   if(Math.abs(cam.near-n)>0.02||cam._f162!==cam.fov){ cam.near=n; cam._f162=cam.fov; cam.updateProjectionMatrix(); } }
 // <<fin fase 162>>
 // <<fase 163>>
@@ -44615,7 +44635,8 @@ function tinte2_170(m){ const f=(c,n)=>{ const t=/--t1a:([\d,]+)/.exec(tinte170(
 function partidoKey170(m){ return m?[m.week,m.comp,m.home,m.away].join('|'):''; }
 function alt170(){ return !!_M170.alt&&!!G&&_M170.alt===partidoKey170((G.calendar||[]).find(x=>!x.played)); }
 function kitAlt170(name){ const k=_kitSinPasto(_kitBase(name)), L=[{c1:k.c2,c2:k.c1},{c1:'#f4f4f4',c2:k.c1},{c1:'#1b1f2a',c2:'#f4f4f4'}].filter(a=>_kitDist(a.c1,KIT_PASTO)>=90&&_kitDist(a.c1,k.c1)>=110); return L[0]||{c1:'#f4f4f4',c2:'#222222'}; }
-function kitMio170(name){ return alt170()&&((typeof FM==='object'&&FM)||(typeof LM==='object'&&LM)||_M170.verAlt)?kitAlt170(name):null; }
+// ⚠️ Los colores se eligen un instante ANTES de que exista FM: por eso `arma`.
+function kitMio170(name){ return alt170()&&((typeof FM==='object'&&FM)||(typeof LM==='object'&&LM)||performance.now()-(_M170.arma||-9e9)<1500)?kitAlt170(name):null; }
 function kitPoner170(a){ const m=G.calendar.find(x=>!x.played); _M170.alt=a?partidoKey170(m):false; showPreMatch(m); }
 
 // ── LA PREVIA ──
@@ -44641,7 +44662,7 @@ function showPreMatch(m){
   try{ dtPicksXI(); }catch(e){}
   const S=matchStrengths(m), tn=G.teamName, casa=m.home===tn, riv=casa?m.away:m.home, [w,d,l]=chances170(m,S), [a,b]=cracksDe(m), dia=esDiaDePartido(), oppForm=formacionRival(riv), oppTrait=(dtDelRival(riv)||{}).trait||'Equilibrado', alt=alt170();
   let est=''; try{ const c=resolverEstadio(m.home,ligaDeClub(m.home)||ligaMia(),mktDeClub(m.home)); est=esNeutral(m)?'Cancha neutral':casa?(G.stadium&&G.stadium.name):c&&c.name; }catch(e){}
-  const hora={tarde:'16:30',atardecer:'19:00',noche:'21:30'}[fmHora143(m)]||'', kit=kitAlt170(tn), kt=_kitSinPasto(_kitBase(tn));
+  const hora={tarde:'16:00',atardecer:'19:15',noche:'21:30'}[fmHora143(m)]||'', kit=kitAlt170(tn), kt=_kitSinPasto(_kitBase(tn));
   const fig=(p,c,cl)=>`<div class="pv7-f ${cl}">${p?cara144(Object.assign({},p,{_club:c}),0,c===tn&&alt?'a':'f'):''}</div>`;
   const G3=casa?[w,d,l]:[l,d,w];
   showMod(`<div class="pr170" style="${tinte2_170(m)}">${fondo170(m)}
@@ -44728,8 +44749,8 @@ function fm3DFrame(){
     const R=_FM3.rpCam||(_FM3.rpCam={x:b[0],z:b[1]});
     R.x+=(b[0]-R.x)*0.10; R.z+=(b[1]-R.z)*0.10;
     if(fm164RpCam(E,cam,b,vert)){} else
-    if(vert){ cam.position.set(R.x-d*17,9,R.z+6); cam.lookAt(R.x+d*6,1,R.z); }
-    else { cam.position.set(R.x-d*13,6.5,R.z+15); cam.lookAt(R.x+d*5,1.2,R.z*0.9); }
+    if(vert){ cam.position.set(fm169X(E,R.x-d*17),9,fm169Z(E,R.z+6)); cam.lookAt(R.x+d*6,1,R.z); }
+    else { cam.position.set(fm169X(E,R.x-d*13),6.5,fm169Z(E,R.z+15)); cam.lookAt(R.x+d*5,1.2,R.z*0.9); }
   }
   // Fase 130: la cámara lateral estilo DLS — desde la platea, inclinada, más
   // cerca que la de TV y siguiendo a la pelota con su adelanto. Con el
@@ -44743,8 +44764,8 @@ function fm3DFrame(){
     if(vert) _parada(34,17,10,14,cz*0.5,cz*0.85);
     else { cam.position.set(cx*0.85,23,A/2+E.M+3); cam.lookAt(cx*0.85,0,b[1]*0.25); _zoom(cx*0.85,0,b[1]*0.25); }
   }
-  else if(_FM3.modo==='cerca'){ if(vert){ cam.position.set(cx,22,cz+19); cam.lookAt(cx,0.5,cz-2); _zoom(cx,0.5,cz-2); } else { cam.position.set(cx,13.5,cz+24); cam.lookAt(cx,0.5,cz-3); _zoom(cx,0.5,cz-3); } }
-  else { const d=FM.myAttRight?1:-1; cam.position.set(cx-d*24,11,cz); cam.lookAt(cx+d*12,0.5,cz); }
+  else if(_FM3.modo==='cerca'){ if(vert){ cam.position.set(cx,22,fm169Z(E,cz+19)); cam.lookAt(cx,0.5,cz-2); _zoom(cx,0.5,cz-2); } else { cam.position.set(cx,13.5,cz+24); cam.lookAt(cx,0.5,cz-3); _zoom(cx,0.5,cz-3); } }
+  else { const d=FM.myAttRight?1:-1; cam.position.set(fm169X(E,cx-d*24),11,cz); cam.lookAt(cx+d*12,0.5,cz); }
   if(!_FM3.near162&&cam.fov===FM162.camF&&!vert){ cam.fov=38; cam.updateProjectionMatrix(); }
   const _cine=fm143Camara(E,cam,b); fm162Near(E,cam,_cine); try{ fm143Linea(E); }catch(e){}
   if(_FM3.lluvia) _FM3.lluvia.tick(cx,cz);
