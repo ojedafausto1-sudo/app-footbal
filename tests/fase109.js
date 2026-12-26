@@ -214,7 +214,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     o.picos = picos; o.max = Math.max(...hs);
     o.termina = despues.slice(-5).every(h => h === 0); o.boteMax = FM109.boteMax;
     // la repetición lo graba
-    const n = f.my.length + f.opp.length; f._rp = null; fmRpGrabar(f); o.st = f._rp.st === n * 15 + 14;
+    const n = f.my.length + f.opp.length; f._rp = null; fmRpGrabar(f); o.st = f._rp.st === n * 16 + 14;
     b._hB = 0.7; fmRpGrabar(f); b._hB = 0; f._rpSv = null; fmRpPoner(f, f._rp.tot - 1); o.rpH = b._hB; fmRpSacar(f); o.rpVuelve = b._hB === 0;
     // si la toca alguien, deja de picar
     Object.assign(b, { x: f.VW / 2, y: f.VH / 2, vx: 5, vy: 0, air: 30 }); b._air0 = 30; b._airV = 30;

@@ -286,8 +286,8 @@ const ARRANCAR = (watch) => {
     f.phase = 'play'; f._rp = null;
     const p = f.my[7], g = f.opp.find(q => q.isGK);
     for (let i = 0; i < 40; i++) { if (i === 10) { p._toqK = TOQ106.chilena; p._toqT = f.ticks; } if (i === 12) { g._dvT0 = f.ticks; g._dvTc = 20; g._dvY = g.y - 60; g._dvH = 1.2; } p.x += 3; fmRpGrabar(f); f.ticks++; }
-    // 15 por jugador + 14 de la pelota (la Fase 163 sumó qué hizo el arquero y la pelota que se dibuja)
-    o.stride = f._rp.st === (f.my.length + f.opp.length) * 15 + 14;
+    // 16 por jugador + 14 de la pelota (la 165 sumó con qué ataja; la 163, qué hizo el arquero y la pelota que se dibuja)
+    o.stride = f._rp.st === (f.my.length + f.opp.length) * 16 + 14;
     const vivo = { x: p.x, k: p._toqK, t: p._toqT, gt: g._dvT0 };
     fmRpPoner(f, 20.5);
     o.toq = p._toqK === TOQ106.chilena && Math.abs((f.ticks - p._toqT) - 10.5) < 1e-6;
@@ -298,7 +298,7 @@ const ARRANCAR = (watch) => {
     g._dvT0 = 0; p._toqK = 0;
     return o;
   });
-  chk('la repetición guarda los toques y la estirada (15 por jugador)', R.stride && R.toq && R.dive);
+  chk('la repetición guarda los toques y la estirada (16 por jugador)', R.stride && R.toq && R.dive);
   chk('y se dibuja entre dos cuadros grabados', R.interp);
   chk('el estado vivo vuelve intacto', R.vuelve);
   await pg.evaluate(() => { try { fmClean(); } catch (e) { } FM = null; document.getElementById('fm-ov')?.remove(); closeMod(); });
