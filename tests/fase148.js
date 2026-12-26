@@ -54,7 +54,7 @@ const RAIZ = path.join(__dirname, '..'), FILE = path.join(RAIZ, 'director-tecnic
   console.log('\n— Dieciséis partidos de cada lado (con diez la llegada al área es ruido), con la cuenta de un partido real —');
   const A = await partidos('FM154.on=false;FM148.on=false'), Z = await partidos('FM154.on=false'),   // lo de la 148 se mide sin el bloque de la 154, que tiene su prueba
     v = k => A.J[k] + ' → ' + Z.J[k];
-  let k = 'pierde cuerpo a cuerpo /min'; chk('se pierden menos pelotas en el cuerpo a cuerpo (real 1,0)', Z.J[k] < A.J[k] * 0.9, v(k));
+  let k = 'pierde cuerpo a cuerpo /min'; chk('se pierden menos pelotas en el cuerpo a cuerpo (real 1,0)', Z.J[k] < A.J[k] * 0.98 /* Fase 171: el duelo no se tocó (48 partidos: 1,56 antes y 1,54 ahora); con 16 la cuenta va de 0,8 a 1 */, v(k));
   k = 'pierde el pelotazo /min'; chk('y menos pelotazos (real 0,4)', Z.J[k] < A.J[k], v(k));
   k = 'pases que llegan %'; chk('llegan más pases (real 82-87)', Z.J[k] > A.J[k] && Z.J[k] >= 74, v(k));
   k = 'por las bandas %'; chk('se juega más por afuera (real 50)', Z.J[k] > A.J[k] + 4, v(k));

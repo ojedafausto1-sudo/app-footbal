@@ -32093,7 +32093,7 @@ var FM171={ on:true, anchoA:48, anchoD:38, corA:0.30, corD:0.33,
   vuelveM:9, vuelvePica:20, vuelveA:18, peligro:0.42, hondo:6.5, cubre:0.45,
   ms:2.235, arranca:2.2, llega:0.8, minV:1.0, T:6, trote:3, corre:5.2, pica:7,   // m/s por px/tick · metros · y a cuántos m/s va: mínimo + lo que le falta / T, con tope
   esperaM:2, esperaH:2, contraN:3, delR:0.5, delDesde:0.5, delM:8, delPica:14, areaDel:0.52, areaMed:0.56, areaPica:5, empuja:0, bl:0.025,
-  afueraLat:8, afueraD:42, afueraY:0.41, fondo:6, abreP:260, raHz:0.05, espD:24, centroN:3, centroEsp:170, rivEsp:11, TL:12, minL:0.8, lejos:26 };   // por afuera: desde dónde encara la raya, hasta dónde llega, cuánto se la busca y con cuántos en el área sale el centro   // m/s por px/tick · metros · segundos · m/s
+  afueraLat:8, afueraD:42, afueraY:0.41, fondo:6, abreP:260, raHz:0.05, espD:24, centroN:3, centroEsp:170, rivEsp:11, TL:12, minL:0.8, lejos:26, pegaM:1.5, ordSi:2.5, ordNo:0.4, ordBusca:170 };   // por afuera: desde dónde encara la raya, hasta dónde llega, cuánto se la busca y con cuántos en el área sale el centro   // m/s por px/tick · metros · segundos · m/s
 function fm171Hum(f,team){ return team==='opp'&&!f.watch&&!f._auto; }   // el rival de una persona
 function fm171Orden(f,team,E,aR){
   const C=f._or171||(f._or171={}), h=C[team]; if(h&&h.a===aR&&f.ticks-h.t<60&&f.ticks>=h.t) return h.m;
@@ -32153,7 +32153,8 @@ function fm171Va(p,dx,dy,dt,acc,falta,bp,bd,area,def,tr){
   fm171Ir(p,dx,dy,dt,v);
 }
 // sin la pelota: corre el que quedó del lado equivocado de la jugada, o cerca del arco propio
-function fm171Vuelve(p,dx,dy,dt,acc,atras,bp,bd,def,marca){
+function fm171Vuelve(p,dx,dy,dt,acc,atras,bp,bd,def,marca,pega){
+  if(pega&&marca){ const d=Math.hypot(dx,dy)/fmPxM; p._le171=false; fm171Ir(p,dx,dy,dt,d>4.5?FM171.pica:d>FM171.pegaM?FM171.corre:FM171.trote); return; }   // hombre a hombre: al suyo no lo suelta
   const K=FM171, m=atras/fmPxM, pel=bp<K.peligro; let v=K.trote; p._le171=bd>K.lejos*fmPxM&&(p._r154>0.6||!pel);
   if(p._r154>0.6){ if(m>K.vuelveA) v=K.corre; else if(marca&&bd<200) v=K.corre; }      // los de arriba no bajan corriendo a cada rato
   else if(m>(pel?4:K.vuelveM)) v=m>(pel?7:K.vuelvePica)?K.pica:K.corre; else if(pel&&bd<420||marca&&bd<200) v=K.corre;
@@ -32388,7 +32389,7 @@ function fm142Lleva(p,team,idx,dt,C){
     if(D<17&&lat<19) ps=K.area*(tapa>1?0.30:tapa?0.62:1.15)*(D<11?1.7:1)*peg*(lat>11?0.45:1)*(p._ord&&p._ord.tiro?(p._ord.tiro>0?4:0.18):1);
     else if(D<22.5&&lat<17){ ps=K.borde*(tapa>1?0.30:tapa?0.6:1.2)*peg*fue*(0.8+dir*0.4); tp='borde'; }
     else if(D<(mT>1?37:32)&&lat<(mT>1?21:15)&&tir>=(mT>1?56:64)){ ps=K.lejosP*(tapa>1?0.5:1)*(0.5+Math.max(0,tir-64)/18)*fue*(0.7+dir*0.6); tp='lejos'; }
-    if(FM154.on) ps*=(FM155.on?mT!==1||p._ord&&p._ord.tiro?FM155.tiroOrd:FM155.tiro:FM154.tiro)[tp]||1;
+    if(FM154.on) ps*=(FM155.on?mT!==1||p._ord&&p._ord.tiro?FM155.tiroOrd:FM155.tiro:FM154.tiro)[tp]||1; if(FM171.on&&p._ord&&p._ord.tiro) ps*=p._ord.tiro>0?FM171.ordSi:FM171.ordNo;
     if(ps>0&&R()<ps*dt){ fm142Tira(p,f,team,tp,C); return; }
   }
   // el centro desde la banda
@@ -34010,7 +34011,7 @@ function fmAI(p,team,idx,dt){
       ty=Math.max(40,Math.min(f.VH-40,ty));
       if(FM142.on&&FM146.on&&theyHave){ const _ad=fm146Ade(f,p,team); tx=fm146Tope(f,team,tx); if(_ad>-6&&!isDef){ fmMove(p,tx-dirF*46-p.x,(ty-p.y)*0.4,dt,0.082); p.x=Math.max(p.r,Math.min(f.VW-p.r,p.x)); p.y=Math.max(p.r,Math.min(f.VH-p.r,p.y)); return; } }
       const _vu5=FM155.on&&FM154.on&&theyHave&&p._r154<FM155.vuelveR&&(p.x-tx)*dirF>FM155.vuelveM*fmPxM&&Math.abs(b.x-ownGX)<FM155.vuelveD*fmPxM; if(_vu5&&!FM171.on){ _aB=Math.max(_aB,0.105); pide153(p); }   // Fase 155: y vuelve con el equipo
-      if(FM171.on&&FM142.on&&theyHave) fm171Vuelve(p,tx-p.x+sepX*0.5,ty-p.y+sepY*0.5,dt,_aB,(p.x-tx)*dirF,ballPct,bd,isDef,!!mark); else
+      if(FM171.on&&FM142.on&&theyHave) fm171Vuelve(p,tx-p.x+sepX*0.5,ty-p.y+sepY*0.5,dt,_aB,(p.x-tx)*dirF,ballPct,bd,isDef,!!mark,O&&O.marca>0); else
       if(FM142.on) fm142Ir(p,tx-p.x+sepX*0.5,ty-p.y+sepY*0.5,dt,_aB,_vu5||theyHave&&(mark&&bd<520||isDef&&ballPct<(FM148.on?FM148.hundeCorre:0.36))); else
       fmMove(p,tx-p.x+sepX*0.5,ty-p.y+sepY*0.5,dt,_aB);
     }
@@ -34221,7 +34222,7 @@ function ordPase(f,O,t,attRight,mid){            // cuánto suma ese compañero 
   if(O&&O.lado) s+=O.lado*((t.y-mid)/(f.VH/2))*(attRight?1:-1)*T141.lado;
   if(O&&O.banda) s+=O.banda*(Math.abs(t.y-mid)/(f.VH/2)-0.35)*T141.banda;
   if(t._ord&&t._ord.pel) s+=t._ord.pel*T141.pel;
-  if(t._ord&&t._ord.tiro&&FM&&Math.abs((attRight?FM.rightGL:FM.leftGL)-t.x)<fmPxM*38) s+=t._ord.tiro*T141.tiroBusca;   // Fase 147: y los compañeros lo buscan cerca del arco
+  if(t._ord&&t._ord.tiro&&FM&&Math.abs((attRight?FM.rightGL:FM.leftGL)-t.x)<fmPxM*38) s+=t._ord.tiro*(T141.tiroBusca+(FM171.on?FM171.ordBusca:0));   // Fase 147: y los compañeros lo buscan cerca del arco
   return s;
 }
 function ordTiro(O,p){                            // multiplica las ganas de patear de afuera

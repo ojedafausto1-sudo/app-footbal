@@ -13164,15 +13164,16 @@ Todo cuelga de `FM171` (`on:false` da la versión anterior, hash por hash).
 | 48 partidos por lado, tres grupos de semillas | antes | ahora | real |
 |---|---|---|---|
 | corren (más de 4 m/s) | 40% | **27%** | 13% |
-| caminan | 25% | **30%** | 42% |
-| compañeros en el área, pelota a 16 m | 1,69 | **1,97** | 2,8-3 |
-| a 27 m | 1,15 | **1,35** | 1,8 |
+| caminan | 25% | **29%** | 42% |
+| compañeros en el área, pelota a 16 m | 1,69 | **1,86** | 2,8-3 |
+| a 27 m | 1,15 | 1,22 | 1,8 |
 | pases que llegan | 81% | 82% | 82-87 |
-| goles · remates | 1,79 · 9,0 | 1,75 · 8,7 | |
+| goles · remates | 1,79 · 9,0 | 1,65 · 9,0 | |
 
 - Al cambiar de dueño la pelota, el equipo va pasando de un dibujo al otro (`fm171Pos`); los de arriba tardan más en bajar. Abierto en campo rival se va por la raya, y el centro sale cuando hay tres en el área.
 - ⚠️ **Jugando vos, el rival casi no llegaba** (0,78 → 0,34 goles): esperaba a los suyos con una persona encima y la perdía. Contra una persona espera menos (`rivEsp` 11 m; medido 1 · 5 · 8 · 11 → 0,34 · 0,32 · 0,54 · 0,66). Subirle el remate o bajar al arquero no movía nada: no llegaba a patear. 64 partidos: 0,99 a 0,49 contra 1,41 a 0,81.
 - ⚠️ Hacer caminar a TODOS (`T`, `minV`) baja la llegada al área de 2,0 a 1,0-1,6. Caminan sólo los que están a más de `lejos` = 26 m de la jugada y no tienen que llegar: los de atrás atacando y los de arriba defendiendo (`p._le171`). Con 18 m caminan 34%, pero en 32 partidos hubo menos goles.
+- Dos órdenes de la 141 habían dejado de notarse y se reforzaron: la marca hombre a hombre no usa el paso lento (`pega`), y al que le pedís que patee lo buscan y remata más (`ordSi`, `ordNo`, `ordBusca`: 2,6 contra 1,6 remates en 40 partidos).
 - `empuja` (más gente todavía arriba) empeora: llegan menos.
 
 `tests/fase171.js`, **12 checks** (~3 minutos).

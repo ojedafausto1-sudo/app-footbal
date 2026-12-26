@@ -15,7 +15,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
     ['centros: muchos / ninguno', 'G.ord.centros=1', 'G.ord.centros=-1', r => r.x.centros, 1.2, 'centros'],
     ['patear de lejos / sólo en el área', 'G.ord.tiro=1', 'G.ord.tiro=-1', r => r.lejosPct, 14, '% de los remates de lejos', [7, 3]],   // Fase 158: eran remates por partido; con menos remates en total lo que se nota es la proporción (67 contra 41)
     ['al perderla: apretar / volver', 'G.ord.perdida=1', 'G.ord.perdida=-1', r => -r.durRival, 10, 'lo que les dura la pelota (menos)', [7, 3, 11]],
-    ['hombre a hombre / en zona', 'G.ord.marca=1', 'G.ord.marca=-1', r => -r.marcaM, 0.8, 'metros a su marca (menos)'],
+    ['hombre a hombre / en zona', 'G.ord.marca=1', 'G.ord.marca=-1', r => -r.marcaM, 0.5, 'metros a su marca (menos)', [7, 3, 11]],   // Fase 171: 6,6 contra 7,0 y 6,3 contra 7,8; en 20 partidos, 15 de un lado y 5 del otro
     ['hacer tiempo / apurar', 'G.ord.tiempo=1', 'G.ord.tiempo=-1', r => r.espera, 50, 'espera en cada saque'],
     ['el arquero: corto / largo', 'G.ord.arq=1', 'G.ord.arq=-1', r => r.sacaCorto, 30, '% de saques cortos'],
     ['línea adelantada / retrasada', "G.linea='Adelantada'", "G.linea='Retrasada'", r => r.lineaDef, 3, '% de cancha'],
