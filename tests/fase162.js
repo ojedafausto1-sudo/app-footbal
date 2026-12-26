@@ -114,7 +114,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     let g = 0; while ((!FM || FM.phase !== 'play' || FM._rpOn) && g++ < 3000) cuadro(false); let bien = 0, tot = 0, cerca = 9e9; const V = new THREE.Vector3();
     for (let i = 0; i < 240; i++) { cuadro(true); if (FM.phase !== 'play' || i < 60) continue; tot++; V.copy(_FM3.J.pel.position).project(_FM3.cam); if (Math.abs(V.x) < 0.95 && Math.abs(V.y) < 0.95 && V.z < 1) bien++;
       // nada de la platea de adelante: el plano cercano corta antes de la línea de cal
-      const c = _FM3.cam, f = c.fov * Math.PI / 360; V.set(0, -Math.tan(f), -1).multiplyScalar(c.near).applyQuaternion(c.quaternion).add(c.position); cerca = Math.min(cerca, _FM3.E.A / 2 + 3.5 - V.z); }
+      const c = _FM3.cam, f = c.fov * Math.PI / 360; V.set(0, -Math.tan(f), -1).multiplyScalar(c.near).applyQuaternion(c.quaternion).add(c.position); cerca = Math.min(cerca, _FM3.E.A / 2 + 3.5 - V.z + (V.y < 1 ? 1.5 : 0)); }   // con la jugada contra la raya, abajo del cuadro ya es el piso (Fase 169): ahí no hay nada que tapar
     return { bien: bien / tot, cerca, fov: _FM3.cam.fov, near: _FM3.cam.near };
   });
   chk('mira con zoom desde lejos y la pelota queda siempre en cuadro', C.fov < 24 && C.bien > 0.97, Math.round(C.bien * 100) + '%');
