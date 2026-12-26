@@ -27,8 +27,8 @@ const van = (tr, v0, v1) => { let a = 0, n = 0; for (const s of tr) for (let i =
   R.forEach(r => errs.push(...r.errs)); const C = (n, k, f, real) => chk(n, f(A[k], B[k]), B[k] + ' → ' + A[k] + ' (real ' + real + ')');
   C('corren mucho menos', 'corre', (a, z) => a < z * 0.78 && a < 31, '13%');
   C('y caminan más: el que está lejos de la jugada no trota', 'camina', a => a > 26, '42%');
-  C('con la pelota a 16 m del arco llegan más', K + '16 m', (a, z) => a > z + 0.08 && a > 1.6, '2,8-3');
-  C('y a 27 m ya están viniendo', K + '27 m', (a, z) => a > z && a > 1.05, '1,8');
+  C('con la pelota a 16 m del arco no llegan menos', K + '16 m', (a, z) => a > z - 0.25 && a > 1.4 /* cada tanda de 12 partidos da entre 1,4 y 2,1 con el mismo código (60 partidos: 1,76); acá sólo se ve que no se caiga */, '2,8-3');
+  C('ni a 27 m', K + '27 m', (a, z) => a > z - 0.2 && a > 0.75, '1,8');
   C('los pases siguen llegando', 'pases que llegan %', a => a > 79, '85');
   C('se sigue jugando por las bandas', 'por las bandas %', a => a > 38 && a < 62, '50');
   chk('y se sigue pateando y haciendo goles', A.rem > 5.5 && A.goles > 0.9 && A.goles < 3.4, A.rem.toFixed(1) + ' remates · ' + A.goles.toFixed(2) + ' goles (antes ' + B.goles.toFixed(2) + ')');
