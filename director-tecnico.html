@@ -789,7 +789,7 @@ document.write('<scr'+'ipt src="players-hist-index.js" onerror="void 0"></scr'+'
     if(_sv){ s=JSON.parse(localStorage.getItem('dtg_v7_meta')||'null'); if(!s&&_sv.charAt(0)==='{') s=JSON.parse(_sv); } }catch(e){}
   var y0=s&&s.dbSeason;
   if(y0&&y0!==2026&&idx[y0])
-    document.write('<scr'+'ipt src="players-hist-'+y0+'.js" onerror="void 0"></scr'+'ipt>');
+    document.write('<scr'+'ipt src="players-hist-'+y0+'.js" onerror="void 0"></scr'+'ipt><scr'+'ipt src="datos-hist.js" onerror="void 0"></scr'+'ipt>');
 })();
 </script>
 <style>
@@ -3367,6 +3367,11 @@ const PERF_ADJ = {
 // ⚠️ Con menos de 8 partidos no hay muestra y no toca nada. Hoy NINGUNA base
 // trae estadísticas (todo en 0), así que esto no mueve una sola media hasta
 // que se vuelva a extraer con la casilla puesta.
+// (Fase 179: las temporadas de 2000 a 2025 ya las traen; la de hoy, no.)
+// ⚠️ AL CARO SE LE PIDE MÁS. El precio ya cuenta que hace goles: los de 86+ sacaban +1,4 de promedio y
+// los comunes +0,1, así que la cuenta les sumaba dos veces lo mismo (54 jugadores en 91 en 2014, contra
+// 10 de hoy). statsEsp es lo que se espera de uno de ese nivel, y se descuenta.
+function statsEsp(base,aps){ return (+aps||0)<8?0:Math.max(0,Math.min(1.5,(base-72)*0.1)); }
 const STATS_BENCH={DC:0.45,SD:0.40,EI:0.32,ED:0.32,MCO:0.28,MI:0.20,MD:0.20,MC:0.12,MCD:0.06,DFI:0.06,DFD:0.06,DFC:0.03};
 const STATS_PESO={DC:1,SD:1,EI:1,ED:1,MCO:1,MI:0.8,MD:0.8,MC:0.6,MCD:0.35,DFI:0.35,DFD:0.35,DFC:0.25,ARQ:0};
 function statsAdj(pos,gls,ast,aps){
@@ -3405,7 +3410,7 @@ function wageDeRat(rat){
 }
 function P(n,name,pos,age,nat,club,lg,val,rat_override,wage,_potIgnored,contractUntil,heightCm,pos2,clauseM,gls,ast,aps,nat2) {
   const rat = (rat_override > 0) ? Math.min(91,rat_override)
-    : Math.min(91, Math.max(55, Math.round(valToRat(val, age, pos) + perfAdj(name, age) + statsAdj(pos, gls, ast, aps))));
+    : Math.min(91, Math.max(55, Math.round((_b=>_b + statsAdj(pos, gls, ast, aps) - statsEsp(_b, aps))(valToRat(val, age, pos) + perfAdj(name, age)))));
   const pot = Math.max(rat, valToPot(val, age, pos));
   // El vencimiento de contrato viene de la base real cuando está disponible
   // (lo usa todo el mercado: precontratos, libres, descuentos por poco vínculo).
@@ -3767,7 +3772,7 @@ function _filaAJugador(r,num,club,ratOv){
   // ⚠️ r[20]=2 es un traspaso del FUTURO (TM muestra el último pase a ese club
   // también en las temporadas de antes): ése no se muestra, no llegó por eso.
   // `trClub`: el traspaso es a ESE club; si después se muda, deja de mostrarse.
-  if(r[19]>0&&r[20]!==2){ pl.traspaso=r[19]; pl.trClub=club; if(r[20]===1)pl.valRec=1; }
+  if(r[19]>0&&r[20]!==2&&r[20]!==4){ pl.traspaso=r[19]; pl.trClub=club; if(r[20]===1)pl.valRec=1; }
   return pl;
 }
 
@@ -7446,7 +7451,9 @@ function cargarTemporada(y,cb){
   s.src='players-hist-'+y+'.js';
   s.onload=()=>fin(temporadaCargada(y));   // cargó el archivo, pero ¿trajo filas?
   s.onerror=()=>fin(false);
-  document.head.appendChild(s);
+  // Fase 179: quién dirigía y quién estaba a préstamo cada año (datos-hist.js). Sin el archivo, como antes.
+  if(y<2026&&!window.DATOS_HIST){ const d=document.createElement('script'); d.src='datos-hist.js'; d.onload=d.onerror=()=>document.head.appendChild(s); document.head.appendChild(d); }
+  else document.head.appendChild(s);
 }
 function tempActual(){ return _DB_SEASON||2026; }
 function hayHistoricos(){ return temporadasDB().length>0; }
@@ -7515,13 +7522,16 @@ function hayHistoricos(){ return temporadasDB().length>0; }
 // Se aplica **sólo adentro de `ratValPts`**, sobre una copia local del
 // número — `p.val`, `r[7]` y todo lo que la UI imprime quedan exactamente
 // como vinieron del archivo.
+// ⚠️ Fase 179: vuelta a medir igual que en la Fase 69 (la mitad de los 100 más caros de las cinco ligas
+// grandes contra los de hoy), ahora con los valores REALES de cada año. Hasta 2016 daba casi lo mismo; de
+// 2017 en adelante la tabla corregía de más, porque los archivos traían traspasos y no valores.
 const INFL_TABLA={
-  2000:4.69, 2001:4.17, 2002:4.17, 2003:4.17, 2004:3.75,
-  2005:3.75, 2006:3.75, 2007:3.21, 2008:3.13, 2009:3.00,
-  2010:2.76, 2011:2.68, 2012:2.54, 2013:2.46, 2014:2.38,
-  2015:2.14, 2016:2.00, 2017:1.69, 2018:1.50, 2019:1.35,
-  2020:1.25, 2021:1.19, 2022:1.17, 2023:1.15, 2024:1.15,
-  2025:1.12
+  2000:4.69, 2001:4.40, 2002:4.17, 2003:4.17, 2004:3.75,
+  2005:3.75, 2006:3.75, 2007:3.41, 2008:3.00, 2009:2.88,
+  2010:2.88, 2011:2.65, 2012:2.65, 2013:2.50, 2014:2.34,
+  2015:2.14, 2016:1.88, 2017:1.25, 2018:1.15, 2019:1.30,
+  2020:1.25, 2021:1.22, 2022:1.15, 2023:1.15, 2024:1.07,
+  2025:1.04
 };
 function getYearInflation(year){
   // ⚠️ El corte es 2026, no 2024: 2024 y 2025 tienen factor propio (×1,15 y
@@ -39655,7 +39665,7 @@ function offlineRegistrar(){
 // presidente estaba mirando la 140 con la 147 ya publicada. El navegador revisa
 // sw.js; si hay uno nuevo, aparece un aviso para actualizar (nunca adentro de un
 // partido, y guarda antes). ⚠️ DT_VERSION va igual que DT_VER de sw.js.
-const DT_VERSION='v178';
+const DT_VERSION='v179';
 function verTxt(){ return 'Versión '+DT_VERSION.replace(/^v/,'').replace(/-1$/,'').replace('-','.'); }
 async function verMirar(){
   if(!offlineSoportado()) return false;
@@ -39688,7 +39698,7 @@ async function offlineRefrescar(){
     for(const k of ks){ if(!k.startsWith('dt-core-')) continue;
       const c=await caches.open(k); if(await c.match('director-tecnico.html')){ _OFF.core=true; break; } }
     const h=await caches.open('dt-hist');
-    _OFF.hist=(await h.keys()).length;
+    _OFF.hist=(await h.keys()).filter(r=>/players-hist-\d{4}/.test(r.url)).length;
   }catch(e){}
   try{ if(document.getElementById('offBox')) offlineDibujar(); }catch(e){}
 }
@@ -39712,6 +39722,7 @@ async function offlineBajarTemporadas(){
     const ya=new Set((await c.keys()).map(r=>(r.url.match(/players-hist-(\d{4})\.js/)||[])[1]));
     const falta=_offAnios().filter(y=>!ya.has(String(y)));
     let ok=0, mal=0;
+    try{ await c.add('datos-hist.js'); }catch(e){}
     for(const y of falta){
       _OFF.prog=`Bajando ${y}… (${ok+mal+1} de ${falta.length})`; offlineDibujar();
       try{ await c.add('players-hist-'+y+'.js'); ok++; }catch(e){ mal++; }
@@ -46463,6 +46474,7 @@ function _dtEdad26(name){
 function dtNacimiento(d){
   if(!d||!d.name) return 0;
   const e=_dtEpoca(d.name); if(e) return e[2];
+  if(d.nac) return d.nac;
   const a=(window.DTS_ANIOS||{})[d.name]; if(a) return a[0];
   if(DT_NAC_EXTRA[d.name]) return DT_NAC_EXTRA[d.name];
   const e26=_dtEdad26(d.name); if(e26) return 2026-e26;
@@ -46478,6 +46490,8 @@ function dtDisponibleEn(d,Y){
   if(!Y||!d) return true;
   if(d.generado||d.exJugador||d.custom||d.customProf) return true;
   const e=_dtEpoca(d.name); if(e&&e[3]&&Y>e[3]) return false;
+  if(d.nac) return Y-d.nac>=DT_EDAD_MIN-4&&Y-d.nac<76;                 // dirigió de verdad (datos-hist.js)
+  if(window.DATOS_HIST){ let p=dtHistPrimero(d.name); if(e) p=Math.min(p,...e[4].map(t=>t[2])); if(p>Y) return false; }
   const a=(window.DTS_ANIOS||{})[d.name]; if(a&&a[1]>=Y) return false;
   const n=dtNacimiento(d); if(n&&Y-n<DT_EDAD_MIN) return false;
   return true;
@@ -46509,6 +46523,37 @@ function _dtAsignarLibre(pool,club,lg,Y){
   const d=c[0].x; d.club=club; d.league=lg||d.league; d.until=Y+2;
   return d;
 }
+// ═══ FASE 179: LOS TÉCNICOS DE VERDAD DE CADA TEMPORADA ═══
+// datos-hist.js dice quién dirigió a cada club cada año (el último de esa temporada). Se ponen al arrancar
+// una partida vieja; después el mercado de técnicos sigue solo. DT_EPOCA manda sobre esto. El que en ese
+// año todavía no había dirigido nunca no aparece (antes, 200 técnicos de 2026 andaban por el 2000).
+let _dtHistPr=null;
+function _dtHistNom(n){ return _tsNorm(String(n||'')).replace(/^sir /,''); }
+function dtHistPrimero(name){
+  const D=window.DATOS_HIST; if(!D) return 0;
+  if(!_dtHistPr){ _dtHistPr={}; Object.keys(D.t).map(Number).sort((a,b)=>b-a).forEach(y=>{ const t=D.t[y]; for(let i=1;i<t.length;i+=2) _dtHistPr[_dtHistNom(D.n[t[i]])]=y; }); }
+  return _dtHistPr[_dtHistNom(name)]||2026;
+}
+function dtHistPoner(pool,espera,Y){
+  const D=window.DATOS_HIST; if(!D||!D.t[Y]) return 0;
+  const por=new Map(); espera.forEach(d=>por.set(_dtHistNom(d.name),d)); pool.forEach(d=>por.set(_dtHistNom(d.name),d));
+  const en=new Set(pool), ocupa=new Set(), puesto=new Set(); let n=0;
+  const uno=(club,lg,name)=>{
+    const k=_dtHistNom(name); let d=por.get(k);
+    if(!d){ d=dtDesdeBase([name,0,'',club,lg]); por.set(k,d); }
+    if(!en.has(d)){ en.add(d); pool.push(d); const i=espera.indexOf(d); if(i>=0) espera.splice(i,1); }
+    const a=(window.DTS_ANIOS||{})[d.name], e26=_dtEdad26(d.name), nac=(a&&a[0])||DT_NAC_EXTRA[d.name]||(e26?2026-e26:0);
+    if(!d.nac&&!_dtEpoca(d.name)) d.nac=nac&&Y-nac>=DT_EDAD_MIN-2&&Y-nac<74?nac:Y-(41+_dtSeed(name)%18);
+    d.age=Y-dtNacimiento(d); return d; };
+  const act=[], t=D.t[Y]; for(let i=0;i<t.length;i+=2) act.push([D.c[t[i]].split('|'),D.n[t[i+1]]]);
+  act.forEach(([[lg,club]])=>ocupa.add(lg+'|'+club));
+  // los que estaban de prestado en esos clubes (los de 2026) quedan libres
+  pool.forEach(d=>{ if(d.club&&ocupa.has((d.league||'')+'|'+d.club)){ d.club=null; d.until=0; } });
+  act.forEach(([[lg,club],name])=>{ const k=_dtHistNom(name); if(puesto.has(k)) return; puesto.add(k); const d=uno(club,lg,name); d.club=club; d.league=lg; d.until=Y+1+_dtSeed(name)%3; d.hist=Y; n++; });
+  // libres de verdad: los que dirigieron en los tres años anteriores y ese año no
+  let lib=0; for(let y=Y-1;y>=Y-3&&lib<70;y--){ const q=D.t[y]; if(!q) continue; for(let i=0;i<q.length&&lib<70;i+=2){ const name=D.n[q[i+1]], k=_dtHistNom(name); if(puesto.has(k)) continue; puesto.add(k); const [lg,club]=D.c[q[i]].split('|'), d=uno(club,lg,name); d.club=null; d.until=0; d.str='Dirigió '+club; lib++; } }
+  return n;
+}
 function dtPoolAnio(){
   if(!G||!G.dtPool) return;
   const Y=dtAnioMundo();
@@ -46525,6 +46570,7 @@ function dtPoolAnio(){
     const n=dtNacimiento(d); if(n) d.age=Y-n;
     pool.push(d);
   });
+  if(inicio) dtHistPoner(pool,espera,Y);
   // Los de época: ese año están donde estaban, y en ningún otro club.
   DT_EPOCA.forEach(e=>{
     const d=pool.find(x=>x.name===e[0]); if(!d) return;
@@ -46558,7 +46604,7 @@ function dtPoolAnio(){
   }
   // Tu técnico al arrancar: el de ese año, no el de 2026.
   if(inicio&&G.dt&&G.modo!=='dt'&&!G.dt.custom&&!G.dt.customProf){
-    const mio=pool.find(x=>x.club===G.teamName&&_dtMismaLiga(x.league,lg)&&_dtEpoca(x.name));
+    const mio=pool.find(x=>x.club===G.teamName&&_dtMismaLiga(x.league,lg)&&(_dtEpoca(x.name)||x.hist===Y));
     if(mio||!dtDisponibleEn(G.dt,Y)){
       pool.forEach(x=>{ if(x.club===G.teamName&&x!==mio&&_dtMismaLiga(x.league,lg)){ x.club=null; x.until=0; } });
       const d=mio||_dtAsignarLibre(pool,G.teamName,lg,Y);

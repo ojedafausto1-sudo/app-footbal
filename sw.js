@@ -18,7 +18,7 @@
 // por atrás", que es lo que hace que abra al instante.
 // ⚠️ Cambiá DT_VER en cada deploy que toque el núcleo: es lo que dispara la
 // instalación nueva y la limpieza del caché viejo.
-const DT_VER = 'v178';
+const DT_VER = 'v179';
 const CORE = 'dt-core-' + DT_VER;
 const HIST = 'dt-hist';
 const CORE_FILES = [
@@ -51,14 +51,14 @@ self.addEventListener('activate', ev => {
   })());
 });
 
-const esHist = p => /\/players-hist-\d{4}\.js$/.test(p);
+const esHist = p => /\/(players-hist-\d{4}|datos-hist)\.js$/.test(p);
 
 self.addEventListener('fetch', ev => {
   const req = ev.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;          // nada de afuera
-  if (url.pathname.startsWith('/.netlify/')) return;          // el proxy del extractor no se cachea
+  if (/^\/(\.netlify|api)\//.test(url.pathname)) return;          // el proxy del extractor no se cachea
 
   // El juego (o "/", que Netlify redirige al juego): red primero.
   if (req.mode === 'navigate' || url.pathname.endsWith('/director-tecnico.html')) {

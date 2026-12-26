@@ -285,7 +285,8 @@ async function apiGet(path, apiType) {
   if (TM_PAGS.test(apiType)) { const o = await tmOrigen(); if (o) fnUrl = o + '?api=' + apiType + '&path=' + encodeURIComponent(path); }
   for (let intento = 0; intento < 3; intento++) {
     try {
-      const res = await fetch(fnUrl);
+      // POST al sitio: el modo sin internet del juego guarda los GET y mezclaría una página con otra.
+      const res = await fetch(fnUrl, /\/api\/tm\?/.test(fnUrl) ? { method: 'POST' } : undefined);
       if (res.headers.get('x-cache') === 'HIT') {
         cacheHits++;
         document.getElementById('sReqs').textContent = reqCount + ` (${cacheHits} de caché)`;
@@ -367,7 +368,7 @@ let _tmOrigen;
 async function tmOrigen() {
   if (_tmOrigen !== undefined) return _tmOrigen;
   const cf = (document.getElementById('cfWorker') || { value: '' }).value.trim().replace(/\/+$/, '');
-  const sirve = async u => { try { const r = await fetch(u + '?api=ping'); const j = await r.json(); return !!(j && j.ok && j.tecnicos); } catch (e) { return false; } };
+  const sirve = async u => { try { const r = await fetch(u + '?api=ping', /\/api\/tm$/.test(u) ? { method: 'POST' } : undefined); const j = await r.json(); return !!(j && j.ok && j.tecnicos); } catch (e) { return false; } };
   if (cf && await sirve(cf + '/')) _tmOrigen = cf + '/';
   else {
     const aca = /^http/.test(location.protocol) ? '/api/tm' : TM_SITIO;
@@ -1785,7 +1786,7 @@ async function rawGet(apiType, path, opts) {
   const url = o ? o + '?api=' + apiType + '&path=' + encodeURIComponent(path) + (opts.extra || '') : base + apiType + '&key=' + encodeURIComponent(API_KEY)
     + '&path=' + encodeURIComponent(path) + (opts.extra || '');
   try {
-    const r = await fetch(url);
+    const r = await fetch(url, o && /\/api\/tm$/.test(o) ? { method: 'POST' } : undefined);
     const t = await r.text();
     return { status: r.status, body: t.slice(0, opts.max || 400), proxy: o ? 'sitio' : cfW ? 'worker' : 'netlify' };
   } catch (e) { return { status: 0, body: 'FETCH ERROR: ' + e.message, proxy: cfW ? 'worker' : 'netlify' }; }

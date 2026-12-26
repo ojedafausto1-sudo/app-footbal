@@ -11,7 +11,7 @@
 //  · encuentra a cada jugador por nombre + año de nacimiento (±1) y a cada CLUB por sus
 //    jugadores: el id de equipo que más se repite en su plantel. Nada por parecido de nombre.
 //  · r[7]: el valor de mercado de verdad de esa temporada (el que muestra Transfermarkt para
-//    ese año). Reemplaza al reconstruido desde el traspaso (Fase 103), que queda en r[19].
+//    ese año). Reemplaza al reconstruido desde el traspaso (Fase 103), que queda en r[19]; r[20]=3 o 4.
 //  · r[13-15]: goles, asistencias y partidos de la temporada ANTERIOR, en todos los torneos.
 //  · datos-hist.js: quién dirigió a cada club (el último de esa temporada) y quién jugaba a
 //    préstamo y de quién era. Se baja al elegir una temporada vieja.
@@ -74,8 +74,11 @@ const moda = o => { let k = null, m = 0, t = 0; for (const i in o) { t += o[i]; 
       while (r.length < 17) r.push(r.length === 11 || r.length === 16 ? '' : 0);
       // el valor real, si lo hay y no es de otra época
       let v = null; for (const x of p.v) if (x[0] <= L.tv) v = x; if (!v && p.v[0] && p.v[0][0] - L.tv < 120 * DIA) v = p.v[0];
-      const est = r[20] === 1 || r[20] === 2 || !(r[7] > 0.1);          // reconstruido o sin tasar
-      if (v && v[1] > 0 && L.tv - v[0] < 800 * DIA && (est || y < 2025)) { const n = Math.round(v[1] * 1000) / 1000; if (r[20] === 1 || r[20] === 2) { if (!(r[19] > 0)) r[19] = 0; r[20] = 0; } if (Math.abs(n - r[7]) > 1e-6) nv++; r[7] = n; T.val++; }
+      const est = r[20] > 0 || !(r[7] > 0.1);          // reconstruido o sin tasar
+      if (v && v[1] > 0 && L.tv - v[0] < 800 * DIA && (est || y < 2025)) { const n = Math.round(v[1] * 1000) / 1000; if (Math.abs(n - r[7]) > 1e-6) nv++;
+        // r[20]: 3 = valor real (en r[19], el traspaso que traía el archivo) · 4 = además, ese traspaso es de un pase futuro
+        if (r[20] || n !== r[7]) { while (r.length < 21) r.push(0); r[20] = r[20] === 2 || r[20] === 4 ? 4 : 3; }
+        r[7] = n; T.val++; }
       // la temporada anterior, en el torneo que sea (y el club que sea)
       const e = {}; for (const s of [L.s - 1, L.s % 1 ? Math.floor(L.s) : L.s - 0.5]) { if (Object.keys(e).length) break; for (const k in p.t[s] || {}) e[k] = p.t[s][k]; }
       const st = [0, 0, 0]; for (const k in e) for (let q = 0; q < 3; q++) st[q] += e[k][q];

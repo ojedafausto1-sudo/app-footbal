@@ -125,8 +125,11 @@ const c26 = { window: {} }; vm.createContext(c26);
 vm.runInContext(fs.readFileSync(path.join(REPO, 'players-db.js'), 'utf8'), c26);
 const DB26 = c26.window.PLAYERS_DB;
 // El valor "de origen" de una fila: si ya se reparó, el traspaso que guardó.
-const orig = r => ((r[20] === 1 || r[20] === 2) && r[19] > 0) ? r[19] : r[7];
-const nueva = r => r[19] > 0 && r[20] !== 1 && r[20] !== 2;     // extracción con el Worker arreglado
+// r[20]=3 (Fase 179): r[7] es el valor REAL, de los datos abiertos, y r[19] el traspaso que traía el archivo.
+// r[20]=4: lo mismo, con un traspaso del futuro. Esas filas no se tocan y son la mejor ancla que hay.
+const real3 = r => r[20] === 3 || r[20] === 4;
+const orig = r => (r[20] > 0 && r[19] > 0) ? r[19] : r[7];
+const nueva = r => r[19] > 0 && !r[20];     // extracción con el Worker arreglado
 
 // ── el mismo jugador a lo largo de los años ──
 const porNom = {};
@@ -171,7 +174,7 @@ for (const J of jugadores) {
     for (const run of runs) {
       // las filas sin tasar (relleno) no cuentan: si las tasadas son 2+ y todas
       // iguales, es el traspaso igual (Ábila en Huracán: 0,1 · 0,1 · 6 · 6)
-      const vals = run.map(e => orig(e.r)), tas = vals.filter(v => v > RELLENO);
+      const vals = run.filter(e => !(real3(e.r) && !(e.r[19] > 0))).map(e => orig(e.r)), tas = vals.filter(v => v > RELLENO);
       const constante = tas.length >= 2 && !run.some(e => nueva(e.r)) && tas.every(v => v === tas[0]);
       const primero = run.find(e => !e.fut) || run[0];
       // ⚠️ El tramo que ya viene abierto en la primera temporada del archivo y
@@ -203,7 +206,7 @@ function estimar(J, e, con2026) {
   const t = Math.max(0, e.r[3] - e.a0);
   const et = eTraspaso(t); ws.push(1 / (et * et)); ls.push(lnDesdeTraspaso(e.fee, e.y0, e.a0, e.r[3]));
   // los valores reales más cercanos de cada lado (y el del mismo año en otro club)
-  const anclas = J.f.filter(q => q !== e && (q.k === 'real' || q.k === 'suelta')).map(q => ({ y: q.y, a: q.r[3], v: orig(q.r), suelta: q.k === 'suelta' }));
+  const anclas = J.f.filter(q => q !== e && (real3(q.r) || q.k === 'real' || q.k === 'suelta')).map(q => ({ y: q.y, a: q.r[3], v: real3(q.r) ? q.r[7] : orig(q.r), suelta: !real3(q.r) && q.k === 'suelta' }));
   if (con2026 && J.hoy) anclas.push({ y: 2026, a: J.hoy[3], v: J.hoy[7], suelta: false });
   const antes = anclas.filter(q => q.y <= e.y).sort((p, q) => q.y - p.y)[0];
   const despues = anclas.filter(q => q.y >= e.y && q !== antes).sort((p, q) => p.y - q.y)[0];
@@ -253,6 +256,7 @@ const pad = r => { while (r.length < 21) r.push(r.length === 11 || r.length === 
 let reparadas = 0, futuras = 0, con26 = 0; const porAnio = {}; const antes = {};
 for (const y of anios) antes[y] = H[y].map(r => r[7]);
 for (const J of jugadores) for (const e of J.f) {
+  if (real3(e.r)) continue;
   if (e.k === 'fee') {
     const ln = estimar(J, e, true);
     if (J.hoy && e.y >= 2018) con26++;
