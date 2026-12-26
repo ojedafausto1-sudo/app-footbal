@@ -2259,7 +2259,7 @@ td{border-bottom-color:var(--linea);font-size:13.5px}table{font-size:13.5px}
 .ch-pie{grid-area:pie;border-top:1px solid var(--bdr);padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:var(--panel)}
 .ch-qs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}.ch-q{background:var(--panel);border:1px solid var(--bdr);border-radius:16px;padding:7px 12px;font:550 13.5px/1.2 var(--f-txt);color:var(--tx);cursor:pointer}
 .ch-q:hover{background:var(--panel-3)}.ch-q.si{border-color:var(--green);color:var(--green);font-weight:700}.ch-q.mal{border-color:var(--red);color:var(--red);font-weight:700}
-.ch-in{display:flex;gap:7px}.ch-in input{flex:1;min-width:0;padding:10px 12px!important;font-size:15px!important}.ch-arm{display:none}
+.ch-qs.espera,.ph-qr.espera{opacity:.35;pointer-events:none}.ch-in{display:flex;gap:7px}.ch-in input{flex:1;min-width:0;padding:10px 12px!important;font-size:15px!important}.ch-arm{display:none}
 .ch-fin p{margin:0 0 9px;font-size:14px;color:var(--t2);line-height:1.4}
 .ch-cta{display:grid;grid-template-columns:1fr auto;gap:4px 14px;font-size:14px;margin-bottom:10px;font-variant-numeric:tabular-nums}.ch-cta b{text-align:right}.ch-cta span{color:var(--t2)}.ch-cta .tot{font-size:16px;font-weight:750;color:var(--tx);border-top:1px solid var(--bdr);padding-top:5px}
 .ch-fila,.dir-f{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--linea);padding:9px 2px;font-family:var(--f-txt);color:var(--tx);cursor:pointer}
@@ -7076,6 +7076,7 @@ function loadGame(){
     document.getElementById('teamSelect').style.display = 'none';
     document.getElementById('game').classList.add('on');
     updateUI();
+    try{ if(presPerdona()) updateUI(); }catch(e){}
     flash('✅ Partida cargada — Semana ' + G.week, 'win');
     // Fase 119: si cerraste en pleno partido desde el banco, sigue donde quedó
     if(G.vivo) setTimeout(()=>{ try{ if(G&&G.vivo&&!vivoEnPantalla()) vivoMostrar(); }catch(e){} },700);
@@ -8847,7 +8848,8 @@ function buildBuyOffer(p, listed){
   let mult;
   if(listed){ mult=0.82+Math.random()*0.30; }
   else { mult=((p.rat>=85?1.7:p.rat>=80?1.45:p.rat>=75?1.25:1.1)+Math.random()*0.4)*ofertaEdadFactor(p)*(p._intoc?F150.intocPrecio:1); }
-  const amount=Math.round(ask*mult*10)/10;
+  let amount=Math.round(ask*mult*10)/10;
+  if(!listed&&amount>OFERTAZA_TOPE) amount=Math.round(Math.max(p.val,OFERTAZA_TOPE+(amount-OFERTAZA_TOPE)*0.2)*10)/10;   // Fase 172: nadie paga 400M
   const o={player:p, from:pickBuyer(p.rat), amount, type:'compra', listed:!!listed};
   // Términos extra que hacen la oferta más rica y realista
   const roll=Math.random();
@@ -10861,9 +10863,9 @@ function rOffs(){
         </div>
       </div>
       <div style="display:flex;gap:4px;flex-wrap:wrap">
-        <button class="btn bG bs" onclick="accOff(${i})">✓ Aceptar</button>
+        ${modoDT()?presOfertaHTML(o):`<button class="btn bG bs" onclick="accOff(${i})">✓ Aceptar</button>
         <button class="btn bR bs" onclick="rejOff(${i})">✗ Rechazar</button>
-        <button class="btn bo bs" onclick="openNegSell(${i})">Hablar con ${_esc(o.from)}</button>
+        <button class="btn bo bs" onclick="openNegSell(${i})">Hablar con ${_esc(o.from)}</button>`}
       </div>
     </div>
   `;
@@ -13445,7 +13447,7 @@ function obraIniciar(u,tipo){
   // gastó 432M en obras en una temporada sin que aparecieran en ningún lado.
   if(u&&u.cost>0) finAnota('obras',u.cost,'Obra: '+u.name);
   const sem=Math.max(2,Math.round(obraSemanas(u)*((typeof juntaCargo==='function'&&juntaCargo('obr'))?0.85:1)));   // Fase 137
-  G.activeConstructions.push({id:u.id,tipo,name:u.name,sem,total:sem,eff:u.eff||'',desde:G.week||1});
+  G.activeConstructions.push({id:u.id,tipo,name:u.name,sem,total:sem,eff:u.eff||'',desde:G.week||1}); if(modoDT()){ lg('🚧',`Empezó la obra: ${u.name} (${sem} semanas)`); return; }
   const esCap=(u.eff||'').indexOf('cap+')===0;
   lg('🚧',`Empezó la obra: ${u.name} (${sem} semanas)`);
   addPhoneMsg('board','Estudio de Arquitectura',
@@ -17707,7 +17709,7 @@ function showDestituido(motivo){
   const sub = motivo==='sostenida'
     ? `La aprobación se mantuvo por debajo del <b>${APROB_CRISIS}%</b> durante <b>${APROB_SEMANAS} semanas seguidas</b>.`
     : motivo==='presDT'
-    ? `El presidente perdió la confianza en vos como técnico (relación ${a}/100).`
+    ? `No llegaste a los puntos que te había pedido el presidente. La relación terminó en ${a} de 100.`
     : motivo==='piso'
     ? `La aprobación se desplomó hasta el <b>${a}%</b>.`
     : `La asamblea de socios resolvió el fin de tu ciclo.`;
@@ -20437,7 +20439,7 @@ function applyMatchResult(m, gf, ga, providedScorers){
     // de Boca para arriba no se mueve un peso.
     let ops=Math.max(0.4,Math.round((( 1.1+staffLv*0.22+(G.stadium&&G.stadium.level||1)*0.35+G.squad.length*0.035)*escalaEstructura()+_estructura-_wfx.opsCut)*10)/10);
     // Fase 137: los dirigentes contratados cobran, y el tesorero recorta
-    try{ ops=Math.round((ops*(juntaCargo('tes')?0.96:1)+juntaSueldosMes()+(modoDT()?0:gesMes()))*10)/10; }catch(e){}
+    try{ ops=Math.round((ops*(juntaCargo('tes')?0.96:1)+juntaSueldosMes()+gesMes())*10)/10; }catch(e){}
     // ═══ FASE 84: EN UN CLUB GRANDE EL MISMO JUGADOR COBRA MÁS ═══
     // La curva de sueldos está anclada en Boca (wageDeRat), y la plata de un
     // grande europeo no: medido, el Real Madrid ganaba +43 a +68M por temporada
@@ -22763,6 +22765,7 @@ function _amisCerrar(m,gf,ga){
   m.played=true;
   m.score=deLocal?(gf+'-'+ga):(ga+'-'+gf);
   m.result=gf>ga?'W':gf===ga?'D':'A';
+  if(!G.calendar.some(x=>!x.played&&x.week<=m.week)){ for(let d=G._daysTicked||0;d<7;d++) negotiationsTick(); } G._daysTicked=0;   // Fase 172: los días que faltaban también pasan
   G.squad.forEach(p=>{if(p.fit===undefined)p.fit=100;p.fit=Math.min(100,p.fit+4);});
   G.chem=Math.min(100,(G.chem||45)+3);
   const ing=m.gira?0:Math.round((0.6+su*0.03)*(deLocal?1:0.35)*10)/10;   // de visitante no cobrás borderó
@@ -36856,7 +36859,7 @@ function chatLibre(){
   const k=chatIntencion(raw), lbl=_esc(raw);
   ensureChats();
   if(_phTab==='dt'){
-    if(_HB&&!_HB.ov&&_HB.ve!=null) return; _HB={q:hbQuien()}; return hbDecir('_txt',null,raw);
+    if(_HB) clearTimeout(_HB.tm); _HB={q:hbQuien()}; return hbDecir('_txt',null,raw);
   }
   if(_phTab==='player'&&_phPlayer){
     const p=G.squad.find(x=>x.id===_phPlayer); if(!p) return;
@@ -36887,7 +36890,7 @@ function presMsgPlayerX(pid,kind,label){
   setTimeout(()=>{ if(!G)return; chatPush(G.chats.players[pid],'them',txt); if(_phTab==='player'&&_phPlayer===pid)rPhone(); updatePhoneBadge(); },650+Math.random()*800);
   rPhone();
 }
-const CHAT_INPUT=`<div class="ph-in"><input id="phIn" maxlength="200" placeholder="Escribí lo que quieras…" onkeydown="if(event.key==='Enter')chatLibre()"><button onclick="chatLibre()" aria-label="Enviar">➤</button></div>`;
+const CHAT_INPUT=`<div class="ph-in"><input id="phIn" maxlength="200" placeholder="Escribí lo que quieras…" enterkeyhint="send" onkeydown="if(event.key==='Enter')chatLibre()"><button onpointerdown="event.preventDefault()" onclick="chatLibre()" aria-label="Enviar">➤</button></div>`;
 
 // ═══ REPRESENTANTES: te ofrecen jugadores de afuera — podés consultar al DT ═══
 function genAgentOffer(){
@@ -37375,7 +37378,7 @@ function _vid(id,f){ f._vid=id; return f; }
 // Un tick = un día. El motor es el mismo; lo que cambió es que n.wait ahora
 // se cuenta en días, así una operación tarda una o dos semanas de calendario
 // en vez de resolverse en el próximo partido.
-function negotiationsTick(){ weeklyNegotiations(); try{ chTick(); }catch(e){ console.error('chTick',e); } try{ pedDia(); spnDia(); }catch(e){ console.error('dia160',e); } }
+function negotiationsTick(){ weeklyNegotiations(); try{ chTick(); }catch(e){ console.error('chTick',e); } try{ pedDia(); spnDia(); presDia(); }catch(e){ console.error('dia160',e); } }
 
 // ═══ EL MOTOR DE LAS OPERACIONES (corre una vez por día) ═══
 function weeklyNegotiations(){
@@ -39407,7 +39410,7 @@ function offlineRegistrar(){
 // presidente estaba mirando la 140 con la 147 ya publicada. El navegador revisa
 // sw.js; si hay uno nuevo, aparece un aviso para actualizar (nunca adentro de un
 // partido, y guarda antes). ⚠️ DT_VERSION va igual que DT_VER de sw.js.
-const DT_VERSION='v171';
+const DT_VERSION='v172';
 function verTxt(){ return 'Versión '+DT_VERSION.replace(/^v/,'').replace(/-1$/,'').replace('-','.'); }
 async function verMirar(){
   if(!offlineSoportado()) return false;
@@ -39583,7 +39586,7 @@ function fichOfertasHTML(){
   return L.map((o,i)=>{ const r=o.type==='préstamo'?null:o.amount/Math.max(0.1,o.player.val);
     return `<div class="fx-l"><div onclick="openP('${o.player.id}',true)"><b>${_esc(o.player.name)}</b><span>${_esc(o.from)} ofrece ${fv(o.amount)}${_ofertaDice(o)?', '+_ofertaDice(o):''}</span></div>
       <em class="${r===null?'':r>=1.1?'bien':r<0.9?'mal':''}">${r===null?'Cesión':r>=1.1?'Arriba de su valor':r<0.9?'Abajo de su valor':'Lo que vale'}</em>
-      ${modoDT()?'':`<div class="fx-bt"><button class="btn bG bs" onclick="accOff(${i})">Aceptar</button><button class="btn bo bs" onclick="openNegSell(${i})">Hablar</button><button class="btn bo bs" onclick="rejOff(${i});rFich()">Rechazar</button></div>`}</div>`; }).join('');
+      ${modoDT()?`<div class="fx-bt">${presOfertaHTML(o)}</div>`:`<div class="fx-bt"><button class="btn bG bs" onclick="accOff(${i})">Aceptar</button><button class="btn bo bs" onclick="openNegSell(${i})">Hablar</button><button class="btn bo bs" onclick="rejOff(${i});rFich()">Rechazar</button></div>`}</div>`; }).join('');
 }
 // ─── El plan ───
 function planTitular(pos){
@@ -40306,7 +40309,7 @@ function rVenimos(){
   const fila=(a,m,b)=>`<div class="vn-r" ${m?`onclick="irTab('cal')"`:''}>${a}<span><b>${_esc(riv(m))}</b><small>${_esc(comp(m.comp))}, ${don(m)}</small></span>${b}</div>`;
   el.innerHTML=(U.length?`<h4>Últimos partidos</h4>${U.map(m=>fila(`<i class="vn-${m.result}">${m.result==='W'?'G':m.result==='D'?'E':'P'}</i>`,m,`<em>${_esc(String(m.score||'').replace(' - ','-'))}</em>`)).join('')}`:'')
     +(V.length?`<h4>Lo que viene</h4>${V.map(m=>fila(`<i>${m.week}</i>`,m,`<em class="vn-f">${m.week===G.week?'esta semana':fechaTxt(m.week,7,false)}</em>`)).join('')}`:'')
-    +(obj?`<h4>El objetivo</h4><p>${_esc(obj)}${pos&&(G.wins+G.draws+G.losses)>2?`. Hoy: ${pos}º`:''}.</p>`:'');
+    +(modoDT()&&presIA().ult?`<h4>Ultimátum del presidente</h4><p class="mal">${presUltTxt().replace(/^./,x=>x.toUpperCase())}.</p>`:'')+(obj?`<h4>El objetivo</h4><p>${_esc(obj)}${pos&&(G.wins+G.draws+G.losses)>2?`. Hoy: ${pos}º`:''}.</p>`:'');
 }
 function rOvTiles(){
   const el=document.getElementById('ovTiles'); if(!el||!G)return;
@@ -42111,15 +42114,6 @@ function e3dHold162(p){ return !FM.watch&&FM.my[FM.ctrl]===p?3:FM162.hold; }
 // que está adelante de la línea de cal no se dibuja (el plano cercano).
 function fm162Cam(cam,cx,cz,lz,zoom){ const d=FM162.camD, p=FM162.camP+0.13*_ss(6,28,-cz);   // con la pelota en la banda de enfrente mira más de arriba: cancha, no tribuna
   if(Math.abs(cam.fov-FM162.camF)>0.01){ cam.fov=FM162.camF; } cam.position.set(cx,Math.sin(p)*d,lz+Math.cos(p)*d); cam.lookAt(cx,0,lz); zoom(cx,0,lz); _FM3.near162=1; }
-// Fase 169: con las tribunas pegadas a la cancha, las cámaras de afuera quedaban
-// adentro de los palcos. Las que corren con la jugada no pasan del cartel; las de
-// la platea cortan todo lo que hay antes de la línea de cal.
-function fm169X(E,x){ const m=E.L/2+4.5; return Math.max(-m,Math.min(m,x)); }
-function fm169Z(E,z){ const m=E.A/2+3.4; return Math.max(-m,Math.min(m,z)); }
-function fm169Near(E,cam){
-  const Z=E.A/2+3.2, p=cam.position; if(p.z<=Z+0.5) return 0.5; cam.updateMatrixWorld(); const q=_q1.nq||(_q1.nq=new THREE.Vector3()), d=cam.getWorldDirection(_q1.nv||(_q1.nv=new THREE.Vector3())), ty=Math.tan(cam.fov*Math.PI/360), tx=ty*cam.aspect; let n=1e9;
-  for(const [x,y] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ q.set(x*tx,y*ty,-1).applyQuaternion(cam.quaternion); if(q.z<-0.02) n=Math.min(n,(Z-p.z)/q.z); } return n>1e8?0.5:Math.max(0.5,n);
-}
 // Fase 169: con las tribunas pegadas a la cancha, las cámaras de afuera quedaban
 // adentro de los palcos. Las que corren con la jugada no pasan del cartel; las de
 // la platea cortan todo lo que hay antes de la línea de cal.
@@ -45229,11 +45223,7 @@ function presIA(){
   return G.presIA;
 }
 function presPerfil(){ const p=presIA(); return PRES_PERFILES[(p&&p.perfil)]||PRES_PERFILES.equilibrado; }
-function presRel(d,motivo){
-  const p=presIA(); if(!p)return;
-  p.rel=Math.max(0,Math.min(100,Math.round(((p.rel===undefined?55:p.rel)+d)*10)/10));
-  if(motivo&&Math.abs(d)>=4) lg(d>0?'🤝':'😠',`Presidente: ${motivo} (${d>0?'+':''}${d})`);
-}
+// presRel: en la Fase 172
 // Arma la carrera de DT: el técnico sos vos, con la idea de juego del que
 // estaba (para que el plantel no cambie de golpe) y media 68.
 function modoDTArmar(){
@@ -45428,7 +45418,7 @@ function modoInstalar(){
     _MODO_ORIG.weeklyAprobacion=_wa;
     // Siendo DT no te destituye la asamblea: la bronca de la gente le llega al
     // presidente, y es él el que se impacienta con vos.
-    window.weeklyAprobacion=function(){ if(modoDT()){ if(aprobacion()<APROB_CRISIS) presRel(-1.5,'la gente está furiosa con el equipo'); return; } return _wa.apply(this,arguments); };
+    window.weeklyAprobacion=function(){ if(modoDT()){ if(aprobacion()<APROB_CRISIS) presRel(-1.5,'la gente está furiosa con el equipo',1); return; } return _wa.apply(this,arguments); };
     window.weeklyAprobacion._modo=true;
   }
   const _ex=window.expireContracts;
@@ -45658,8 +45648,7 @@ function presOfertasTick(){
           :`Vendí a <b>${_esc(p.name)}</b> a ${_esc(o.from)} por ${fv(o.amount)}.`;
         addPhoneMsg('board',P.name,'💸 '+txt,'🏛️');
         if(xi.has(p.id)) P.ventasXI={s:G.season,n:_vxi+1};
-        if(prot) presRel(-6,'vendió a un jugador que le pediste no vender');
-        else if(xi.has(p.id)) presRel(-2);
+        if(prot) presRel(4,'te debe una: vendió a uno que le pediste no vender');
         continue;
       }
     }
@@ -45669,8 +45658,7 @@ function presOfertasTick(){
 }
 // Los sponsors: firma lo que le ofrecen, sin regatear.
 function presSponsorsTick(){
-  (G.sponsorOffers||[]).slice().forEach(o=>{ try{ _MODO_ORIG.spnFirmar(o.oid); }catch(e){} });
-  try{ closeMod(); }catch(e){}
+  (G.sponsorOffers||[]).slice().forEach(o=>{ const n=(G.sponsors||[]).length; _mudo(()=>{ const cm=window.closeMod; try{ window.closeMod=()=>{}; _MODO_ORIG.spnFirmar(o.oid); }catch(e){} window.closeMod=cm; }); if((G.sponsors||[]).length>n) presHizo('spon',`firmó con <b>${_esc(sponName(o))}</b>: ${fv(o.weekly)} por semana`); });
 }
 // El presidente ambicioso o populista a veces trae un nombre que vos no
 // pediste. Es la contracara del modo presidente: ahora te lo imponen a vos.
@@ -45701,19 +45689,15 @@ function presResultado(res){
   try{ if(G._S){ const x=xgDeS(G._S); esp=puntosEsperados(x.my,x.op); } }catch(e){}
   let d=(pts-esp)*1.1;
   if(d<0&&presIA().perfil==='ambicioso') d*=1.3;
-  presRel(Math.round(d*10)/10);
+  const P=presIA(); P.pj=presPj()+(P.pj===undefined?0:1); if(P.ult&&P.ult.t===G.season){ P.ult.j++; P.ult.h+=pts; }   // Fase 172
+  presRel(Math.round(d*10)/10,null,1);
 }
 function weeklyPresIA(){
   if(!G||!modoDT())return;
-  try{ presOfertasTick(); }catch(e){ console.error('presOfertas',e); }
-  try{ presSponsorsTick(); }catch(e){}
+  try{ presDia(); }catch(e){ console.error('presDia',e); }                // lo de todos los días (Fase 172)
   try{ presImponeTick(); }catch(e){}
   if((G.week||1)%4===0) try{ presRenovar(false); }catch(e){}
-  const P=presIA();
-  if(P.rel<=12&&!juegoTerminado()){
-    addPhoneMsg('board',P.name,`🚪 Profe, se terminó. Los resultados no acompañan y perdí la confianza. Le agradezco el trabajo.`,'🏛️');
-    destituir('presDT',Math.round(P.rel));
-  }
+  presPaciencia();
 }
 // La elección del club en modo DT: la corre el presidente de la IA. Si la
 // pierde, llega otro, con otro perfil y la relación en cero kilómetro.
@@ -45747,7 +45731,8 @@ function presDespachoHTML(){
     <div style="font-size:11px;color:var(--t3);margin-bottom:6px">${pf.d}</div>
     <div class="sr"><span class="sl">Relación con vos</span><span class="sv" style="color:${col}">${Math.round(P.rel)}/100</span></div>
     <div class="prog"><div class="pf" style="width:${P.rel}%;background:${col}"></div></div>
-    <div style="font-size:10px;color:var(--t3);margin:4px 0 8px">Sube ganando y baja perdiendo. En 12 te echa, banque quien te banque.</div>
+    <div style="font-size:12px;color:${P.ult?'var(--red)':'var(--t3)'};margin:4px 0 8px">${presRelTxt()}</div>
+    <div style="margin:8px 0"><b style="font-size:13px">Lo que hizo</b>${presHizoHTML(6)}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
       <button class="btn bg bs" onclick="pedidoPuestoModal()">📨 Pedir un refuerzo por puesto</button>
       <button class="btn bo bs" onclick="gTab('mkt')">🔎 Buscar en el mercado</button></div>
@@ -48452,29 +48437,30 @@ const _may=t=>t.charAt(0).toUpperCase()+t.slice(1);
 // Te escribe él: queda en el hilo, con lo que espera que le contestes
 function hbLlega(q,txt,esp,ic){
   if(q!==hbQuien()) return;
-  hbDice(q,txt); const c=hbCx(q); if(esp){ c.esp=esp; if(esp.pid) c.pid=esp.pid; } c.nv=1;
+  hbDice(q,txt); const c=hbCx(q); if(esp&&!(esp.k!=='oferta'&&c.esp&&c.esp.k==='oferta'&&c.nv&&(G.offers||[]).some(o=>o.player&&o.player.id===c.esp.pid))){ c.esp=esp; if(esp.pid) c.pid=esp.pid; } c.nv=1;
   addPhoneMsg(q==='dt'?'dt':'board',q==='dt'?G.dt.name:q==='pres'?presIA().name:'Ayudante de campo',txt,ic||(q==='dt'?'👔':q==='pres'?'🏛️':'🧢'),{hb:esp?2:1});   // 2: te preguntó algo
 }
 
 // ═══ ENTENDER ═══
-const HB_POS=[[/arquero|\barco\b|portero/,'ARQ'],[/lateral der\w*|marcador de punta der\w*/,'DFD'],[/lateral izq\w*/,'DFI'],[/lateral/,'DFD'],[/central(es)?|\bdos\b.*\bzaguer|zaguero|defensor/,'DFC'],[/volante central|mediocentro|\bcinco\b/,'MCD'],
+const HB_POS=[[/arquero|\barco\b|portero/,'ARQ'],[/lateral der\w*|marcador de punta der\w*/,'DFD'],[/lateral izq\w*/,'DFI'],[/lateral/,'DFD'],[/central(es)?|\bdos\b.*\bzaguer|zaguero|defensor/,'DFC'],[/volante central|mediocentro|\bcinco\b(?! (atras|partidos|puntos))|\b(un|otro|el|de) 5\b/,'MCD'],
   [/enganche|media ?punta|\bdiez\b/,'MCO'],[/volante der\w*/,'MD'],[/volante izq\w*/,'MI'],[/volante|mediocampista|\bocho\b/,'MC'],[/extremo der\w*|puntero der\w*/,'ED'],[/extremo|puntero|wing/,'EI'],[/centrodelantero|delantero|\bnueve\b|goleador|\b9\b/,'DC']];
-const HB_NO=new Set('para como este esta esto pero cuando donde quien todo toda nada algo mucho poco bien mejor peor equipo jugador jugadores partido semana juega jugar juegue puesto banco plata mercado tecnico profe presidente club fecha quiero queria necesito vender venda traer traiga traeme compra comprar renovar renueve ceder prestamo entrena entrenar entrenamiento fisico hablar decime podes puede vos usted ellos sobre entre desde hasta porque lateral central volante delantero arquero extremo enganche derecho izquierdo minutos titular titulares suplente gente grupo vestuario clasico hombre luna rojo blanco leon paz flores campo villa nuevo nueva bueno buena gracias perfecto dale listo barato joven otro otra alguien ninguno pibe pibes chico chicos'.split(' '));
+const HB_NO=new Set('para como este esta esto pero cuando donde quien todo toda nada algo mucho poco bien mejor peor equipo jugador jugadores partido semana juega jugar juegue puesto banco plata mercado tecnico profe presidente club fecha quiero queria necesito vender venda traer traiga traeme compra comprar renovar renueve ceder prestamo entrena entrenar entrenamiento fisico hablar decime podes puede vos usted ellos sobre entre desde hasta porque lateral central volante delantero arquero extremo enganche derecho izquierdo minutos titular titulares suplente gente grupo vestuario clasico hombre luna rojo blanco leon paz flores campo villa nuevo nueva bueno buena gracias perfecto dale listo barato joven otro otra alguien ninguno pibe pibes chico chicos lunes martes miercoles jueves viernes sabado domingo enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre semana hinchada banca bancas banque cancha estadio sueldo contrato sponsor crack genio idolo capo maestro desastre comision campeon campeones contento enojado temporada torneo penal penales gracias dejame dejalo vamos estoy estas estamos tengo tiene tenes hacer hace hizo dice ahora siempre nunca tambien ademas porfa favor verdad serio mucha mucho gustan gusta parece crees creo pasa pasó algun alguna algunos varios proximo pasado ultimo ganar ganes perder perdimos ganamos libre libres tiro tiros corner corners oferta ofertas atras adelante arriba abajo fuerte normal santos justo castillo reyes rey campos rios prado bravo leal franco moreno rubio blanco delgado gordo feliz angel jaja jajaja jajaj jajajaja jeje buen trabajo vale tardan copa libertad experiencia presupuesto haciendo jugando rindiendo corre corren'.split(' '));
 function hbLee(txt,q){
   const o={t:' '+_tsNorm(txt).replace(/[^a-z0-9ñ.,\- ]/g,' ').replace(/\s+/g,' ').trim()+' '}, t=o.t;
-  const w=t.split(' ').filter(x=>x.length>=4&&!HB_NO.has(x)), toca=p=>{ const n=_tsNorm(p.name).split(/[\s\-.]+/); let s=0; w.forEach(x=>{ if(n[n.length-1]===x) s+=3; else if(n.includes(x)) s+=x.length>4?1.5:1; }); return s; };
+  const w=t.replace(/[.,]/g,' ').split(/ +/).filter((x,i,A)=>x.length>=4&&(!HB_NO.has(x)||/^(a|con|por|sobre)$/.test(A[i-1]||'')&&(G.squad||[]).some(p=>_tsNorm(p.name).split(/[\s\-.]+/).pop()===x))), toca=p=>{ const n=_tsNorm(p.name).split(/[\s\-.]+/); let s=0; w.forEach(x=>{ if(n[n.length-1]===x) s+=3; else if(n.includes(x)) s+=x.length>4?1.5:1; }); return s; };
   const mejor=(L,min)=>{ let b=null,bs=0; L.forEach(p=>{ const s=toca(p); if(s<min) return; const v=s*1000+(p.rat||0); if(v>bs){ bs=v; b=p; } }); return b; };
   if(w.length){ const p=mejor(G.squad||[],1.5)||(w.length>1?null:mejor(G.squad||[],1)); if(p) o.pid=p.id;
     else if(/trae|traig|compr|fich|quier|ficha|contrat|interes|que tal|gust|necesit|busc|consig|por /.test(t)||w.length<=3){ const m=mejor(G.market||[],3); if(m) o.mid=m.id; } }
-  for(const [re,p] of HB_POS) if(re.test(t)){ o.pos=p; break; }
+  if(/\b(ja|je|ji){2,}/.test(t)&&t.trim().length<14) o.mid=o.pid=undefined;
+  o.posL=[]; let _tp=t; for(const [re,p] of HB_POS){ const x=re.exec(_tp); if(x){ if(!o.pos) o.pos=p; if(!o.posL.includes(p)) o.posL.push(p); _tp=_tp.replace(re,' '); } }
   if(/izq/.test(t)&&o.pos==='DFD') o.pos='DFI';
-  const u=t.toUpperCase().match(/\b(ARQ|DFC|DFD|DFI|MCD|MCO|MC|MI|MD|EI|ED|DC)\b/); if(u) o.pos=u[1];
+  const u=t.toUpperCase().match(/\b(ARQ|DFC|DFD|DFI|MCD|MCO|MC|MD|EI|ED|DC)\b/); if(u) o.pos=u[1];
   const f=t.match(/\b(\d-\d-\d(?:-\d)?)\b/); if(f) o.form=f[1];
   const m=t.match(/(\d+(?:[.,]\d+)?)\s*(palos?|mill\w*|m)\b/); if(m) o.m=parseFloat(m[1].replace(',','.'));
   const mr=t.match(/\b([5-9]\d)\b(?!\s*(palos?|mill|m\b|%|anos|minutos|puntos))/); if(mr) o.rat=+mr[1];
   if(/\b(pibe|joven|jovenes|futuro|proyeccion|sub ?2\d)\b/.test(t)) o.jov=1;
   const r=[['gracias',/gracias|genial|buenisimo|excelente trabajo|felicit|bien ahi|muy bien/],['porque',/por que|porque\?|\bmotivo\b|razon/],
-    ['no',/^ (no|nop|para nada|ni loco|olvidate|mejor no|dejalo|ese no|nunca)\b/],['si',/^ (si|dale|ok|bueno|de una|perfecto|listo|hacelo|adelante|de acuerdo|metele|vamos|claro|trato|hecho)\b/],
+    ['no',/^ (no|nop|para nada|ni loco|olvidate|mejor no|dejalo|ese no|nunca)\b/],['si',/^ (si(?! (no|lo|la|le|jueg|juega|anda|sale|vend|tra|gan|pierd))|dale|ok|bueno|de una|perfecto|listo|hacelo|adelante|de acuerdo|metele|vamos|claro|trato|hecho)\b/],
     ['barato',/barat|menos plata|mas economic|no (hay|tengo|tenemos) (plata|guita|tanto)|es mucha plata|es caro/],['joven',/mas joven|un pibe|mas chico|proyeccion/],['otro',/otro nombre|otra opcion|alguien mas|otro\b|alternativa/],
     ['hola',/^ (hola|buenas( tardes| noches)?|buen dia|que tal|como (va|anda|andas|esta|estas|le va|te va)( todo)?)( (profe|presidente|jefe|mister))? $/]].find(x=>x[1].test(t));
   if(r) o.y=r[0]; if(/\bno\b/.test(t)) o.neg=1;
@@ -48500,45 +48486,49 @@ const _rayas=r=>`<span class="ch-pac" title="${Math.round(r)} de 100">${[1,2,3,4
 function hbMsgs(q,cel){
   const h=hbHilo(q), n=_HB&&_HB.q===q&&_HB.ve!=null?_HB.ve:h.length; let w=null;
   return h.slice(0,n).map(m=>{ const s=m.w!==w?`<div class="ch-dia">Semana ${m.w}</div>`:''; w=m.w;
-      return s+(cel?`<div class="ph-bub ${m.from==='me'?'ph-me':'ph-them'}">${m.txt}</div>`:`<div class="ch-m ${m.from==='me'?'yo':'el'}">${m.txt}</div>`); }).join('')
+      return s+(cel?`<div class="ph-bub ${m.from==='me'?'ph-me':'ph-them'}">${hbPos(m.txt)}</div>`:`<div class="ch-m ${m.from==='me'?'yo':'el'}">${hbPos(m.txt)}</div>`); }).join('')
     +(n<h.length?`<div class="${cel?'ph-bub ph-them':'ch-m el'} ch-esc" aria-label="Está escribiendo"><i></i><i></i><i></i></div>`:'');
 }
 function hbPinta(){
   const q=_HB?_HB.q:hbQuien(), Q=_hbQs[q]=hbBotones(q).slice(0,9), b=document.getElementById('hbBox'), esc=_HB&&_HB.ve!=null;
   if(b&&_HB&&_HB.ov){
-    const C=hbCab(q), M=hbMesa(q), i0=document.getElementById('hbIn'), foco=i0&&document.activeElement===i0;
+    const C=hbCab(q), M=hbMesa(q), qs=Q.map((x,i)=>`<button class="ch-q${x.c?' '+x.c:''}" onclick="hbToca(${i})">${hbPos(x.t)}</button>`).join(''), v0=b.querySelector('#hbHilo');
+    if(v0&&b.dataset.q===q){ v0.innerHTML=hbMsgs(q); const z=b.querySelector('.ch-qs'); z.classList.toggle('espera',!!esc); if(!esc){ z.innerHTML=qs; z.scrollLeft=0; } b.querySelector('.ch-mesa').innerHTML=M; const r=b.querySelector('.ch-rel'); if(r) r.innerHTML=`<span>Relación ${hbRelTxt(C.r)}</span>${_rayas(C.r)}`; v0.scrollTop=v0.scrollHeight; hbPintaCel(); return; }
+    b.dataset.q=q;
     b.className='ch hb'+(M?' conmesa':'');
     b.innerHTML=`<header class="ch-cab"><button class="mclose" onclick="hbCierra()" aria-label="Cerrar">✕</button><div class="ch-q0"><span class="ch-av ch-ag">${_esc(hbIni(C.n))}</span><div><b>${_esc(C.n)}</b><span>${_esc(C.d)}</span></div>${C.r===null?'':`<div class="ch-rel"><span>Relación ${hbRelTxt(C.r)}</span>${_rayas(C.r)}</div>`}</div></header>
       <div class="ch-hilo" id="hbHilo" aria-live="polite">${hbMsgs(q)}</div><aside class="ch-mesa">${M}</aside>
-      <footer class="ch-pie"><div class="ch-qs">${esc?'':Q.map((x,i)=>`<button class="ch-q${x.c?' '+x.c:''}" onclick="hbToca(${i})">${x.t}</button>`).join('')}</div>
-      <div class="ch-in"><input id="hbIn" type="text" autocomplete="off" maxlength="200" ${esc?'disabled placeholder="Está escribiendo…"':'placeholder="Escribile lo que quieras"'} onkeydown="if(event.key==='Enter')hbEscribe()"><button class="btn bg bs" onclick="hbEscribe()">Decir</button></div></footer>`;
-    const h=document.getElementById('hbHilo'); h.scrollTop=h.scrollHeight; if(foco&&!esc) document.getElementById('hbIn').focus();
+      <footer class="ch-pie"><div class="ch-qs${esc?' espera':''}">${qs}</div>
+      <div class="ch-in"><input id="hbIn" type="text" autocomplete="off" maxlength="200" enterkeyhint="send" placeholder="Escribile lo que quieras" onkeydown="if(event.key==='Enter')hbEscribe()"><button class="btn bg bs" onpointerdown="event.preventDefault()" onclick="hbEscribe()">Decir</button></div></footer>`;
+    const h=document.getElementById('hbHilo'); h.scrollTop=h.scrollHeight;
   }
-  if(_phTab==='dt'&&document.getElementById('phoneOverlay').style.display==='flex') hbCel();
+  hbPintaCel();
 }
+function hbPintaCel(){ if(_phTab==='dt'&&document.getElementById('phoneOverlay').style.display==='flex') hbCel(); }
 function hbCel(){                    // la misma charla, en la pestaña del celular
   const scr=document.getElementById('phScreen'), q=hbQuien(); if(!scr) return; const C=hbCab(q), Q=_hbQs[q]=hbBotones(q).slice(0,9);
-  if(!hbHilo(q).length) hbSaluda(q);
+  if(!hbHilo(q).length) hbSaluda(q); const esc=_HB&&_HB.ve!=null, qs=Q.map((x,i)=>`<button class="ph-qrbtn" onclick="hbToca(${i})">${hbPos(x.t)}</button>`).join(''), v0=document.getElementById('hbCelH');
+  if(v0&&v0.dataset.q===q){ v0.innerHTML=hbMsgs(q,1); const z=document.getElementById('hbCelQ'); z.classList.toggle('espera',!!esc); if(!esc) z.innerHTML=qs; hbCx(q).nv=0; scr.scrollTop=scr.scrollHeight; return; }
   scr.innerHTML=`<div class="hb-cab"><span class="ch-ag">${_esc(hbIni(C.n))}</span><div><b>${_esc(C.n)}</b><span>${_esc(C.d)}</span></div></div>
-    ${hbMsgs(q,1)}<div class="ph-qr">${Q.map((x,i)=>`<button class="ph-qrbtn" onclick="hbToca(${i})">${x.t}</button>`).join('')}</div>${CHAT_INPUT}`;
+    <div id="hbCelH" data-q="${q}">${hbMsgs(q,1)}</div><div class="ph-qr${esc?' espera':''}" id="hbCelQ">${qs}</div>${CHAT_INPUT}`;
   hbCx(q).nv=0; scr.scrollTop=scr.scrollHeight;
 }
-function hbToca(i){ const q=_HB?_HB.q:hbQuien(), x=(_hbQs[q]||[])[i]; if(x) hbDecir(x.k,x.a,x.d||x.t); }
+function hbToca(i){ const q=_HB?_HB.q:hbQuien(), x=(_hbQs[q]||[])[i]; if(x) hbDecir(x.k,x.a,x.d||x.t); }   // `_txt172`: un botón que pregunta un tema nuevo
 function hbEscribe(){ const i=document.getElementById('hbIn'); if(!i||i.disabled) return; const t=i.value.trim().slice(0,200); if(!t) return; i.value=''; hbDecir('_txt',null,t); }
 // Decís algo; contesta en el acto y se va mostrando de a un mensaje
 function hbDecir(k,a,txt){
   if(!G) return; const q=hbQuien(), h=hbHilo(q); if(!_HB||_HB.q!==q) _HB={q};
   const L=k==='_txt'?hbLee(txt,q):{t:''}; clearTimeout(_HB.tm);
   if(txt||HB_DIGO[k]) hbDice(q,k==='_txt'?_esc(txt):(txt||(typeof HB_DIGO[k]==='function'?HB_DIGO[k](a):HB_DIGO[k])),'me');
-  let R=[]; try{ R=(q==='pres'?presHabla:q==='ayu'?ayuHabla:dtHabla)(k,a,L)||[]; }catch(e){ console.error('charla',k,e); R=['Se me cortó, ¿me lo repite?']; }
+  let R=[]; try{ R=(k==='_txt172'?hbTexto(q,a):k==='_txt'&&q!=='ayu'?hbTexto(q,txt):(q==='pres'?presHabla:q==='ayu'?ayuHabla:dtHabla)(k,a,L))||[]; }catch(e){ console.error('charla',k,e); R=['Se me cortó, ¿me lo repite?']; }
   if(!Array.isArray(R)) R=[R];
-  R=R.filter(Boolean); R.forEach(x=>hbDice(q,x));
+  R=hbRepite(q,R.filter(Boolean)); R.forEach(x=>hbDice(q,x));
   hbCx(q).nv=0; saveSoon();
   const i=Math.max(0,h.length-R.length), quieto=navigator.webdriver||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)||h.length<=i;
   if(quieto){ _HB.ve=null; return hbPinta(); }
   const yo=_HB, largo=h.length; yo.ve=Math.min(i,largo); hbPinta();
-  const paso=()=>{ if(_HB!==yo) return; yo.ve++; if(yo.ve>=hbHilo(q).length) yo.ve=null; hbPinta(); if(yo.ve!=null) yo.tm=setTimeout(paso,380+Math.min(900,hbHilo(q)[yo.ve].txt.length*8)); };
-  yo.tm=setTimeout(paso,450+Math.min(900,h[yo.ve]?h[yo.ve].txt.length*8:0));
+  const paso=()=>{ if(_HB!==yo) return; yo.ve++; if(yo.ve>=hbHilo(q).length) yo.ve=null; hbPinta(); if(yo.ve!=null) yo.tm=setTimeout(paso,240+Math.min(560,hbHilo(q)[yo.ve].txt.length*4)); };
+  yo.tm=setTimeout(paso,260+Math.min(480,h[yo.ve]?h[yo.ve].txt.length*4:0));
 }
 function hbSaluda(q){
   if(q==='ayu') return hbDice(q,'A la orden, jefe. Pregúnteme por el rival, el físico, lo que nos falta o quién viene bien.');
@@ -48592,6 +48582,7 @@ function dtPone(p){
 }
 const _hbClave=(id,a)=>'p|'+id+'|'+(a||'')+'|'+_semN();
 function hbPide(id,a){
+  if(id==='jugar'){ const _p=_pj(a); if(_p&&_enXI().has(_p.id)&&!_p.injured){ hbCx('dt').pid=_p.id; hbCx('dt').tema='jug'; return `${_hbN(_p)} ya es titular, presidente. Si está bien, juega.`; } }
   const c=hbCx('dt'), Q=hbPedido(id,a), p=typeof a==='string'?_pj(a.split('|')[0]):null; if(!Q) return 'Eso no lo puedo hacer, presidente.';
   if(p){ c.pid=p.id; if(p.injured&&['jugar','puesto'].includes(id)) return `${_ape(p)} está lesionado: le faltan ${p.injuredWeeks||'unas'} semanas. Cuando vuelva lo hablamos.`; if(p.susp>0&&id==='jugar') return `Está suspendido, presidente. Vuelve en ${p.susp===1?'una fecha':p.susp+' fechas'}.`; if(p.selUp>0&&id==='jugar') return 'Está con la selección.'; if(id==='puesto'&&p.reconv) return `Ya está aprendiendo de ${p.reconv.a}. Le faltan ${p.reconv.resta} semanas.`; }
   if(c.neg===_hbClave(id,a)) { c.esp={k:'ped',id,a,u:1}; return 'Ya le dije lo que pienso. Si me lo ordena, lo hago; convencido no estoy.'; }
@@ -48745,6 +48736,7 @@ function dtHabla(k,a,L){
       if(e.k==='broncaRef') return 'Está bien. La próxima ventana lo hablamos antes.';
       if(e.k==='sinNombre'){ c.esp=null; return dtHabla('prestamo',e.pid,L); }
       if(e.k==='poner') return hbPide('jugar',e.pid);
+      if(e.k==='sobra'){ const p=_pj(e.pid); if(!p) return 'Ese ya no está.'; p.listed='sale'; p.askPrice=p.val; return `Bien. ${_ape(p)} queda en venta por ${fv(p.val)}. Con esa plata, le pido un refuerzo.`; }
       if(e.k==='rec') return dtHabla('refuerzo',e.pos,L);
       return 'Perfecto.';
     case 'no': if(!e) return 'Como usted diga.'; c.esp=null;
@@ -48798,7 +48790,7 @@ function dtTema(L,c){
     const at=[['VEL',/veloc|rapid/],['TIR',/tiro|definic|remat/],['PAS',/pase/],['REG',/gambet|regate|tecnic/],['DEF',/marca|defen/],['FIS',/fisico|fuerza/]].find(x=>x[1].test(t));
     if(at&&/trabaj|entren|mejor/.test(t)&&p.attrs&&p.attrs[at[0]]!==undefined) return ['pido',`foco:${p.id}|${at[0]}`];
     if(/por que|porque/.test(t)&&/juega|pon|banco|titular/.test(t)) return ['jug',p.id];
-    if(/sac(a|á|alo|ar)|no (lo )?(pongas|juegue)|al banco|descans|sent/.test(t)) return ['pido','sentar:'+p.id];
+    if(/sac(a|á|alo|ar)|cambi\w* a |no (lo )?(pongas|juegue)|al banco|descans|sent/.test(t)) return ['pido','sentar:'+p.id];
     if(/pon(e|é|elo|er|ga)|jueg(ue|a)|titular|minutos|oportunidad|cancha|meta|metelo/.test(t)&&!L.neg) return ['pido','jugar:'+p.id];
     return ['jug',p.id];
   }
@@ -48806,7 +48798,7 @@ function dtTema(L,c){
   if(L.y&&['gracias','hola'].includes(L.y)&&t.length<34) return [L.y==='gracias'&&/felicit|bien|excelente/.test(t)?'felicitar':L.y,null];
   const R=[['echar',/echad|echarte|despedi|te vas a ir|afuera del club|busca\w* otro tecnico/],['prometo',/te prometo|te lo traigo/],['noplata',/no (hay|tengo|tenemos) (plata|guita|un peso)/],['respaldo',/te banco|te respaldo|confio en vos|confianza|sos mi tecnico|seguis/],['exigir',/exij|exig|resultado|hay que ganar|no alcanza|reaccion|puntos|cuantos/],
     ['refuerzo',/refuerz|fich|traer|compr|necesit|incorpor|falta|mercado/],['pido:atacar',/mas (ofensiv|arriba)|atac(ar|a|á|uemos)|presion|salir a ganar/],['pido:cerrar',/mas (defensiv|atras)|cuid(ar|a|emos)|defender|cerrar el arco|cerrate/],
-    ['pido:suave',/aflojar|afloja|menos carga|descans|carga (mas )?(baja|suave)/],['pido:fuerte',/mas carga|mas fuerte|entren\w* mas|exigilos|a fondo/],['pido:pibes',/(mas|pone|pon|juga).*(pib|juvenil|chicos|inferior)/],
+    ['pido:suave',/aflojar|afloja|menos carga|descans|carga (mas )?(baja|suave)/],['pido:fuerte',/mas carga|mas fuerte|entren\w* mas|exigilos|a fondo/],['pido:pibes',/(mas|pone|pon|juga|juegu|juegen).*(pib|juvenil|chicos|inferior)/],
     ...[['fis',/velocidad/],['tec',/tecnica/],['tac',/fisico/],['fin',/definicion/],['def',/(entren|trabaj).*(defen|marca)/],['pas',/pases/],['tact',/(entren|trabaj).*tactic/],['rec',/recuperacion/]].map(([s,re])=>['pido:sesion:'+s,re,1]),
     ['entreno',/entren|practica|trabaj\w* (en|esta|la)/],['lesiones',/lesi|medic|enferm/],['juvenil',/pib|juvenil|cantera|inferior|reserva/],['vestuario',/vestuario|grupo|moral|animo|enojad|quien (esta|anda) mal|quiere irse|pelea/],['rival',/rival|proximo|que viene|clasico|domingo que/],
     ['ultimo',/ultimo|perdimos|empatamos|ganamos|que paso|partido/],['falla',/que falla|que (nos )?pasa|que anda mal|problema/],['tactica',/tactic|esquema|formacion|sistema|como (vas a|va a|vamos a) jug|idea|planteo/],['plata',/plata|presupuest|caja/],['estado',/como (ves|esta|anda|viene|vamos)|equipo|que tal/],['chau',/chau|nos vemos|hasta luego|abrazo/]];
@@ -48816,7 +48808,7 @@ function dtTema(L,c){
   return ['?',null];
 }
 const dtEchado=()=>{ const c=(G.dt.contract||{}); return `Si quiere que me vaya, dígamelo de frente y arreglamos los papeles. Mi contrato es hasta ${c.until||G.season}. Eso se hace en la página del técnico, no por acá.`; };
-function dtNoEntiende(c){ const p=_pj(c.pid); return p?`No le sigo, presidente. ¿Me habla de ${_ape(p)} o de otra cosa?`:'No le sigo. Hábleme de un jugador, del entrenamiento, de un refuerzo o del próximo partido.'; }
+function dtNoEntiende(c){ return hbPerdido('dt',c); }
 
 // ═══ LO QUE PODÉS DECIR AHORA ═══
 function hbBotones(q){
@@ -48831,6 +48823,7 @@ function hbBotones(q){
     if(e.k==='meta'){ b('Trato hecho','si',null,'si'); b('No me alcanza con eso','no'); return B; }
     if(e.k==='recon'){ b('Dale, probalo','si',null,'si'); b('No, dejalo en su puesto','no',null,'mal'); return B; }
     if(e.k==='fallo'){ b('Seguimos, confío en vos','si',null,'si'); b('Lo voy a pensar','no',null,'mal'); return B; }
+    if(e.k==='sobra'&&_pj(e.pid)){ b(`Sí, vendo a ${_ape(_pj(e.pid))}`,'si',null,'si'); b('Por ahora no','no'); return B; }
     if(e.k==='poner'){ b('Sí, ponelo','si',null,'si'); b('Manejalo vos','ceder'); return B; }
     if(e.k==='rec'){ b('¿En quién pensás?','si',null,'si'); b('Ahora no se puede','noplata'); return B; }
     if(e.k==='broncaRef'){ b('La próxima lo resolvemos','si'); b('No había plata','noplata'); return B; }
@@ -48840,6 +48833,7 @@ function hbBotones(q){
     if(!p.reconv) puedeReconvertir(p).slice(0,2).forEach(x=>b(`Probalo de ${x}`,'pido',`puesto:${p.id}|${x}`)); else b(`Que siga de ${p.pos}`,'pido','nopuesto:'+p.id);
     if(p.filial) b('Subilo de la filial','pido','subir:'+p.id); else if(filialPuede(p)) b('Mandalo a la filial','pido','filial:'+p.id);
     if(c.sub==='foco') juvFocos(p).slice(0,3).forEach(k=>b(`Que trabaje ${(ATTR_INFO[k]||{label:k}).label.toLowerCase()}`,'pido',`foco:${p.id}|${k}`)); }
+  if(c.tema==='esq') Object.keys(FORMS).filter(f=>f!==G.formation).slice(0,4).forEach(f=>b(`Jugá ${f}`,'pido','formacion:'+f));
   if(c.tema==='ent'){ const f=dtFlojo(); f.slice(0,2).forEach(x=>{ const s=SES_DE[x.k]; b(`Trabajen ${_sesN(s).toLowerCase()}`,'pido','sesion:'+s); }); b('Bajales la carga','pido','suave'); b('Exigilos más','pido','fuerte'); }
   if(c.tema==='ref'){ b('Otro nombre','otro'); b('Más barato','barato'); }
   const y=_mejorEnBanco();
@@ -48914,6 +48908,7 @@ function pedArranca(o){
   const c=ev.costo||_presCosto(p), D=esLibre(p)?null:dirigente(p.club), h=_h99('pf|'+p.id+'|'+_semN()), base=c.price, pf=presPerfil();
   o.f={pid:p.id,n:0,dia:_pDia()+1,pide:_mR(base*(1.12+h*0.2)),of:_mR(base*0.78),piso:base*(0.88+_h99('pp|'+p.id+'|'+_semN())*0.21),tope:Math.min(base*(0.98+pf.gasto*0.09+((P.rel||55)-55)/500),Math.max(0,G.budget)*0.9)};
   o.nombre=p.name; o.vistos=(o.vistos||[]).concat(p.id);
+  hbCx('pres').mid=p.id; hbCx('pres').pos=p.pos;
   const q=o.k==='puesto'?`${o.rec?'Para titular no nos alcanza la plata. Como recambio, el':'El'} que más me cierra es ${_hbN(p)}: ${p.age} años, ${p.rat}, de ${_esc(p.club)}. `:'';
   return `${q}${D?`Mañana mismo llamo a ${_esc(D.nom)}, de ${_esc(p.club)}.`:'Está libre: mañana hablo con su representante.'} ${cer?`El mercado está cerrado, así que si sale llega cuando abra, ${ventanaAbreTxt()}.`:_diasCierre()<=PED_F.AVISO?`Quedan ${_diasCierre()} días de mercado: si no sale, le aviso enseguida.`:'En unos días le digo si sale o no.'}`;
 }
@@ -48976,7 +48971,7 @@ function presHabla(k,a,L){
   const c=hbCx('pres'), e=c.esp, t=L.t, P=presIA(), rel=P.rel===undefined?55:P.rel;
   if(k==='_txt'){ if(e&&!L.pid&&!L.mid&&!L.pos){ if(e.ins&&/insist|lo necesito|hagame caso|ese quiero|lo quiero|creame/.test(t)) return presHabla('insisto',null,{t:''}); if(L.y==='si') return presHabla('si',null,{t:''}); if(L.y==='no') return presHabla('no',null,{t:''}); if(e.k==='comoes'){ if(L.y==='joven'||/pib|joven|futuro/.test(t)) return presHabla('como','joven',{t:''}); if(/hecho|experien|ya|titular|grande/.test(t)) return presHabla('como','hecho',{t:''}); if(/da igual|cualquiera|usted/.test(t)) return presHabla('como','',{t:''}); } }
     [k,a]=presTema(L,c); }
-  if(!['si','no','como','insisto'].includes(k)) c.esp=null;
+  if(!['si','no','como','insisto','ofno','ofsi','ofusted'].includes(k)) c.esp=null;
   switch(k){
     case 'hola': return `Profe, ¿cómo le va? ${presEstado()}`;
     case 'trabajo': return presOpina();
@@ -48984,9 +48979,11 @@ function presHabla(k,a,L){
     case 'pedidos': return presPedidosTxt();
     case 'jugador': { const p=_pm(a); if(!p) return 'A ese no lo encuentro en el mercado, profe.'; c.mid=p.id; c.pos=p.pos; return presPide('jugador',p); }
     case 'jug': { const p=_pj(a||c.pid); if(!p) return 'Ese no está en el club, profe.'; c.pid=p.id; c.tema='jug'; const of=(G.offers||[]).filter(o=>o.player&&o.player.id===p.id); return [`${_hbN(p)}: contrato hasta ${p.contract}, ${p.wage}k por semana, vale ${fv(p.val)}.${of.length?` Tengo una oferta de ${_esc(of[0].from)} por ${fv(of[0].amount)}.`:''}`,p.wantsOut?'Me pidió irse. ¿Usted qué dice?':'¿Qué quiere que haga?']; }
-    case 'pide': { const [q,id]=String(a).split(':'), p=_pj(id); if(!p) return 'Ese no está en el club, profe.'; c.pid=p.id; if(q==='proteger') p._dtProtege=G.season; return presPide(q,p); }
+    case 'pide': { const [q,id]=String(a).split(':'), p=_pj(id); if(!p) return 'Ese no está en el club, profe.'; c.pid=p.id; c.tema='jug'; if(q==='proteger'){ p._dtProtege=G.season; p._dtVende=0; } return presPide(q,p); }
     case 'refuerzo': { const pos=a||(necesidadPlantel()[0]||{}).pos; if(!pos) return 'El plantel está completo, profe. Si quiere un puesto, dígame cuál.'; c.pos=pos; if(L.rat||L.m||L.jov){ const o={k:'puesto',pos,titulo:'Un refuerzo de '+pos}; if(L.rat) o.min=L.rat; if(L.m) o.tope=L.m; if(L.jov) o.edad=23; return pedHabla(o); } const n=necesidadPlantel().find(x=>x.pos===pos); c.esp={k:'comoes',pos}; return `${n?`Ya sé que ${n.motivo}.`:`¿Un ${pos}? Lo veo.`} ¿Lo quiere hecho, para jugar ya, o un pibe con futuro?`; }
     case 'como': { const pos=(e&&e.pos)||c.pos; c.esp=null; const o={k:'puesto',pos,titulo:'Un refuerzo de '+pos}; if(a==='joven') o.edad=23; if(a==='hecho'){ const x=G.squad.filter(p=>p.pos===pos).sort((x,y)=>y.rat-x.rat)[0]; o.min=x?x.rat:0; } return pedHabla(o); }
+    case 'ofno': case 'ofsi': { const p=_pj((e&&e.pid)||c.pid); c.esp=null; if(!p) return 'Ese ya no está en el club, profe.'; c.pid=p.id; c.tema='jug'; const v=k==='ofsi'; p._dtProtege=v?0:G.season; p._dtVende=v?G.season:0; if(!v&&p.listed==='sale'){ p.listed=null; p.askPrice=null; } const n=v?_enLinea(p).filter(q=>q!==p&&(q.pos===p.pos||q.pos2===p.pos)).sort((x,y)=>y.rat-x.rat)[0]:null; if(v&&isTransferWindowOpen()&&(!n||n.rat<p.rat-6)) c.esp={k:'pidePos',pos:p.pos}; return v?`Bien. Trato de sacarles lo máximo.${n&&n.rat>=p.rat-6?` En su lugar tiene a ${_ape(n)}.`:isTransferWindowOpen()?` ¿Salgo a buscar un ${p.pos}?`:''}`:`Está bien, ${_ape(p)} no se toca. Salvo una locura: si ponen más de ${fv((p.val||1)*2.2)}, lo tengo que pensar.`; }
+    case 'ofusted': c.esp=null; return 'Entonces lo manejo yo. Le aviso cómo termina.';
     case 'staff': { const id=a||'physio', R=STAFF_ROLES.find(r=>r.id===id), lv=(G.staffLevels||{})[id]||0, nx=R&&R.levels.find(l=>l.lv===lv+1); if(!nx) return 'Ahí ya tenemos lo mejor que se puede, profe.'; if(c.st===_semN()) return 'Ya le contesté lo del cuerpo técnico esta semana.'; c.st=_semN(); if(nx.cost<=(G.budget||0)*0.12*presPerfil().gasto&&_h99('st|'+id+_semN())<0.55+(rel-55)/100){ try{ _MODO_ORIG.upgradeStaff(id); }catch(x){} try{ closeModSinHb(); }catch(x){} return `Hecho: contraté a un ${nx.name.toLowerCase()} para ${R.role.toLowerCase()}. Aprovéchelo.`; } return `Sale ${fv(nx.cost)} y hoy no es prioridad. Pídamelo de nuevo si vendemos bien.`; }
     case 'obra': { const st=((G.stadium&&G.stadium.upgrades)||[]).filter(u=>!u.built&&(u.eff==='train'||u.eff==='medical')&&!obras().some(o=>o.id===u.id)).sort((x,y)=>x.cost-y.cost)[0]; if(!st) return 'El predio está completo, profe.'; if(st.cost<=(G.budget||0)*0.2*presPerfil().gasto&&obras().length<2&&rel>=45){ G.budget=Math.round((G.budget-st.cost)*10)/10; obraIniciar(st,'estadio'); return `De acuerdo: arranca ${_esc(st.name)}, ${fv(st.cost)}. Va a llevar unas semanas.`; } return `${_esc(st.name)} sale ${fv(st.cost)}. Con ${fv(G.budget)} en caja, este año no.`; }
     case 'prima': if(G.primaProx) return 'Ya hay una prima prometida para el próximo, profe.'; if(c.pri&&_semN()-c.pri<6) return 'Hace poco pagué una. No se puede todas las semanas.'; if(rel>=45&&(G.budget||0)>primaCosto()*8){ c.pri=_semN(); const m=primaCosto(); G.primaProx={monto:m,week:G.week||1}; G.squad.forEach(p=>{ p.morale=Math.min(100,(p.morale===undefined?60:p.morale)+3); }); return `Dígales que si ganan el próximo hay ${fv(m)} para repartir.`; } return 'Ahora no, profe. Primero quiero ver resultados.';
@@ -49000,21 +48997,24 @@ function presHabla(k,a,L){
     case 'si': if(!e) return 'Bien, profe.'; c.esp=null;
       if(e.k==='planB'){ const p=_pm(e.pid); return p?presPide('jugador',p,{ofr:1}):'Ya no está disponible.'; }
       if(e.k==='insis') return presHabla('insisto',null,L);
+      if(e.k==='sobra'){ const p=_pj(e.pid), x=p&&sobran().find(z=>z.p===p); if(!p) return 'Ese ya no está.'; presVende(p,x?x.por:'lo hablamos',1); return `Hecho: ${_ape(p)} está en venta por ${fv(p.askPrice)}.`; }
+      if(e.k==='oferta'){ c.esp=e; return presHabla('ofsi',null,L); }
+      if(e.k==='lista'){ c.esp=e; const p=_pj(e.pid); return p&&p.listed==='loan'?(()=>{ c.esp=null; return `Bien. Le busco un club donde juegue todas las semanas.`; })():presHabla('ofsi',null,L); }
       if(e.k==='meta'){ acuPone({k:'dtp',pts:e.pts,n:5,n0:_ofi().length,t:G.season}); presRel(5,'te comprometiste con un objetivo'); return `Le tomo la palabra: ${e.pts} puntos en cinco partidos. Mientras tanto, lo banco.`; }
       if(e.k==='pidePos') return presHabla('refuerzo',e.pos,L);
       if(e.k==='comoes') return presHabla('como','',L);
       return 'Hecho.';
     case 'insisto': { const p=e&&_pm(e.ins); c.esp=null; return p?presPide('jugador',p,{ins:1}):'Ese ya no está disponible, profe.'; }
-    case 'no': if(!e) return 'Está bien, profe.'; c.esp=null; if(e.k==='meta'){ presRel(-2); return 'Entonces no me pida paciencia.'; } return e.k==='planB'||e.k==='insis'?'Está bien. Si aparece otro, le aviso.':'Como quiera, profe.';
+    case 'no': if(!e) return 'Está bien, profe.'; if(e.k==='oferta') return presHabla('ofno',null,L); c.esp=null; if(e.k==='sobra'){ const p=_pj(e.pid); if(p) p._noVende=G.season; return p?`Bien, ${_ape(p)} se queda.`:'Bien.'; } if(e.k==='lista'){ const p=_pj(e.pid); if(p){ p.listed=null; p.askPrice=null; p._noVende=G.season; G.ofrecidos=ofrecidos().filter(o=>o.pid!==p.id); return `Listo, ${_ape(p)} se queda. Úselo entonces.`; } return 'Ya no está en el club.'; } if(e.k==='meta'){ presRel(-2); return 'Entonces no me pida paciencia.'; } return e.k==='planB'||e.k==='insis'?'Está bien. Si aparece otro, le aviso.':'Como quiera, profe.';
   }
-  return 'No le entendí, profe. Pídame un jugador o un puesto, pregúnteme por la plata o cuénteme cómo ve al equipo.';
+  return hbPerdido('pres',c);
 }
 function closeModSinHb(){ if(document.getElementById('hbBox')) return; closeMod(); }
 function presTema(L,c){
-  const t=L.t, p=L.pid?_pj(L.pid):(/\b(lo|la|el|ese)\b|\w+(alo|elo|lo)\b/.test(t)&&c.tema==='jug'?_pj(c.pid):null);
-  if(p){ if(/no (lo |la )?(venda|toque|suelte)|que se quede|clave|intocable/.test(t)) return ['pide','proteger:'+p.id]; if(/renov|contrato|renuev/.test(t)) return ['pide','renovar:'+p.id]; if(/prest|ced/.test(t)) return ['pide','ceder:'+p.id]; if(/vend|saque|no lo quiero|que se vaya/.test(t)) return ['pide','vender:'+p.id]; return ['jug',p.id]; }
+  const t=L.t, p=L.pid?_pj(L.pid):(/\b(lo|ese)\b|\w{2,}(alo|elo|ilo)\b/.test(t)&&(c.tema==='jug'||/vend|renov|renuev|ced[ae]/.test(t))?_pj(c.pid):null);
+  if(p){ if(/no (me |nos )?(lo |la )?(vend|toq|toc|suelt|saq|negoci)|que se quede|clave|intocable/.test(t)) return ['pide','proteger:'+p.id]; if(/renov|contrato|renuev/.test(t)) return ['pide','renovar:'+p.id]; if(/prest|ced/.test(t)) return ['pide','ceder:'+p.id]; if(/vend|en venta|transferible|saque|no lo quiero|que se vaya/.test(t)) return ['pide','vender:'+p.id]; return ['jug',p.id]; }
   if(L.mid) return ['jugador',L.mid];
-  const R=[['pedidos',/como (va|viene|esta) (lo|el tema|la)|novedad|alguna noticia|que paso con|se cerro|avanz/],['staff:physio',/preparador|fisico/],['staff:doctor',/medico/],['staff:nutri',/nutri/],['staff:asst',/ayudante/],['staff:psych',/psicolog/],['staff:analyst',/analista|video/],['obra',/predio|gimnasio|obra|instalacion|cancha de entren/],
+  const R=[['pedidos',/como (va|viene|esta) (lo|el tema|la)|novedad|alguna noticia|que paso con|se cerro|avanz/],['staff:physio',/preparador|fisico/],['staff:doctor',/medico/],['staff:nutri',/nutri/],['staff:asst',/ayudante/],['staff:psych',/psicolog/],['staff:analyst',/analista|video/],['obra',/predio|gimnasio|\bobras?\b|instalacion|cancha de entren/],
     ['prima',/prima|premio|incentiv/],['tiempo',/tiempo|paciencia|banqueme|confianza/],['refuerzo',/refuerz|fich|traer|traig|compr|necesit|incorpor|falta/],['plata',/plata|presupuest|caja|tope/],['queja',/exijo|vendio|vendieron|por que vend|no puede ser|bronca/],
     ['trabajo',/trabajo|conforme|como me ve|mi puesto|contento/],['rival',/clasico|proximo|rival/],['ultimo',/ultimo|partido|perdimos|ganamos|empat/],['juvenil',/pib|juvenil|cantera|inferior/],['tactica',/tactic|esquema/],['trabajo',/como (va|esta|anda|ve)/]];
   if(L.pos) return ['refuerzo',L.pos]; const x=R.find(z=>z[1].test(t)); if(x){ const [k,r]=x[0].split(':'); return [k,r||null]; }
@@ -49026,20 +49026,25 @@ function presBotones(B,b){
     if(e.k==='comoes'){ b('Uno hecho, para jugar ya','como','hecho','si'); b('Un pibe con futuro','como','joven'); b('El que le cierre a usted','como',''); return B; }
     if(e.k==='planB'){ const m=_pm(e.pid); if(m){ b(`Vaya por ${_ape(m)}`,'si',null,'si'); const q=e.ins&&_pm(e.ins); if(q) b(`Insisto con ${_ape(q)}`,'insisto'); b('No, dejémoslo','no'); return B; } }
     if(e.k==='insis'){ const q=_pm(e.ins); if(q){ b(`Insisto con ${_ape(q)}`,'insisto',null,'si'); b('Está bien, dejémoslo','no'); return B; } }
+    if(e.k==='oferta'&&_pj(e.pid)){ const _o=_ape(_pj(e.pid)); b(`No venda a ${_o}`,'ofno',null,'si'); b(`Venda a ${_o}, me arreglo`,'ofsi'); b('Decida usted','ofusted'); return B; }
+    if(e.k==='lista'&&_pj(e.pid)){ const _l=_ape(_pj(e.pid)); b(`${_l} se queda, lo necesito`,'no',null,'si'); b(`Está bien lo de ${_l}`,'si'); return B; }
+    if(e.k==='sobra'&&_pj(e.pid)){ b(`Sí, venda a ${_ape(_pj(e.pid))}`,'si',null,'si'); b('No, déjelo','no'); return B; }
     if(e.k==='meta'){ b('Se lo prometo','si',null,'si'); b('Eso no lo puedo prometer','no'); return B; }
     if(e.k==='pidePos'){ b(`Sí, un ${e.pos}`,'si',null,'si'); b('No, estoy bien así','no'); return B; }
   }
-  if(c.tema==='jug'&&p){ b('No lo venda','pide','proteger:'+p.id); b('Véndalo','pide','vender:'+p.id); b('Cédalo','pide','ceder:'+p.id); b('Renuévele','pide','renovar:'+p.id); }
+  const n0=c.tema==='jug'&&p?4:0; if(n0){ if(p._dtProtege===G.season) b(`¿Qué ofertas hay por ${_ape(p)}?`,'jug',p.id); else b(`No venda a ${_ape(p)}`,'pide','proteger:'+p.id); b(`Venda a ${_ape(p)}`,'pide','vender:'+p.id); b('Cédalo','pide','ceder:'+p.id); b('Renuévele','pide','renovar:'+p.id); }
   const n=necesidadPlantel()[0], top=sq.slice().sort((x,y)=>y.rat-x.rat)[0], v=sq.filter(x=>contractMonths(x)<=12&&x.rat>=70).sort((x,y)=>y.rat-x.rat)[0];
   if(pedidosAbiertos().length) b('¿Cómo viene lo que le pedí?','pedidos');
   b(n?`Necesito un ${n.pos}`:'Quiero un refuerzo','refuerzo',n?n.pos:null); b('¿Hay plata?','plata'); b('¿Cómo ve mi trabajo?','trabajo');
   if(v) b(`Renueve a ${_ape(v)}`,'pide','renovar:'+v.id); if(top&&top._dtProtege!==G.season) b(`No venda a ${_ape(top)}`,'pide','proteger:'+top.id);
-  b('Necesito tiempo','tiempo'); b('Una prima para el próximo','prima'); b('Mejoremos el predio','obra');
+  if((G.offers||[]).length) B.splice(n0,0,{t:'¿Qué ofertas hay?',k:'_txt172',a:'que ofertas hay'}); else b('¿A quién pensás vender?','_txt172','a quien pensas vender',null,'¿A quién piensa vender?');
+  b('¿Qué hizo esta semana?','_txt172','que hizo'); b('Necesito tiempo','tiempo'); b('Una prima para el próximo','prima'); b('Mejoremos el predio','obra');
   return B;
 }
 function presMesa(f){
   const A=pedidos().filter(o=>o.season===G.season).slice(0,7), D=acus().filter(o=>o.k==='dtp');
   return `<h4>Lo que le pediste</h4>${A.length?A.map(o=>{ const x=o.f, p=x&&_pm(x.pid); return f(_esc(o.k==='puesto'&&o.nombre?`${o.pos}: ${o.nombre}`:o.titulo),o.estado==='si'?'<span class="bien">Salió</span>':o.estado==='no'?`No salió${o.respuesta?`: ${_esc(o.respuesta)}`:''}`:x&&x.n?`Piden ${fv(x.pide)}, ofreció ${fv(x.of)}`:x?'Arranca mañana':'Contesta mañana'); }).join(''):'<p class="ch-n">Todavía nada. Se mueve en el día: en una semana sabés si sale o no.</p>'}
+    <h4 style="margin-top:16px">Lo que hizo él</h4>${(presIA().hizo||[]).length?presIA().hizo.slice(0,4).map(x=>f(_may(x.t.replace(/<[^>]+>/g,'')),'Semana '+x.w)).join(''):'<p class="ch-n">Recién arranca.</p>'}${presIA().ult?`<h4 style="margin-top:16px">Ultimátum</h4>${f(presUltTxt(),'')}`:''}
     ${D.length?`<h4 style="margin-top:16px">Lo que prometiste</h4>${D.map(o=>f(acuTxt(o),'')).join('')}`:''}
     <h4 style="margin-top:16px">El mercado</h4>${f(isTransferWindowOpen()?`Cierra en ${_diasCierre()} días`:'Está cerrado',isTransferWindowOpen()?`Hay ${fv(G.budget||0)} en caja`:`Abre ${ventanaAbreTxt()}. Lo que se firme ahora llega ese día.`)}`;
 }
@@ -49054,6 +49059,396 @@ function presEscribe(){
   if(r<30) m('rel','Hablemos, profe. Así como estamos no llegamos a fin de año juntos.');
   const x=M[0]; if(!x) return; c.dij=c.dij||{}; c.dij[x[0]]=S; hbLlega('pres',x[1],x[2]);
 }
+// <<fase 172>>
+// ═══════════════════════════════════════════════════════════════════════
+// FASE 172 — SIENDO DT: LA PACIENCIA DEL PRESIDENTE Y LO QUE HACE ÉL
+// ═══════════════════════════════════════════════════════════════════════
+// Te echaban antes de la quinta fecha: cada pedido de más, cada pregunta incómoda
+// y hasta que ÉL vendiera a uno tuyo bajaban la relación, sin piso, y en 12 era el
+// final sin aviso. Ahora:
+//  · Lo que se habla o se pide resta poco (4 por mes) y nunca baja de 30.
+//  · En los primeros 8 partidos perder pesa la mitad y nadie echa a nadie.
+//  · Después, con la relación en 22 o menos, hay un ULTIMÁTUM: tantos puntos en
+//    cuatro partidos. Si los sacás, sigue todo; si no, se termina.
+// Y el presidente trabaja todos los días (`presDia`), también en pretemporada:
+// contesta ofertas, pone en venta lo que sobra, hace obras, lleva las áreas del
+// club, sale a buscar sponsors. Lo que hace queda en `P.hizo` (datos planos).
+const F172={GRACIA:8,PISO:30,PISO_GRACIA:35,AVISO:22,PART:4,MES:4,DESCANSO:6,VUELVE:42,LOG:30};
+function presPj(){ const P=presIA(); return P.pj===undefined?_ofi().length:P.pj; }
+function presRel(d,motivo,cancha){
+  const p=presIA(); if(!p) return; const r=p.rel===undefined?55:p.rel;
+  if(d<0&&!cancha){
+    const m=G.season+'|'+Math.floor(((G.week||1)-1)/4); if(!p.chM||p.chM.m!==m) p.chM={m,n:0};
+    if(d>-4){ d=Math.max(d,-Math.max(0,F172.MES-p.chM.n)); p.chM.n-=d; }
+    d=Math.min(0,Math.max(d,F172.PISO-r));
+  } else if(d<0&&presPj()<=F172.GRACIA) d=Math.min(0,Math.max(d*0.5,F172.PISO_GRACIA-r));
+  if(!d) return;
+  p.rel=Math.max(0,Math.min(100,Math.round((r+d)*10)/10));
+  if(motivo&&Math.abs(d)>=4) lg(d>0?'🤝':'😠',`Presidente: ${motivo} (${d>0?'+':''}${Math.round(d*10)/10})`);
+}
+function presUltTxt(){ const u=presIA().ult; if(!u) return ''; const f=u.n-u.j; return `${u.pts} puntos en ${u.n} partidos: llevás ${u.h} y ${f===1?'queda uno':'quedan '+f}`; }
+// Una vez por semana: el ultimátum que se abre, se cumple o se pierde
+function presPaciencia(){
+  const P=presIA(), u=P.ult, pj=presPj(); if(juegoTerminado()) return;
+  if(u){
+    if(u.t!==G.season){ P.ult=null; P.rel=Math.max(P.rel,F172.PISO_GRACIA); return; }
+    if(u.h>=u.pts){ P.ult=null; P.ultPj=pj; P.rel=Math.max(P.rel,F172.VUELVE); hbLlega('pres',`Profe, le pedí ${u.pts} puntos y trajo ${u.h}. Yo cumplo: seguimos. Cambiemos la cara y miremos para adelante.`); return; }
+    if(u.j>=u.n){ hbLlega('pres',`Profe, se terminó. Le pedí ${u.pts} puntos en ${u.n} partidos y fueron ${u.h}. Le agradezco el trabajo.`,null,'🚪'); P.ult=null; destituir('presDT',Math.round(P.rel)); }
+    return;
+  }
+  if(pj<F172.GRACIA||P.rel>F172.AVISO||(P.ultPj!==undefined&&pj-P.ultPj<F172.DESCANSO)) return;
+  const pts=Math.max(3,Math.min(8,Math.round((dtEsperadoPP()||1.3)*F172.PART*0.75)));
+  P.ult={pts,n:F172.PART,j:0,h:0,t:G.season};
+  hbLlega('pres',`Profe, así no puedo seguir sosteniéndolo. Le doy ${F172.PART} partidos y necesito <b>${pts} puntos</b>. Si llega, no se habla más del tema. Si no, buscamos otro técnico.`,null,'⚠️');
+  flash(`El presidente te dio un ultimátum: ${pts} puntos en ${F172.PART} partidos`,'loss');
+}
+// Al cargar: el que quedó afuera con la regla vieja, sin haber jugado, vuelve
+function presPerdona(){
+  if(!G||!G._fired||G._destMotivo!=='presDT'||!modoDT()) return false; const P=presIA();
+  if((P.pj===undefined?_ofi().length:P.pj)>=F172.GRACIA||(P.desde&&P.desde!==G.season)) return false;
+  G._fired=false; G.paused=false; delete G._destMotivo; delete G._destAprob; P.rel=45; P.ult=null; P.chM=null; G.careerOffers=(G.careerOffers||[]).filter(o=>!o.dt);
+  const ov=document.getElementById('destOv'); if(ov) ov.remove();
+  hbLlega('pres','Profe, lo pensé mejor. Fue una calentura y casi no lo vi dirigir. Vuelva, que hay un campeonato por delante.'); return true;
+}
+
+// ═══ LO QUE HACE ÉL ═══
+function presHizo(k,t){ const P=presIA(); P.hizo=P.hizo||[]; P.hizo.unshift({k,s:_semN(),w:G.week||1,t}); if(P.hizo.length>F172.LOG) P.hizo.length=F172.LOG; lg('🏛️',`${P.name}: ${t.replace(/<[^>]+>/g,'')}`); }
+const _mudo=f=>{ const o=window.flash; try{ window.flash=()=>{}; return f(); } finally{ window.flash=o; } };   // lo hace él: sin carteles para vos
+const _masa=()=>(G.squad||[]).reduce((a,p)=>a+(p.wage||0),0)/1000;
+function _lineaN(p){ const g=pgr(p.pos); return (G.squad||[]).filter(q=>pgr(q.pos)===g).length; }
+const _LMIN={ARQ:2,DEF:6,MED:6,DEL:4};
+// ¿Quién sobra? La usan él, el técnico cuando le preguntás y la charla.
+function sobran(){
+  const xi=_enXI(), rs=(G.squad||[]).map(p=>p.rat).sort((a,b)=>a-b), med=rs[~~(rs.length/2)]||65, cu={ARQ:3,DEF:9,MED:9,DEL:6}, P=modoDT()?presIA():null;
+  return (G.squad||[]).filter(p=>!p.listed&&!p._intoc&&!p.onLoan&&!p.loanUntil&&!p.loanFin&&!p.injured&&!recienFichado(p)&&p._dtProtege!==G.season&&p._noVende!==G.season&&!(G.roles&&G.roles.captain===p.id)&&_lineaN(p)>_LMIN[pgr(p.pos)]).map(p=>{
+    let s=0, por=''; const t=xi.has(p.id), y=(x,m)=>{ s+=x; if(!por) por=m; };
+    if(p.wantsOut) y(40,'pidió irse');
+    if(p.age>=31&&(p.wage||0)>=30&&!t) y(22,`tiene ${p.age} años y cobra ${p.wage}k por semana`);
+    if(!t&&_lineaN(p)>cu[pgr(p.pos)]) y(16,'está de más en su línea');
+    if(!t&&p.rat<=med-3&&p.age>=23) y(14,'casi no juega');
+    if(!t&&p.contract<=G.season&&(p.val||0)>=0.5) y(10,'termina contrato y se iría gratis');
+    if(P&&P.perfil==='populista'&&(G.legends||[]).some(l=>l.id===p.id)) s=0;
+    return {p,s,por}; }).filter(x=>x.s>=20).sort((a,b)=>b.s-a.s||(b.p.wage||0)-(a.p.wage||0));
+}
+function presVende(p,por,calla){
+  const P=presIA(), pf=presPerfil(); p.listed='sale'; p.askPrice=Math.round(Math.max(0.1,(p.val||0.1)*Math.min(1.15,Math.max(0.95,pf.venta*0.9)))*10)/10;
+  if(ofrecidos().length<F150.OFRECE_MAX&&!ofrecidos().some(o=>o.pid===p.id)) G.ofrecidos=ofrecidos().concat({pid:p.id,name:p.name,tipo:'venta',precio:p.askPrice,dest:'todos',sem:semAbs()});
+  presHizo('lista',`puso en venta a <b>${_esc(p.name)}</b> por ${fv(p.askPrice)}`); if(!calla) hbLlega('pres',`Puse en venta a ${_hbN(p)}: ${por}. Pido ${fv(p.askPrice)}. Si lo necesita, dígamelo y lo saco de la lista.`,{k:'lista',pid:p.id});
+}
+function presLimpia(){
+  const P=presIA(), S=_semN(), rojo=(G.budget||0)<0, w=G.week||1, v=ventanasPases().find(x=>x.ini>w), cerca=v&&v.ini-w<=2;
+  if(!isTransferWindowOpen()&&!rojo&&!cerca) return; if(P.limp!==undefined&&S-P.limp<(rojo?1:2)) return;
+  if(hbCx('pres').esp&&hbCx('pres').esp.k==='oferta'&&!rojo) return;      // primero que le contestes lo otro
+  if(G.squad.length<=22||G.squad.filter(p=>p.listed==='sale').length>=(rojo||P.perfil==='austero'?4:3)) return;
+  const x=sobran()[0]; if(x){ P.limp=S; return presVende(x.p,x.por); }
+  // Un pibe sin lugar crece más en otro lado
+  const xi=_enXI(), j=w>=3&&G.squad.filter(p=>p.listed==='loan').length<2&&G.squad.filter(p=>p.age<=21&&!xi.has(p.id)&&!p.listed&&!p.filial&&!p.injured&&!p.loanFin&&!p.loanUntil&&!p._intoc&&p._noVende!==G.season&&p._dtProtege!==G.season&&(p.pot||0)>=p.rat+6&&(p.apps||0)<3&&!recienFichado(p)&&_lineaN(p)>_LMIN[pgr(p.pos)]+1).sort((a,b)=>a.rat-b.rat)[0];
+  if(j){ P.limp=S; j.listed='loan'; j.askPrice=null; if(ofrecidos().length<F150.OFRECE_MAX) G.ofrecidos=ofrecidos().concat({pid:j.id,name:j.name,tipo:'cesion',precio:0,dest:'todos',sem:semAbs()});
+    presHizo('lista',`busca club para ceder a <b>${_esc(j.name)}</b>`); hbLlega('pres',`A ${_hbN(j)} lo quiero ceder para que juegue: tiene ${j.age} años y acá casi no suma minutos. ¿Lo necesita?`,{k:'lista',pid:j.id}); }
+}
+// Una oferta espera un día; si es por uno importante, antes te pregunta y espera tres
+function presMinimo(o){
+  const p=o.player, pf=presPerfil(), P=presIA(), xi=_enXI(), top=G.squad.slice().sort((a,b)=>b.rat-a.rat).slice(0,3).includes(p); let m=(p.val||1)*pf.venta;
+  if(xi.has(p.id)) m*=1.25; if(top) m*=1.4;
+  if(P.ventasXI&&P.ventasXI.s===G.season&&P.ventasXI.n>=2&&xi.has(p.id)&&!p.wantsOut) m=Infinity;
+  if((G.squad.length<=20||_lineaN(p)<=_LMIN[pgr(p.pos)])&&!p.wantsOut) m=Math.max(m,(p.val||1)*2);
+  if(p._dtProtege===G.season) m=Math.max(m,(p.val||1)*2.2);
+  else if(p._dtVende===G.season) m=Math.min(m,(p.val||1)*(xi.has(p.id)?1.05:0.9));
+  if(p.listed==='sale') m=(p.val||1)*0.9;
+  if((G.budget||0)<0&&p._dtProtege!==G.season) m*=0.9;
+  return m;
+}
+const _ofV=o=>(o.amount||0)+(o.swapIn?(o.swapIn.val||0)*0.9:0);      // un canje también vale lo que traen
+function presOfertasDia(){
+  const P=presIA(), hoy=chHoy(), c=hbCx('pres');
+  for(let i=(G.offers||[]).length-1;i>=0;i--){ const o=G.offers[i]; if(!o||!o.player) continue; const p=o.player;
+    if(o.d172===undefined){ o.d172=hoy;
+      const imp=o.type!=='préstamo'&&(_enXI().has(p.id)||p.rat>=(G.squad.slice().sort((a,b)=>b.rat-a.rat)[7]||{rat:99}).rat)&&!p.listed&&p._dtProtege!==G.season&&p._dtVende!==G.season;
+      if(imp&&(P.preg===undefined||hoy-P.preg>=3)&&!(c.esp&&c.nv)){ P.preg=hoy; o.q172=1; const m=presMinimo(o);
+        hbLlega('pres',`${_esc(o.from)} ofrece ${fv(o.amount)}${o.swapIn?` y a ${_hbN(o.swapIn)}`:''} por ${_hbN(p)}, que vale ${fv(p.val)}. ${_ofV(o)>=m?'Es buena plata y yo la aceptaría':m===Infinity?'Ya vendimos a dos titulares y no quiero otro':'Por ese número no lo vendo, pero pueden subir'}. ¿Usted qué dice? Les contesto en dos días.`,{k:'oferta',pid:p.id,of:o.from}); }
+      continue; }
+    if(hoy-o.d172<(o.q172?3:1)) continue;
+    if(o.type!=='préstamo'){ const m=presMinimo(o); if(_ofV(o)<m&&m<Infinity&&_ofV(o)>=m*0.6&&!o.ct172){ o.ct172=1; o.d172=hoy; o.q172=0; const s=Math.round(Math.min(Math.max(o.amount,_negTecho(o)),Math.max(o.amount,m))*10)/10; if(s>o.amount){ presHizo('pide',`le sacó ${fv(s-o.amount)} más a ${_esc(o.from)} por <b>${_esc(p.name)}</b>`); o.amount=s; } continue; } }
+    presDecide(i);
+  }
+}
+function presDecide(i){
+  const o=G.offers[i], p=o.player, P=presIA(), xi=_enXI(), era=xi.has(p.id), prot=p._dtProtege===G.season, no=()=>{ _mudo(()=>{ try{ _MODO_ORIG.rejOff(i); }catch(e){ G.offers.splice(i,1); } }); };
+  if(o.type==='préstamo'){ if(!era&&p.listed==='loan'){ const n=p.name; _mudo(()=>_MODO_ORIG.accOffAt(i,o.amount)); presHizo('cede',`cedió a <b>${_esc(n)}</b> a ${_esc(o.from)}`); hbLlega('pres',`${_hbN(p)} se va a préstamo a ${_esc(o.from)}. Ahí va a jugar.`); } else no(); return; }
+  if(_ofV(o)<presMinimo(o)*0.97||Math.random()>=Math.max(sellWillingness(p,o),p.listed==='sale'?0.8:0)){ const bajo=_ofV(o)<presMinimo(o)*0.97; no(); presHizo('no',bajo?`rechazó ${fv(o.amount)} de ${_esc(o.from)} por <b>${_esc(p.name)}</b>`:`no pudo vender a <b>${_esc(p.name)}</b> a ${_esc(o.from)}: el jugador no quiso`); if(o.q172&&era) hbLlega('pres',bajo?`A ${_esc(o.from)} le dije que no por ${_hbN(p)}. Se queda, profe.`:`${_hbN(p)} no quiso irse a ${_esc(o.from)}. Se queda.`); return; }
+  const pos=p.pos; _mudo(()=>_MODO_ORIG.accOffAt(i,o.amount)); presHizo('venta',`vendió a <b>${_esc(p.name)}</b> a ${_esc(o.from)} por ${fv(o.amount)}`);
+  if(era){ const v=P.ventasXI&&P.ventasXI.s===G.season?P.ventasXI.n:0; P.ventasXI={s:G.season,n:v+1}; }
+  const n=era||prot?necesidadPlantel().find(x=>x.pos===pos):null;
+  if(prot) presRel(4,'te debe una: vendió a uno que le pediste no vender');
+  hbLlega('pres',`${prot?'Profe, perdón: llegó una oferta que no se podía rechazar. ':''}Vendí a ${_hbN(p)} a ${_esc(o.from)} por ${fv(o.amount)}.${era||prot?` ${isTransferWindowOpen()?`¿Le busco un ${pos} para reemplazarlo?`:'Cuando abra el mercado le busco reemplazo.'}`:''}`,(era||prot)&&isTransferWindowOpen()?{k:'pidePos',pos}:null,'💸');
+}
+// Las obras: una cada diez semanas, sólo la que la caja banca, y según cómo es él
+const PRES_OBRA={ambicioso:/cap|train/,populista:/cap|inc/,austero:/inc/,equilibrado:/train|medical|yi|y/};
+function presObra(){
+  const ya=(+G.season||0)*52+(G.week||1); if(G._obraRec&&ya-G._obraRec<OBRA_CADA&&ya>=G._obraRec) return; if(isTransferWindowOpen()||obras().length>=2||presPj()<3) return;
+  const en=new Set(obras().map(o=>o.id)), L=[]; [[G.stadium&&G.stadium.upgrades,'estadio'],[G.youth&&G.youth.upgrades,'youth']].forEach(([a,t])=>(a||[]).forEach(u=>{ if(u&&!u.built&&!en.has(u.id)&&obraBanca(u.cost)) L.push({u,t}); })); if(!L.length) return;
+  const re=PRES_OBRA[presIA().perfil]||/./; L.sort((a,b)=>(re.test(b.u.eff||'')?1:0)-(re.test(a.u.eff||'')?1:0)||b.u.cost-a.u.cost); const {u,t}=L[0]; G._obraRec=ya;
+  G.budget=Math.round((G.budget-u.cost)*10)/10; _mudo(()=>obraIniciar(u,t)); presHizo('obra',`empezó una obra: <b>${_esc(u.name)}</b>, ${fv(u.cost)}`); hbLlega('pres',`Arranca una obra, profe: <b>${_esc(u.name)}</b>. Sale ${fv(u.cost)} y lleva ${obras()[obras().length-1].sem} semanas.`,null,'🏗️');
+}
+// Las áreas del club: cuánto pone en cada una y cómo resuelve los asuntos
+const PRES_GES={ambicioso:['campo','estadio'],populista:['social','socios'],equilibrado:['campo','segur'],austero:[]};
+function presAreas(){
+  const P=presIA(), E=gesEst(), S=_semN(); if(P.ges===undefined||S-P.ges>=12||(G.budget||0)<0&&P.gesR!==1){ P.ges=S; P.gesR=(G.budget||0)<0?1:0; const rico=(G.budget||0)>_masa()*20, f=PRES_GES[P.perfil]||[]; Object.keys(GES).forEach(k=>{ E.a[k].p=P.gesR?0:f.includes(k)&&rico?2:P.perfil==='austero'&&(k==='comu'||k==='social')?0:1; }); if(P.gesR) presHizo('area','recortó los gastos de todas las áreas porque la caja está en rojo'); else if(f.length&&rico) presHizo('area',`reforzó ${f.map(k=>GES[k].n.toLowerCase()).join(' y ')}`); }
+  E.as.slice().forEach(x=>{ const T=ASU[x.k]; if(!T){ E.as=E.as.filter(y=>y!==x); return; } if(x.d172===undefined){ x.d172=chHoy(); return; } if(chHoy()-x.d172<2) return;
+    const O=T.ops(x), ok=O.filter(o=>!o[3]&&(o[4]||0)<=Math.max(0,G.budget||0)*0.15), o=P.perfil==='austero'?ok.slice().sort((a,b)=>(a[4]||0)-(b[4]||0))[0]:ok[0]; E.as=E.as.filter(y=>y!==x); const t=(o||O[O.length-1])[2](); E.h.unshift({w:G.week,t}); if(E.h.length>14) E.h.length=14; presHizo('asu',`${T.t(x).charAt(0).toLowerCase()+T.t(x).slice(1)}. ${t}`); });
+}
+// El resto de la semana: sponsors, socios, entradas, tienda, cuerpo técnico, banco
+function presSemanal(){
+  const P=presIA(), S=_semN(), w=G.week||1, B=Math.max(0,G.budget||0); if(P.sem===S) return; P.sem=S;
+  if(!G.spnBus&&S%3===0&&!ofertasSponsor().length){ const L=spnLibres(); if(L.length){ const c=L[~~(_h99('spb|'+S)*L.length)]; G.spnBus={cat:c,d:chHoy()+4+~~(_h99('spd|'+S)*5)}; presHizo('spon',`salió a buscar un patrocinador nuevo (${c.toLowerCase()})`); } }
+  if(w>=6&&!(G.campana&&G.campana.season===G.season)&&campanaCosto()<=B*0.08&&(G.fanMood===undefined?55:G.fanMood)>=45){ _mudo(()=>_MODO_ORIG.campanaSocios()); if(G.campana) presHizo('soc',`hizo una campaña de socios: ${G.campana.alta.toLocaleString('es')} nuevos`); }
+  if(w>=4&&(P.ent===undefined||S-P.ent>=10)){ P.ent=S; const a=G.ticketPrice===undefined?1:G.ticketPrice, v=Math.max(0.7,Math.min(1.3,Math.round(ticketTolerancia()*({populista:0.85,ambicioso:0.97,austero:0.99}[P.perfil]||0.93)*20)/20)); if(Math.abs(v-a)>=0.1){ _mudo(()=>_MODO_ORIG.setTicket(v)); presHizo('ent',`${v>a?'subió':'bajó'} el precio de las entradas (${ticketTier(v).l.toLowerCase()})`); } }
+  if(w>=10&&!(G.merch&&G.merch.alt&&G.merch.alt.season===G.season)&&merchAltCosto()<=B*0.05){ const c=merchAltCosto(); G.budget=Math.round((G.budget-c)*100)/100; finAnota('otros_out',c,'Lanzamiento de la camiseta alternativa'); G.merch=G.merch||{}; G.merch.alt={season:G.season,desde:w}; G.fanMood=Math.min(100,(G.fanMood===undefined?55:G.fanMood)+3); presHizo('mer','lanzó la camiseta alternativa'); }
+  if(P.stf===undefined) P.stf=S; else if(S-P.stf>=14){ P.stf=S; const L=STAFF_ROLES.map(r=>({r,n:r.levels.find(l=>l.lv===((G.staffLevels||{})[r.id]||0)+1)})).filter(x=>x.n&&x.r.id!=='sportdir'&&x.n.cost<=B*0.05*presPerfil().gasto).sort((a,b)=>a.n.cost-b.n.cost); if(L[0]){ _mudo(()=>_MODO_ORIG.upgradeStaff(L[0].r.id)); presHizo('stf',`contrató a un ${_esc(L[0].n.name.toLowerCase())}`); hbLlega('pres',`Sumé gente a su cuerpo técnico, profe: <b>${_esc(L[0].n.name)}</b>. Aprovéchelo.`); } }
+  if((G.budget||0)<-3&&rescatesActivos()<1){ const k=BANK_RESCUE.findIndex(b=>b.monto>=-G.budget); _mudo(()=>_MODO_ORIG.takeRescue(k<0?BANK_RESCUE.length-1:k)); presHizo('banco','pidió un préstamo al banco para salir del rojo'); hbLlega('pres','La caja quedó en rojo y tuve que pedir un préstamo. Hasta que no vendamos a alguien, refuerzos no hay.'); }
+  if(S%4===0) presParte();
+}
+// Una vez por mes te cuenta qué hizo
+function presParte(){
+  const P=presIA(), S=_semN(), L=(P.hizo||[]).filter(x=>S-x.s<4&&x.s<=S&&!['no','pide','asu'].includes(x.k)); if(!L.length) return; const O=['venta','busca','cede','obra','spon','soc','ent','stf','lista','area','mer','banco'], M=L.slice().sort((a,b)=>O.indexOf(a.k)-O.indexOf(b.k)).slice(0,4);
+  hbLlega('pres',`Le cuento el mes, profe. ${M.map(x=>_yo1(x.t).replace(/\.$/,'')+'.').join(' ')} En caja hay ${fv(G.budget||0)}.`);
+}
+// «vendió a X» → «Vendí a X»: el registro está en tercera, él habla en primera
+const _Y1={'puso':'Puse','vendió':'Vendí','cedió':'Cedí','busca':'Busco','empezó':'Empecé','reforzó':'Reforcé','recortó':'Recorté','salió':'Salí','hizo':'Hice','subió':'Subí','bajó':'Bajé','lanzó':'Lancé','contrató':'Contraté','pidió':'Pedí','rechazó':'Rechacé','le':'Le','no':'No','firmó':'Firmé','renovó':'Renové','trajo':'Traje'};
+const _yo1=t=>{ const [a,...r]=t.split(' '); let y=(_Y1[a]||_may(a))+' '+r.join(' '); return y.replace(/^No pudo/,'No pude').replace(/^Le sacó/,'Le saqué').replace('por su cuenta','por mi cuenta'); };
+// Si falta alguien y no se lo pedís, sale él: con el mercado abierto y un agujero en el plantel no espera
+function presRefuerza(){
+  const P=presIA(), S=_semN(); if(!isTransferWindowOpen()||pedidosAbiertos().length||(P.refu!==undefined&&S-P.refu<2)||(G.budget||0)<=0||G.squad.length>=30) return;
+  const n=necesidadPlantel().find(x=>x.urg>=45)||(G.squad.length<23?necesidadPlantel()[0]:null); if(!n) return; if((G.week||1)<2&&G.squad.length>=23) return;   // la primera semana te deja pedir a vos
+  P.refu=S; const o={k:'puesto',pos:n.pos,titulo:'Un refuerzo de '+n.pos,desde:G.week||1,season:G.season,estado:'espera',d0:chHoy(),suyo:1}; if(n.tipo&&n.tipo!=='titular') o.rec=1;
+  const t=pedArranca(o); if(o.estado==='no') return; G.pedidosDT=G.pedidosDT||[]; G.pedidosDT.unshift(o); if(G.pedidosDT.length>30) G.pedidosDT.length=30;
+  presHizo('busca',`salió a buscar un ${_PNOM[n.pos]||n.pos} por su cuenta`); hbLlega('pres',`Nos falta un ${n.pos} y no quiero que nos agarre el cierre. ${t}`);
+}
+function presDia(){
+  if(!G||!modoDT()||juegoTerminado()) return; const P=presIA(), h=chHoy(); if(P.dia===h) return; P.dia=h;
+  [presOfertasDia,presSponsorsTick,presAreas,presSemanal,presLimpia,presRefuerza,presObra,ofrecerTick].forEach(f=>{ try{ f(); }catch(e){ console.error('presDia',f.name,e); } });
+}
+// ─── lo que ves de él ───
+function presHizoHTML(n){ const L=(presIA().hizo||[]).slice(0,n||8); return L.length?L.map(x=>`<div class="fx-l"><div><span>${_may(x.t.replace(/<[^>]+>/g,'')).replace(/\.$/,'')}.</span></div><em>Semana ${x.w}</em></div>`).join(''):'<p class="fx-v">Recién empieza la semana. Lo que vaya haciendo aparece acá.</p>'; }
+function presOfertaHTML(o){
+  const p=o.player, d=Math.max(0,(o.q172?3:1)-(chHoy()-(o.d172===undefined?chHoy():o.d172))), pr=p._dtProtege===G.season, ve=p._dtVende===G.season;
+  return `<p class="fx-v" style="margin:2px 0 6px;flex:1 1 100%">${_esc(presIA().name)} contesta ${d<=1?'mañana':`en ${d} días`}.${pr?' Le pediste que no lo venda.':ve?' Le dijiste que lo venda.':''}</p><button class="btn ${pr?'bg':'bo'} bs" onclick="presOpinaDe('${p.id}',0)">Que no lo venda</button><button class="btn ${ve?'bg':'bo'} bs" onclick="presOpinaDe('${p.id}',1)">Que lo venda</button><button class="btn bo bs" onclick="hablar('pres','jug','${p.id}')">Hablarlo con él</button>`;
+}
+function presOpinaDe(id,v){ const p=_pj(id); if(!p) return; p._dtProtege=v?0:G.season; p._dtVende=v?G.season:0; if(!v&&p.listed==='sale'){ p.listed=null; p.askPrice=null; } const c=hbCx('pres'); if(c.esp&&c.esp.pid===id) c.esp=null; hbDice('pres',v?`Por mí, a ${_hbN(p)} véndalo.`:`A ${_hbN(p)} no lo venda, lo necesito.`,'me'); hbDice('pres',v?'Anotado. Trato de sacar lo máximo.':'Lo tengo en cuenta. Tendría que ser una locura para que lo suelte.'); flash(v?'Le dijiste que lo venda':'Le pediste que no lo venda','draw'); try{ rOffs(); rFich(); }catch(e){} saveSoon(); }
+function presRelTxt(){ const P=presIA(), pj=presPj(); return P.ult?`Ultimátum: ${presUltTxt()}.`:pj<F172.GRACIA?`Recién empezás: en los primeros ${F172.GRACIA} partidos nadie te va a echar.`:P.rel<=30?`Está muy baja. En ${F172.AVISO} o menos te pone un ultimátum de ${F172.PART} partidos.`:'Sube ganando y baja perdiendo, contra lo que se espera del plantel. Lo que hablás con él casi no la mueve.'; }
+
+// ═══════════════════════════════════════════════════════════════════════
+// FASE 172 — QUE LA CHARLA ENTIENDA CÓMO SE HABLA
+// ═══════════════════════════════════════════════════════════════════════
+// De 24 frases normales al presidente no entendía 16, «el partido del domingo»
+// era Mario Domingo y «jaja» era Jajá. Antes de las reglas de la Fase 160 pasa por
+// acá: parte el mensaje en ideas, contesta hasta tres, y tiene los temas que
+// faltaban. Todo sale de un dato del club. Si no entiende, pregunta por lo más
+// probable en vez de recitar qué sabe.
+const _porq=S=>{ const g={}; S.forEach(x=>{ (g[x.por]=g[x.por]||[]).push(x.p); }); return _ap2(Object.keys(g).map(k=>g[k].length>1?`${_ap2(g[k].map(_hbN))}, que ${k.replace(/^está/,'están').replace(/^casi no juega/,'casi no juegan').replace(/^pidió/,'pidieron').replace(/^termina contrato y se iría/,'terminan contrato y se irían').replace(/^tiene .*/,'son grandes y cobran mucho')}`:`${_hbN(g[k][0])}, que ${k}`)); };
+const _ap2=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' y '+L[L.length-1];
+const HB_SALUDO=/^ ?(hola+|buenas( tardes| noches)?|buen(os)? dias?|que tal|ey+|che)\b[ ,.]*/, HB_COMO=/^ ?(todo (bien|en orden)|como (va|anda|andas|andamos|esta|estas|le va|te va|viene|vienen)( todo| (la|el) (cosa|dia))?|que (hace|contas|se cuenta)|que tal)[ ,.?!]*$/;
+const HB172={};
+// Un club nombrado: «¿cómo lo ves a River?»
+function hbClub(q,L){
+  const t=L.t; let c=null; clubesDeCategoria(ligaMia()).forEach(x=>{ if(x===G.teamName) return; const n=_tsNorm(x).replace(/\b(cf|fc|ac|sc|de|la|club|atl|ca|cd|dep)\b/g,'').replace(/[^a-z0-9 ]/g,' ').trim(), w=n.split(/\s+/)[0]; if(n&&(t.includes(' '+n+' ')||w.length>3&&t.includes(' '+w+' '))&&(!c||n.length>c.l)) c={x,l:n.length}; });
+  if(!c) return null; const x=c.x, d=nivelClub(x)-nivelClub(G.teamName), m=(G.calendar||[]).find(z=>!z.played&&!z.friendly&&(z.home===x||z.away===x)), f=mktDeClub(x).slice().sort((a,b)=>b.rat-a.rat)[0], u=q==='pres'?'profe':'presidente', cu=m?m.week===G.week?'esta semana':`en la semana ${m.week}`:'';
+  return [`${esClasico(G.teamName,x)?`Con ${_esc(x)} no hay análisis que valga, ${u}: hay que ganarles.`:d>=4?`${_esc(x)} tiene más plantel que nosotros.`:d<=-4?`A ${_esc(x)} le somos superiores, pero esos partidos son los que se escapan.`:`${_esc(x)} está para pelearnos mano a mano.`}${f?` El que más me preocupa es ${_hbN(f)}.`:''}`,m?`Los cruzamos ${cu}, ${m.home===G.teamName?'en casa':'de visitante'}.`:''];
+}
+HB172.pres=[
+  ['consulte',/(consult|pregunt|avis)\w* antes|sin (avisarme|consultarme|preguntarme)|quiero opinar/,()=>'Por un titular siempre le pregunto antes, profe. Lo que sobra lo muevo yo, y se lo cuento apenas pasa.'],
+  ['tarda',/(cuanto|por ?que) (tarda|demora|falta para el refuerzo)|(sigo|estoy) esperando|para cuando/,()=>pedidosAbiertos().length?presPedidosTxt():`Ahora no tengo nada en marcha, profe. ${isTransferWindowOpen()?'Dígame qué necesita y arranco hoy: en unos días le contesto.':`El mercado abre ${ventanaAbreTxt()}.`}`],
+  ['valeplantel',/cuanto (vale|sale|valen) .*(plantel|equipo|jugadores)/,()=>{ const T=G.squad.slice().sort((a,b)=>b.val-a.val); return `El plantel vale ${fv(G.squad.reduce((a,p)=>a+(p.val||0),0))}. El más caro es ${_hbN(T[0])}, ${fv(T[0].val)}.`; }],
+  ['copaliga',/(copa|torneo|liga) (o|y) (la |el )?(copa|torneo|liga)|priori/,()=>`${G.boardTarget?`A usted lo voy a medir por esto: ${_esc(G.boardTarget.desc).toLowerCase()}. `:''}La copa da plata y la gente la sueña, pero no me descuide el campeonato.`],
+  ['charlita',/lindo dia|que calor|que frio|\bllueve|feliz (ano|navidad|cumple)|\bmate\b|\basado\b/,()=>'Para eso siempre hay tiempo, profe. Pero cuénteme, ¿cómo está el equipo?'],
+  ['arbitro',/arbitr|\bvar\b|nos rob|\bjuez\b/,()=>{ const m=_ultimoPartido(); return `${m&&m.result==='L'?'Yo también lo vi, y ya me escucharon.':'Con el árbitro no se gana ni se pierde un campeonato, profe.'} De la queja en la liga me ocupo yo; usted no hable, que lo suspenden.`; }],
+  ['lesiones',/lesi(on|ones|onad\w*)|enfermer|desgarr/,()=>{ const I=G.squad.filter(p=>p.injured); return [I.length?`Hoy tenemos ${I.length} afuera: ${_ap2(I.slice(0,3).map(p=>`${_ape(p)} (${p.injuredWeeks||1} sem.)`))}.`:'Hoy no hay ningún lesionado, profe. Que siga así.',STAFF_ROLES.find(r=>r.id==='doctor')&&((G.staffLevels||{}).doctor||0)<3?'Si quiere un médico mejor, pídamelo y lo vemos.':'']; }],
+  ['deuda',/\bdeud|deben|debemos|credito|prestamo del banco/,()=>{ const d=deudaTotal(); return d>0?`Debemos ${fv(d)} y pagamos ${fv(cuotaSemanal())} por semana. En la caja quedan ${fv(G.budget||0)}: se puede llevar.`:`El club no debe nada, profe. En la caja hay ${fv(G.budget||0)}.`; }],
+  ['manda',/quien manda|manda usted|mandas vos|quien decide/,()=>'En la cancha, usted. En la plata, yo. Y si nos ponemos de acuerdo, mejor para los dos.'],
+  ['amistoso',/amistoso|pretemporada|\bgira\b/,()=>{ const m=G.calendar.find(x=>x.friendly&&!x.played); return m?`Hay uno armado: contra ${_esc(_rivalDe(m))}. Aproveche para probar.`:'Con el campeonato en marcha no hay fecha libre, profe. En la próxima pretemporada los armamos.'; }],
+  ['nuevo',/algo nuevo|alguna novedad|que hay de nuevo|que se dice|\brumor/,()=>{ const O=(G.offers||[]).length, H=(presIA().hizo||[])[0], a=pedidosAbiertos()[0]; return [a?[].concat(presPedidosTxt())[0]:'',O?`Hay ${O>1?O+' ofertas':'una oferta'} sobre la mesa.`:'',H?`Lo último: ${String(H.t).replace(/<[^>]+>/g,'')}.`:'',!a&&!O&&!H?'Todo tranquilo, profe. Cuando pase algo, es el primero en saberlo.':'']; }],
+  ['comolohago',/(cosas|trabajo|gusta|parece|opina|piensa).*(bien|mal|mi trabajo|mi equipo|de mi)|como me ve/,()=>presOpina()],
+  ['pelea',/me pele|problema con|mala relacion|no me llevo|le falto el respeto|me contest/,(L)=>{ const p=_pj(L.pid||hbCx('pres').pid); hbCx('pres').tema='jug'; if(p) hbCx('pres').pid=p.id; return p?`Con ${_hbN(p)} arréglelo adentro, profe, que no salga en los diarios. ${p.rat>=(G.squad.reduce((a,x)=>a+x.rat,0)/G.squad.length)+5?'Es de los que más valen y no lo quiero perder.':'Si no hay vuelta, dígame y lo pongo en venta.'}`:'¿Con quién, profe? Si hay un problema prefiero enterarme por usted.'; }],
+  ['seFueron',/se (fue|fueron|van|va) (tant|much|vari)|quienes se fueron|perdimos (a )?(much|vari|jugador)/,()=>{ const V=(G.movs||[]).filter(x=>x.t==='sale'&&x.season===G.season); return V.length?`Este año se fueron ${V.length}: ${_ap2(V.slice(0,4).map(x=>`<b>${_esc(x.name)}</b>`))}. Entraron ${fv(V.reduce((a,x)=>a+(x.monto||0),0))}, y de ahí salen los refuerzos.`:'Este año no se fue nadie por plata, profe.'; }],
+  ['veni',/(gente|hinchas) (venga|vaya|llene)|llenar la cancha|cancha (llena|vacia)|poca gente/,()=>`Tenemos ${(G.socios||sociosBase()).toLocaleString('es-AR')} socios. La cancha se llena ganando y con entradas razonables: de lo primero se ocupa usted y de lo segundo yo.`],
+  ['descanso',/descans|manana seguimos|lo llamo|despues hablamos|seguimos (luego|despues|manana)/,()=>'Cuando quiera, profe. Tengo el teléfono prendido.'],
+  // Lo que se dice de alguien ya nombrado, sin repetir el nombre
+  ['nombre',/algun nombre|a quien (trae|traerias|iria|irias|tiene|tenes|vas a traer|estas)|tenes a alguien|^ ?(y )?quien (seria|es)\b|a quien\b[ ?]*$|en quien (piensa|pensas)|que nombres/,()=>{ const c=hbCx('pres'); if(c.esp&&c.esp.k==='comoes') return presHabla('como','',{t:''}); const a=pedidosAbiertos(); if(a.length) return presPedidosTxt(); const n=necesidadPlantel()[0], pos=c.pos||(n&&n.pos), x=pos&&candidatosPara({pos,rat:0},G.budget)[0]; if(!x) return 'Hoy no tengo a nadie anotado, profe. Dígame el puesto y salgo a buscar.'; c.mid=x.id; c.pos=x.pos; c.esp={k:'planB',pid:x.id}; return `De ${pos} me gusta <b>${_esc(x.name)}</b>, de ${_esc(x.club)}: ${x.age} años, ${x.rat}. Sale cerca de ${fv(askingPrice(x))}. ¿Voy por él?`; }],
+  ['cuantosale',/^ ?(y )?(cuanto|que) (es|sale|cuesta|vale|piden|pide|saldria|costaria)/,(L)=>{ if(L.mid) return null; const c=hbCx('pres'), p=_pj(L.pid)||_pm(c.mid)||_pj(c.pid); return p?`${_esc(p.name)} vale ${fv(p.val)}${_pm(p.id)?` y piden cerca de ${fv(askingPrice(p))}. En la caja hay ${fv(G.budget||0)}.`:'.'}`:'¿De quién me habla, profe? Dígame un nombre y le digo cuánto sale.'; }],
+  ['esemegusta',/^ ?(si |dale )?(ese|el|lo|me) (me )?(gusta|sirve|cierra|quiero|convence)\b|^ ?(anda|vaya|vamos|ve) por (el|ese)/,(L)=>{ if(L.pid||L.mid||L.neg) return null; const c=hbCx('pres'), p=_pm(c.mid); if(c.esp&&['planB','comoes'].includes(c.esp.k)) return presHabla('si',null,{t:''}); if(p&&pedidosAbiertos().some(o=>o.pid===p.id||(o.f&&o.f.pid===p.id)||(o.nombre||'')===p.name||o.pos===p.pos)) return `Bien. Entonces voy a fondo por ${_ape(p)}. Le aviso apenas me contesten.`; return p?presPide('jugador',p):'¿Quién, profe? Deme el nombre.'; }],
+  ['renovartodos',/renov\w* .*(todos|contratos|plantel|jugadores)|renuev\w* .*(todos|contratos|plantel|jugadores)|quien\w* .*(se (le )?vence|vencen)|contratos? .*venc/,()=>{ const V=G.squad.filter(p=>contractMonths(p)<=12).sort((a,b)=>b.rat-a.rat); if(!V.length) return 'Este año no se le vence a nadie importante, profe.'; hbCx('pres').pid=V[0].id; hbCx('pres').tema='jug'; return [`Este año se les vence a ${V.length}: ${_ap2(V.slice(0,4).map(_hbN))}${V.length>4?' y otros':''}. A todos no puedo.`,'Dígame por quién empiezo.']; }],
+  ['micontrato',/contrato/,(L)=>{ if(L.pid||L.mid||!/\bmi\b|me queda|el mio|mio\b/.test(L.t)) return null; const u=G.dt&&(G.dt.contract&&(G.dt.contract.until||G.dt.contract.end)||G.dt.contractUntil); return `${typeof u==='number'?`Su contrato es hasta ${u}, profe. `:''}De renovarlo hablamos cuando termine la temporada, con la tabla en la mano. Es lo justo para los dos.`; }],
+  ['critica',/no me gusta (como|lo que|su|tu|esta)|(maneja|manejas|manejando|dirige|dirigis) (mal|pesimo|el club|horrible)|mala gestion|mal manejad/,()=>{ const H=(presIA().hizo||[]).slice(0,2); return [presIA().rel>=50?'Puede decírmelo, para eso hablamos.':'Cuidado con cómo me lo dice, profe.',H.length?`Lo último que hice: ${H.map(h=>String(h.t).replace(/<[^>]+>/g,'')).join('; ')}.`:'','¿Qué cambiaría usted?']; }],
+  ['preocupado',/preocup|nervios|no duermo|\bresultados?\b|la tabla\b|como (venimos|vamos|estamos)|estamos (mal|complicad)/,()=>{ const f=dtForma(), p=_miPos(); return !f.n?'Tranquilo, profe, todavía no jugamos por los puntos. Trabaje en paz.':`${p?`Estamos ${p}º, con`:'Llevamos'} ${f.p} puntos en los últimos ${f.n}. ${f.l>f.w?'A mí también me preocupa, pero prefiero que me diga qué necesita.':'No es para alarmarse. Usted siga.'}`; }],
+  ['hablar',/(necesito|quiero|tenemos que|podemos|queria|hay que) hablar|tenes un (minuto|segundo)|esta ocupado/,()=>`Lo escucho, profe. ${presEstado().replace(/¿Qué necesita\?/,'¿Qué pasa?')}`],
+  ['vendiste',/por ?que (lo |la |me )?(vend|dej|regal)|vendi(o|ste|eron) a/,(L)=>{ const m=(G.movs||[]).filter(x=>x.t==='sale'&&x.season===G.season), p=L.pid&&_pj(L.pid); if(p) return `¿A ${_ape(p)}? Si sigue acá, profe. No lo vendí${p.listed==='sale'?', pero está en la lista: si lo necesita, lo saco':''}.`; if(!m.length) return 'Este año no vendí a nadie, profe.'; const w=L.t.split(' '), x=m.find(z=>w.includes(_tsNorm(z.name).split(' ').pop()))||m[0]; return `A ${_esc(x.name)} lo vendí ${x.monto?`por ${fv(x.monto)}`:''} porque la oferta era buena para el club. Con esa plata se puede traer a otro: dígame a quién.`; }],
+  ['nadie',/no (quiero |hay que |me )?(vend\w+|saque|toque) a nadie|que no se vaya nadie/,()=>{ const T=G.squad.slice().sort((a,b)=>b.rat-a.rat).slice(0,3); T.forEach(p=>{ p._dtProtege=G.season; if(p.listed){ p.listed=null; p.askPrice=null; } }); return `A nadie no se lo puedo prometer: de algo vive el club. Pero ${_ap2(T.map(_hbN))} no se tocan. Si hay otro, dígame quién.`; }],
+  ['otroclub',/me (ofrec|llam|quier|busc|tent)\w* .*(club|irme|seleccion|equipo)|(tengo|tuve) una (oferta|propuesta)/,()=>presIA().rel>=55?'No me haga eso, profe. Acá está cómodo y yo lo respaldo. Si el tema es el plantel, dígame qué falta y lo peleo.':'Cada uno sabe lo que hace. Si se va, que sea hablándolo conmigo antes que con la prensa.'],
+  ['plata',/(mas|algo de) (plata|guita|presupuesto|dinero|fondos)|(cuanta|hay|tenemos|queda) (plata|guita|presupuesto)|\bcaja\b|tope salarial/,()=>presPlata()],
+  ['mercado',/(que|como).*(mercado|fichajes|refuerzos)|(plan|idea) .*(mercado|fichaj)/,()=>{ const n=necesidadPlantel().slice(0,2), V=G.squad.filter(p=>p.listed==='sale'), a=pedidosAbiertos(); if(n[0]&&isTransferWindowOpen()&&!a.length) hbCx('pres').esp={k:'pidePos',pos:n[0].pos}; return [a.length?[].concat(presPedidosTxt())[0]:n.length?`Lo que más falta es un ${n[0].pos}${n[1]?` y un ${n[1].pos}`:''}. ${isTransferWindowOpen()?`¿Salgo por el ${n[0].pos}?`:`Abre ${ventanaAbreTxt()} y voy por eso.`}`:'Por mí estamos completos. Si no me pide a nadie, cuido la caja.',V.length?`De salida tengo a ${_ap2(V.slice(0,3).map(_hbN))}.`:'']; }],
+  ['entradas',/entradas?\b|\btickets?\b|precio popular/,()=>{ const P=presIA(), a=G.ticketPrice===undefined?1:G.ticketPrice; if(a>0.8&&(P.pidEnt===undefined||_semN()-P.pidEnt>=12)&&P.rel>=45&&(G.budget||0)>0){ P.pidEnt=_semN(); P.ent=_semN(); _mudo(()=>_MODO_ORIG.setTicket(Math.round((a-0.1)*20)/20)); presHizo('ent','bajó el precio de las entradas'); return 'Tiene razón, la gente lo necesita. Las bajo un poco desde el próximo partido.'; } return `Hoy están en precio ${ticketTier(a).l.toLowerCase()}. Más abajo no puedo: de ahí sale buena parte de los sueldos.`; }],
+  ['prensa',/prensa|periodis|\bdiarios?\b|\bredes\b|la tele/,()=>{ const f=dtForma(); return `No lea los diarios, profe. ${f.n&&f.w>=f.l?'Con los resultados que tiene, ya se van a dar vuelta.':'Se callan ganando.'} Yo, de usted, afuera no hablo mal.`; }],
+  ['plantel',/(jugadores|plantel|grupo|vestuario|muchachos).*(content|bien|mal|enoj|moral|unido)|como (esta|ve) (el|al) (vestuario|grupo|plantel)/,()=>{ const S=G.squad.map(p=>p.morale===undefined?60:p.morale), m=S.reduce((a,b)=>a+b,0)/S.length, i=G.squad.filter(p=>p.wantsOut); if(i[0]){ hbCx('pres').pid=i[0].id; hbCx('pres').tema='jug'; } return `${m>=65?'A mí me llega que están contentos.':m>=48?'Los veo tranquilos, ni más ni menos.':'Me dicen que el ambiente está cargado.'} ${i.length?`${_ap2(i.slice(0,3).map(_hbN))} ${i.length>1?'pidieron':'pidió'} irse. ¿Qué hacemos?`:'Nadie me pidió irse. Si necesita que baje a hablar con ellos, voy.'}`; }],
+  ['contento',/estoy (muy |re )?(content|feliz|conforme|comodo)|me gusta (el equipo|como juega|este)|vamos bien|venimos bien/,()=>{ const f=dtForma(); return f.n>=2?`${f.w>=f.l?`Y se nota en la cancha: ${f.p} puntos en ${f.n} partidos.`:'Me alegra que usted esté tranquilo, porque la tabla no lo dice.'} Sigamos así.`:'Eso me deja tranquilo, profe. Ahora, a ganar.'; }],
+  ['malequipo',/no (esta|estamos|viene|venimos|anda|andamos)\w* (rindiendo|jugando|funcionando|bien)|^ ?perdon|disculp|fue (mi )?culpa/,()=>{ const f=dtForma(), n=necesidadPlantel()[0]; if(n&&isTransferWindowOpen()&&!pedidosAbiertos().length) hbCx('pres').esp={k:'pidePos',pos:n.pos}; return [f.l>=2?`Lo vi, profe: ${f.l} derrotas en ${f.n}. Le agradezco que dé la cara.`:'Tranquilo, profe. Nadie le pide milagros en dos semanas.',n&&isTransferWindowOpen()&&!pedidosAbiertos().length?`¿Le ayudaría un ${n.pos}?`:'Dígame qué necesita de mí.']; }],
+  ['aldia',/no (cobr|pag)|(sueldos?|primas?) (atras|al dia)|nos deben|cobrar(on|an)? /,()=>(G.budget||0)>=_masa()*4?`Los sueldos están al día, profe. Son ${fv(Math.round(_masa()*100)/100)} por semana y hay con qué pagarlos.`:'Estamos justos, no le voy a mentir. Pero el plantel va a cobrar, le doy mi palabra.'],
+  ['barato',/mas (barat|economic)|menos plata|algo (barato|economico)/,()=>{ const c=hbCx('pres'), pos=c.pos||(necesidadPlantel()[0]||{}).pos; if(!pos) return null; c.esp=null; return pedHabla({k:'puesto',pos,tope:Math.max(0.5,Math.round((G.budget||0)*0.15*10)/10),titulo:'Un refuerzo de '+pos}); }],
+  ['porque',/^ ?(y )?(por ?que|porque)( no)?[ ?]*$/,()=>{ const c=hbCx('pres'), e=c.esp, p=e&&_pj(e.pid); if(p){ const x=sobran().find(z=>z.p===p), o=(G.offers||[]).find(z=>z.player===p); return o?`Porque ${_ape(p)} vale ${fv(p.val)} y ofrecen ${fv(o.amount)}. Con eso ${_ofV(o)>=presMinimo(o)?'le puedo traer a otro':'no lo reemplazo'}.`:`Porque ${x?x.por:`cobra ${p.wage}k por semana`}. Si usted lo necesita, se queda.`; } if(e&&e.pos){ const n=necesidadPlantel().find(z=>z.pos===e.pos); if(n) return `Porque ${n.motivo}.`; } const u=pedidos().find(o=>o.estado==='no'&&o.respuesta); return u?`Porque ${_esc(u.respuesta.charAt(0).toLowerCase()+u.respuesta.slice(1).replace(/\.$/,''))}. No es capricho, profe.`:`Porque tengo que cuidar la caja: hay ${fv(G.budget||0)} y el año es largo.`; }],
+  ['oferta',/\bofert|pregunt\w* por algun|alguien (quiere|pidio|vino)|interesad[oa]s? (en|por)/,()=>{ const O=(G.offers||[]).filter(o=>o.player), u=(presIA().hizo||[]).filter(x=>['venta','no','cede'].includes(x.k)).slice(0,2);
+    if(!O.length) return u.length?`Sobre la mesa no hay nada. Lo último: ${u.map(x=>_yo1(x.t).replace(/^./,m=>m.toLowerCase())).join('; y ')}.`:'Hoy no hay ninguna oferta por los nuestros, profe. Cuando llegue una por un titular, le pregunto antes de contestar.';
+    const o=O.slice().sort((a,b)=>b.player.rat-a.player.rat)[0], m=presMinimo(o); hbCx('pres').esp={k:'oferta',pid:o.player.id,of:o.from}; hbCx('pres').pid=o.player.id;
+    return [`${O.length===1?'Una sola':`Hay ${O.length}`}: ${_ap2(O.slice(0,O.length>4?3:4).map(x=>`${_esc(x.from)} por ${_hbN(x.player)} (${fv(x.amount)})`).concat(O.length>4?[`${O.length-3} más por otros`]:[]))}.`,`La que más me importa es la de ${_ape(o.player)}: ${_ofV(o)>=m?'yo la aceptaría':'por esa plata no lo vendo'}. ¿Usted qué dice?`]; }],
+  ['vender',/(a )?quien\w* (pens|quer|va|vas|vamos|hay que|tenemos que|se )?.*(vend|se va\b|ir\b|sacar)|vend\w* a (los|alguno|alguien|quien|gente)|(que|quien\w*) sobra|(saque|sacar|limpi)\w* (gente|jugadores|a los)/,(L)=>{ const V=G.squad.filter(p=>p.listed==='sale'), S=sobran(), c=hbCx('pres');
+    if(/(quiero|necesito|hay que|vend[ae]|saque)/.test(L.t)&&!/quien/.test(L.t)&&S.length){ const H=S.slice(0,2); H.forEach(x=>presVende(x.p,x.por,1)); return [`De acuerdo. Pongo en venta a ${_porq(H)}.`,V.length?`Con esos son ${V.length+H.length} en la lista.`:'Si quiere sumar a alguien más, dígame el nombre.']; }
+    if(S.length){ c.esp={k:'sobra',pid:S[0].p.id}; c.pid=S[0].p.id; c.tema='jug'; } return [V.length?`En venta tengo a ${_ap2(V.slice(0,4).map(p=>`${_hbN(p)} (${fv(p.askPrice||p.val)})`))}.`:'Hoy no tengo a nadie en venta.',S.length?`El que sigue sería ${_hbN(S[0].p)}: ${S[0].por}. ¿Lo pongo en la lista?`:'Del resto no me sobra nadie.']; }],
+  ['hizo',/que (hiciste|hizo|esta(s)? haciendo|anda(s)? haciendo|hace(s)? )|en que anda|(contame|cuenteme|alguna) noved|^ ?novedades/,()=>{ const H=(presIA().hizo||[]).slice(0,3); return H.length?`${H.map(x=>_yo1(x.t).replace(/\.$/,'')+'.').join(' ')} Y en caja hay ${fv(G.budget||0)}.`:`Todavía poco, profe: recién arranca la semana. En caja hay ${fv(G.budget||0)}.`; }],
+  ['enojado',/enojad|molest[oa]|problema conmigo|bronca conmigo|te hice algo|cara larga/,()=>{ const r=presIA().rel, f=dtForma(); return r>=60?'¿Con usted? Al contrario, profe. Si me ve serio es por los números, no por el equipo.':r>=38?`Enojado no. ${f.n?`Pero ${f.p} puntos en ${f.n} partidos no es para festejar.`:'Ansioso, en todo caso: quiero que esto empiece.'}`:`Le voy a decir la verdad: sí. ${f.l>=3?`Perdimos ${f.l} de los últimos ${f.n}.`:'Esperaba más de este equipo.'} Se me pasa ganando.`; }],
+  ['lugar',/me (vas|va|van) a (echar|rajar|bancar)|me banca|mi (lugar|puesto|continuidad|futuro)|fin de ano|corro peligro|estoy (firme|en peligro)|confia en mi/,()=>{ const P=presIA(), pj=presPj(), c=hbCx('pres'); c.esp=null; if(P.ult) return `Se lo dije claro: ${presUltTxt().replace('llevás','lleva')}. Depende de usted.`; if(P.rel<45&&pj>=F172.GRACIA&&!acus().some(o=>o.k==='dtp')){ const n=acuMeta('pres'); c.esp={k:'meta',pts:n}; return [`Está complicado, no le voy a mentir. Necesito mostrarle algo a la comisión.`,`Si me promete ${n} puntos en los próximos cinco, yo lo banco. ¿Trato?`]; } return pj<F172.GRACIA?'Recién empieza, profe. Acá nadie echa a un técnico en ocho partidos. Trabaje tranquilo.':P.rel>=60?'Usted se queda, profe. Mientras yo esté, ni se discute.':`Hoy, sí. ${G.boardTarget?`Lo que miro es el objetivo: ${_esc(G.boardTarget.desc.charAt(0).toLowerCase()+G.boardTarget.desc.slice(1))}.`:'Pero acá mandan los resultados.'}`; }],
+  ['renuncia',/renunci|me quiero ir|me voy del club|dejo el (cargo|equipo)|no sigo mas/,()=>{ const O=(G.careerOffers||[]).filter(o=>o.dt); return O.length?`Sé que lo llamó ${_esc(O[0].club)}. Si se quiere ir, vaya de frente: la propuesta está en su página, en Presidencia. A mí me gustaría que se quede.`:presIA().rel>=50?'No se la acepto. Todos tenemos una mala semana. Hable con el plantel y el domingo me cuenta.':'Piénselo en frío, profe. Si el domingo sigue con esa idea, lo hablamos cara a cara.'; }],
+  ['sueldo',/(mi|un|subi\w*|aument\w*).*(sueldo|aumento)|(sueldo|aumento).*(mio|para mi)|mi contrato|cuanto (gano|cobro)/,()=>{ const p=_miPos(), n=clubesDeCategoria(ligaMia()).length; return p&&presPj()>=10&&p<=n/4?`Con el equipo ${p}º no le puedo decir que no. A fin de temporada nos sentamos y lo arreglamos, tiene mi palabra.`:'De su contrato hablamos cuando termine la temporada, con la tabla en la mano. Es lo justo para los dos.'; }],
+  ['sponsor',/sponsor|patrocin|\bmarcas?\b|publicidad/,()=>{ const s=(G.sponsors||[]), t=s.reduce((a,x)=>a+(x.income||0),0), l=spnLibres(); return [s.length?`Tenemos ${s.length}, y entre todas dejan ${fv(Math.round(t*100)/100)} por semana. La que más paga es ${_esc(sponName(s.slice().sort((a,b)=>b.income-a.income)[0]))}.`:'Todavía no cerré ninguna marca. Estoy en eso.',G.spnBus?`Ahora busco una para ${G.spnBus.cat.toLowerCase()}.`:l.length?`Me queda lugar para ${l[0].toLowerCase()}.`:'']; }],
+  ['cancha',/\bcanchas?\b|cesped|\bpasto|estadio|tribunas?\b|\bobras?\b|vestuario nuevo/,()=>{ const O=obras(), n=gesN('campo'), nx=((G.stadium&&G.stadium.upgrades)||[]).filter(u=>!u.built&&!O.some(o=>o.id===u.id)).sort((a,b)=>a.cost-b.cost)[0]; return [O.length?`En obra tenemos ${_ap2(O.map(o=>`${_esc(o.name)} (faltan ${o.sem} semanas)`))}.`:nx?`Ahora no hay ninguna obra. La próxima podría ser ${_esc(nx.name)}: sale ${fv(nx.cost)}${obraBanca(nx.cost)?' y la caja la banca':', y hoy no nos da'}.`:'El estadio está completo.',n<48?'El césped está flojo, ya sé. Lo estoy atendiendo.':'']; }],
+  ['gente',/\bgente\b|hinchad|\bsocios\b|\bbarra\b|la calle/,(L)=>{ if(/falt\w* gente|gente (en|arriba|atras|para)/.test(L.t)) return null; const h=Math.round(G.fanMood===undefined?55:G.fanMood); return `${h>=70?'La gente está feliz':h>=50?'La gente acompaña':h>=30?'La gente está impaciente':'La gente está muy enojada'}. Tenemos ${(G.socios||sociosBase()).toLocaleString('es')} socios${G.campana&&G.campana.season===G.season?`, ${G.campana.alta.toLocaleString('es')} de la campaña de este año`:''}. ${h<50?'Un triunfo en casa cambia todo.':'Hay que cuidarlos.'}`; }],
+  ['comision',/comision|eleccion|oposicion|directivos/,()=>{ let e=''; try{ const n=proximaEleccion()-G.season; e=n>0?`Las elecciones son en ${n===1?'un año':n+' años'}. `:'Este año hay elecciones. '; }catch(x){} return `${e}${(G.boardConf===undefined?50:G.boardConf)>=55?'La comisión está tranquila.':'En la comisión hay ruido.'} ${presIA().rel>=50?'De usted hablan bien.':'Y preguntan por usted.'}`; }],
+  ['objetivo',/objetivo|que (me )?(pide|pedis|espera|exige)|hasta donde/,()=>{ const p=_miPos(); return G.boardTarget?`${_esc(G.boardTarget.desc)}. ${p&&presPj()>2?`Hoy estamos ${p}º.`:'Eso es lo que firmamos.'}`:'Que el equipo compita y que no perdamos plata.'; }],
+  ['noescucha',/no me (escuch|da(s)? bola|hace(s)? caso|trae|trajo|trajiste)|nunca me|por que no (me )?(compr|tra)|no (compr|tra)\w+ a nadie/,()=>{ const A=pedidos().filter(o=>o.season===G.season&&(o.k==='jugador'||o.k==='puesto')), s=A.filter(o=>o.estado==='si').length, u=A.find(o=>o.estado==='no'), n=necesidadPlantel()[0]; if(n&&!pedidosAbiertos().length&&isTransferWindowOpen()) hbCx('pres').esp={k:'pidePos',pos:n.pos}; return [A.length?`Me pidió ${A.length===1?'un refuerzo':A.length+' refuerzos'} y ${s?`${s===1?'llegó uno':`llegaron ${s}`}`:'no salió ninguno, es cierto'}.${u&&u.respuesta?` Lo de ${_esc(u.nombre||u.pos)} se cayó: ${_esc(u.respuesta.charAt(0).toLowerCase()+u.respuesta.slice(1).replace(/\.$/,''))}.`:''}`:'Este año no me pidió a nadie, profe.',pedidosAbiertos().length?[].concat(presPedidosTxt())[0]:!isTransferWindowOpen()?`Ahora está cerrado. Abre ${ventanaAbreTxt()}.`:n?`Si le falta un ${n.pos}, salgo hoy mismo. ¿Lo busco?`:'Dígame un puesto y salgo a buscar.']; }],
+  ['tactica',/(tres|cuatro|cinco|\d) (atras|en el fondo|defensores|delanteros)|linea de (\d|tres|cuatro|cinco)|si jueg|juego con|que esquema|como juego|planteo/,()=>{ const f=dtForma(); return [`En eso no me meto, profe: usted sabe.`,f.n>=3&&f.w<=1?'Eso sí, probar algo distinto no vendría mal, porque así no estamos ganando.':f.w>=3?'Yo no tocaría mucho: está saliendo bien.':'Lo único que le pido es que la gente vea un equipo que va para adelante.']; }],
+  ['insulto',/desastre|inutil|ladron|chorro|payaso|mentiros|no servis|no sirve|un burro|verguenza|cagon|rata/,()=>{ presRel(-2,'el DT le faltó el respeto'); return presIA().rel>=50?'Se lo dejo pasar porque sé que es la calentura. Pero cuide las formas, profe.':'No le voy a permitir que me hable así. Cuando se calme, seguimos.'; }],
+  ['halago',/\b(crack|genio|idolo|capo|maestro|grande|fenomeno|sos el mejor)\b/,()=>{ const c=hbCx('pres'); if(c.hal!==_semN()){ c.hal=_semN(); presRel(0.5); } return presIA().rel>=50?'Déjese de joder, profe. El crack es usted si salimos campeones.':'Con halagos no se arregla, eh. Con puntos sí.'; }],
+  ['desconocido',/(quiero|trai\w+|trae\w*|compr\w*|fich\w*|consig\w*|busc\w*) a [a-z]{4,}/,(L)=>L.pid||L.mid||L.pos?null:'Ese nombre no lo encuentro en el mercado, profe. ¿Me lo escribe completo? O dígame el puesto y le busco uno.'],
+  ['promesa',/prometo|le juro|te juro|salimos campeones|vamos a (salir|ganar)/,()=>{ if(acus().some(o=>o.k==='dtp')) return `Ya me prometió algo: ${acuTxt(acus().find(o=>o.k==='dtp')).toLowerCase()}. Cumpla eso y después hablamos del resto.`; const n=acuMeta('pres'); hbCx('pres').esp={k:'meta',pts:n}; return `Las promesas grandes me gustan, pero prefiero una que pueda medir: ${n} puntos en los próximos cinco. ¿Me la firma?`; }],
+  ['bancame',/ban(c|qu)[ae]me|paciencia|aguant\w*me|deme tiempo|dame tiempo/,()=>presHabla('tiempo',null,{t:''})],
+  ['ventana',/(cuando|cuanto falta).*(abre|cierra|mercado|pases)|(abre|cierra) (el )?(mercado|libro)/,()=>isTransferWindowOpen()?`Está abierto. Cierra en ${_diasCierre()} días.`:`Está cerrado. Abre ${ventanaAbreTxt()}, pero si me pide a alguien lo dejo firmado antes.`],
+  ['club',/./,(L)=>hbClub('pres',L)],
+  ['vos',/^ ?(y )?(vos|usted|tu familia|la familia|que tal la familia|tus cosas)[ ?]*$|\bfamilia\b/,()=>presIA().rel>=45?'Yo bien, profe, corriendo todo el día. Gracias por preguntar. ¿Qué precisa?':'Con pocas horas de sueño. Ya sabe por qué.'],
+  ['chau',/\bchau\b|nos vemos|hasta (luego|manana|pronto|el)|\babrazo|te dejo|lo dejo/,()=>{ const m=_proximoPartido(); return m?`Vaya tranquilo, profe. Nos vemos ${m.home===G.teamName?'en la cancha':'en el viaje'}, contra ${_esc(_rivalDe(m))}.`:'Vaya tranquilo, profe.'; }],
+];
+const _onceTxt=()=>{ const g={ARQ:[],DEF:[],MED:[],DEL:[]}; getForm().forEach((s,i)=>{ const p=_pj(G.slots[i]); if(p) g[pgr(s.pos)].push(_ape(p)); }); return [g.ARQ,g.DEF,g.MED,g.DEL].filter(x=>x.length).map(_ap2).join('; '); };
+const _notas5=()=>G.squad.filter(p=>(p._nVent||[]).length>=2).map(p=>({p,v:_nota5(p)})).sort((a,b)=>b.v-a.v);
+HB172.dt=[
+  ['confio',/no (confio|creo|le creo) (en|a)|no me (convence|gusta|cierra) /,(L)=>{ const p=_pj(L.pid); if(!p) return null; const q=_enLinea(p).filter(x=>x!==p&&!x.injured&&(x.pos===p.pos||x.pos2===p.pos)).sort((a,b)=>b.rat-a.rat)[0]; hbCx('dt').pid=p.id; hbCx('dt').tema='jug'; return `A mí ${_hbN(p)} me da garantías.${q?` Atrás está ${_ape(q)}, con ${q.rat} contra ${p.rat}.`:' Y atrás no hay otro.'} ${q&&q.rat>=p.rat-2?'Es una pelea pareja: si afloja, cambio.':'Hoy no lo cambio.'}`; }],
+  ['llevas',/como (te|se) lleva|(te|se) llevan? (bien|mal)|que relacion/,(L)=>{ const p=_pj(L.pid); if(!p) return 'Con el plantel, bien. Alguno se enoja cuando no juega, y está bien que se enoje.'; const r=p.dtRel===undefined?60:p.dtRel; hbCx('dt').pid=p.id; hbCx('dt').tema='jug'; return `Con ${_hbN(p)} ${r>=65?'muy bien: es de los que me escuchan.':r>=40?'bien, lo normal entre un técnico y un jugador.':'más o menos. Quiere jugar más de lo que le doy.'}`; }],
+  ['experiencia',/experiencia|los grandes|veteran|referentes/,()=>{ const V=G.squad.filter(p=>p.age>=30).sort((a,b)=>b.rat-a.rat).slice(0,3), X=_enXI(); return `De los grandes, ${_ap2(V.map(p=>`${_hbN(p)}${X.has(p.id)?'':' (suplente)'}`))}. En los partidos bravos los quiero en la cancha, pero no juega el documento: juega el que está mejor.`; }],
+  ['nometen',/no la meten|no (hacen|hace|convierten|convierte) (un )?gol|erra\w* (mucho|goles|todo)|libertad a los (delanteros|de arriba)/,()=>{ const D=G.squad.filter(p=>_enXI().has(p.id)&&pgr(p.pos)==='DEL').sort((a,b)=>(b.goals||0)-(a.goals||0)); hbCx('dt').esp=null; return `${D.length?`De los de arriba, ${_ap2(D.slice(0,3).map(p=>`${_ape(p)} lleva ${p.goals||0}`))}. `:''}Puedo adelantar el equipo o trabajar la definición en la semana. ¿Qué le parece?`; }],
+  ['terco',/terco|cabeza dura|testarudo|soberbio|caprichos|no (me )?escuchas/,()=>{ const r=G.dtRel===undefined?65:G.dtRel; return r>=45?'Puede ser, presidente. Pero con mis ideas me trajo. Si me da una buena razón, cambio.':'Me contrató para que decida yo, presidente. Si quiere a otro que le diga que sí, es otra charla.'; }],
+  ['faltaclasico',/(cuanto|cuando) .*clasico/,()=>{ const m=G.calendar.find(x=>!x.played&&(x.home===G.teamName||x.away===G.teamName)&&esClasico(x.home,x.away)); return m?`Es el ${fechaTxt(m.week,7)}, contra ${_esc(_rivalDe(m))}, ${m.home===G.teamName?'en casa':'afuera'}. Ya lo tengo marcado.`:'Este año ya no queda, presidente.'; }],
+  ['copa',/\bcopas?\b/,()=>'La copa es la que recuerda la gente, presidente. La juego con los mejores, salvo que el fin de semana haya un partido bravo y estén fundidos.'],
+  ['charlita',/lindo dia|que calor|que frio|feliz (ano|navidad|cumple)|\bmate\b|\basado\b/,()=>'Lindo para entrenar, presidente. Cuando quiera se da una vuelta por el predio.'],
+  ['arbitro',/arbitr|\bvar\b|nos rob|\bjuez\b/,()=>{ const m=_ultimoPartido(); return m&&m.result==='L'?'Hubo dos jugadas para mirar, sí. Pero si hacíamos lo nuestro, el árbitro no decidía nada.':'Yo del árbitro no hablo, presidente: después lo pagan los jugadores.'; }],
+  ['defensa',/(mejor\w*|floj\w*|arregl\w*|preocup\w*|falla\w*) .*(defensa|\batras|el fondo)|(defensa|\batras|el fondo) .*(mejor|floj|falla|mal)/,()=>{ const D=Object.keys(G.slots||{}).map(k=>_pj(G.slots[k])).filter(p=>p&&pgr(p.pos)==='DEF').sort((a,b)=>a.rat-b.rat); return [D[0]?`El punto más flojo de atrás es ${_hbN(D[0])}, que tiene ${D[0].rat}.`:'Atrás estamos justos.','Puedo cerrar más el equipo o trabajar la marca en la semana. ¿Qué prefiere?']; }],
+  ['parada',/pelotas? paradas?|jugadas? preparad|\bcorners?\b.*(trabaj|entren)|(trabaj|entren).*(corner|tiro libre|penal)/,()=>'Le dedicamos los viernes, presidente. De ahí sale uno de cada tres goles, así que no lo descuido.'],
+  ['quieren',/(lo|la) (quieren|buscan|siguen|llamaron)|(quieren|buscan|siguen) a |oferta por|vino .* por/,(L)=>{ const p=_pj(L.pid||hbCx('dt').pid); if(!p) return null; const H=HB172.dt.find(x=>x[0]==='vendo'); return H[2]({...L,pid:p.id}); }],
+  ['preferido',/preferid|favorit|(el|quien\w*) (que )?mas (te|le) gusta/,()=>{ const N=_notas5(), t=(N[0]&&N[0].p)||G.squad.slice().sort((a,b)=>b.rat-a.rat)[0]; hbCx('dt').pid=t.id; hbCx('dt').tema='jug'; return `Preferidos no tengo, presidente. Pero si me apura, ${_hbN(t)}: es el que contesta cuando la pelota quema.`; }],
+  ['hablaron',/habl\w* (mal|bien) de (vos|ti|usted)|(dicen|dijeron|me contaron) (que|de) (vos|usted)?/,()=>'En el fútbol se habla mucho, presidente. Si tiene una duda, pregúntemela a mí y se la contesto de frente.'],
+  ['pidioplata',/(plantel|jugadores|muchachos|grupo) .*(plata|premio|prima|aumento|cobr)|(premio|prima) (para|al) (el )?(plantel|grupo)/,()=>'Un premio por ganar el próximo siempre ayuda, y más antes de un partido difícil. Se lo puede ofrecer usted desde Presidencia. Yo prefiero que se lo ganen.'],
+  ['saludos',/salud(os|a|ame|ale)|mandale (un )?abrazo/,()=>'Se los paso, presidente. Les va a gustar saber que está cerca.'],
+  ['preocupadoyo',/(te|lo) (noto|veo|siento) |(estas|esta) (preocupad|cansad|triste|mal|nervios|raro)/,()=>{ const f=dtForma(), n=necesidadPlantel()[0]; return f.n>=3&&f.l>f.w?'Un poco, presidente. Cuando no salen los resultados uno duerme menos. Pero sé por dónde se arregla.':`Estoy bien, presidente. ${n?`Lo que me da vueltas es que me falta un ${n.pos}.`:'Pensando en el próximo partido, como siempre.'}`; }],
+  ['cuandoempieza',/(cuanto|cuando) .*(empie[zc]|arran(c|qu)|comienz|vuelve el (futbol|campeonato|torneo))/,()=>{ const m=G.calendar.find(x=>!x.played&&!x.friendly); return m?`Arrancamos el ${fechaTxt(m.week,7)}, contra ${_esc(_rivalDe(m))}. Hasta ahí, a trabajar.`:'El campeonato terminó, presidente.'; }],
+  ['necesitasalgo',/(necesitas|precisas|te falta) algo|en que (te )?(ayudo|puedo ayudar)|algo (que|en lo que) (necesites|pueda)/,()=>{ const n=necesidadPlantel()[0]; return n?dtHabla('refuerzo',null,{t:''}):'Por ahora no, presidente. Que me banque cuando vengan mal, con eso alcanza.'; }],
+  ['insiste',/^ ?(dale |bueno |igual |pero )?(ponelo|metelo|que juegue|sacalo|hacelo|quiero que juegue|ponelo de titular|te digo que)\b/,(L)=>{ const e=hbCx('dt').esp; if(!e||e.k!=='ped'||L.pid||L.mid) return null; _hbGuarda=1; return 'Ya le dije lo que pienso, presidente. Si me da una buena razón lo miro; y si me lo ordena, lo hago, pero que quede claro que fue orden suya.'; }],
+  ['ponelo',/^ ?(dale |bueno |igual )?(ponelo|metelo)\b/,(L)=>{ const p=_pj(hbCx('dt').pid); return p&&!L.pid&&!L.mid?hbPide('jugar',p.id):null; }],
+  ['forma',/cambi\w* (la |tu |esa )?(forma|manera|estilo|idea)|otra (forma|manera|idea) de jug|(jug|sal|pon)\w* con (un|dos|tres|cuatro|cinco|\d) (atras|delanter|punta|nueve|volante|central|defensor|arriba)|doble (5|cinco|nueve|9)/,()=>{ hbCx('dt').tema='esq'; hbCx('dt').esp=null; const F=(ARQ[G.dt&&G.dt.arq]||{}).forms||[]; return `Hoy juego ${G.formation||'4-3-3'} porque es lo que mejor les queda a estos jugadores.${F.length>1?` También los tengo trabajados en ${_ap2(F.filter(f=>f!==G.formation).slice(0,2))}.`:''} Si quiere otro dibujo, dígame cuál y lo discutimos.`; }],
+  ['masataque',/(ataquemos|ataquen|ataques|atacar|ofensivos?|arriesg\w+|salgamos a|salir a (ganar|buscar)) ?(mas)?/,(L)=>L.pid||L.mid||/muy|tan|demasiado/.test(L.t)||!/quier|tene|hay que|deber|podemos|mas|gustaria/.test(L.t)?null:hbPide('atacar')],
+  ['masdefensa',/(defendamos|defiendan|cuidemos|cerremos|cerrarnos|defender) ?(mas|mejor|el arco|atras)?/,(L)=>L.pid||L.mid||/entren|trabaj/.test(L.t)?null:hbPide('cerrar')],
+  ['goles',/cuantos goles|goles (en contra|nos hicieron|hicimos|recibimos)|nos (hacen|hicieron) .*gol|(hacemos|hicimos) (pocos|muchos) goles|falta gol/,()=>{ const A=_ofi(), mi=m=>{ const x=String(m.score||'').match(/(\d+)\D+(\d+)/); return x?(m.home===G.teamName?[+x[1],+x[2]]:[+x[2],+x[1]]):[0,0]; }, T=A.reduce((t,m)=>{ const g=mi(m); return [t[0]+g[0],t[1]+g[1]]; },[0,0]); return A.length?`En ${A.length} partidos hicimos ${T[0]} y nos hicieron ${T[1]}. ${T[1]>A.length*1.3?'Nos llegan demasiado, y lo estamos trabajando.':T[0]<A.length*1.1?'Llegamos, pero nos falta el último pase.':'Son números de un equipo sano.'}`:'Todavía no jugamos nada oficial, presidente.'; }],
+  ['comovenimos',/como (venimos|vamos|estamos|la ves|lo ves)|conta(me)? (como|del equipo|que)|\bla tabla\b/,()=>{ const f=dtForma(), p=_miPos(); return f.n?`${p?`Estamos ${p}º. `:''}En los últimos ${f.n} sacamos ${f.p} puntos: ${f.w} ganados y ${f.l} perdidos. ${dtFalla()}`:dtEstado(); }],
+  ['nojuegan',/(los )?que no juegan|los suplentes|el banco\b|los que (sobran|juegan poco)/,()=>{ const X=_enXI(), B=G.squad.filter(p=>!X.has(p.id)&&!p.filial).sort((a,b)=>b.rat-a.rat), Y=B.filter(p=>p.age<=22).slice(0,2), S=sobran().slice(0,2).map(x=>x.p); return [`De los que no juegan, ${_ap2(B.slice(0,3).map(_hbN))} son los que más cerca están de entrar.`,Y.length?`A ${_ap2(Y.map(_ape))} ${Y.length>1?'los cedería':'lo cedería'}: a esa edad hay que jugar.`:'',S.length?`Y ${_ap2(S.map(_ape))} ${S.length>1?'se pueden':'se puede'} vender.`:'']; }],
+  ['parairse',/quien\w* .*(irse|se quiere ir|se va|pidio (irse|salir)|para irse)/,()=>{ const W=G.squad.filter(p=>p.wantsOut); if(W.length) return `${_ap2(W.slice(0,3).map(_hbN))} ${W.length>1?'pidieron':'pidió'} salir. Yo no retengo a nadie que no quiera estar, pero que no se ${W.length>1?'vayan regalados':'vaya regalado'}.`; const S=sobran().slice(0,2).map(x=>x.p); return `Nadie me pidió irse.${S.length?` Si hay que hacer lugar, ${_ap2(S.map(_hbN))} ${S.length>1?'son los que menos uso':'es el que menos uso'}.`:''}`; }],
+  ['sinplata',/no (hay|tengo|tenemos|queda) (mas )?(plata|guita|un peso|presupuesto)/,()=>dtHabla('noplata',null,{t:''})],
+  ['traje',/te (traje|compre|fiche|consegui)/,(L)=>{ const M=(G.movs||[]).find(m=>m.season===G.season&&/buy|entra|in|loan|free/.test(m.t||'')&&m.t!=='sale'), p=_pj(L.pid)||M&&G.squad.find(x=>x.name===M.name); return p?`Gracias por ${_hbN(p)}, presidente. ${_enXI().has(p.id)?'Ya es titular.':'Lo voy metiendo de a poco.'}`:'¿A quién, presidente? Todavía no me llegó nadie. Si está cerca de cerrarlo, dígame el nombre y le digo si me sirve.'; }],
+  ['hablar',/(necesito|quiero|tenemos que|podemos|queria|hay que) hablar|tenes un (minuto|segundo)|estas ocupado/,()=>`Dígame, presidente. ${dtEstadoCorto().replace(/¿De qué quiere hablar\?|Dígame qué quiere hablar\./,'')}Lo escucho.`],
+  ['vendo',/(lo|la) vend(o|emos|es|eria)|(llamaron|ofertaron|preguntaron|ofrecen|ofrecieron) .*por/,(L)=>{ const p=_pj(L.pid||hbCx('dt').pid); if(!p) return null; const q=_enLinea(p).filter(x=>x!==p&&!x.injured&&(x.pos===p.pos||x.pos2===p.pos)).sort((a,b)=>b.rat-a.rat)[0], t=_enXI().has(p.id); hbCx('dt').pid=p.id; hbCx('dt').tema='jug'; if(!t) return `A ${_hbN(p)} véndalo si la oferta es buena: hoy no es titular.${q?` En ese puesto tengo a ${_ape(q)}.`:''}`; hbCx('dt').pos=p.pos; return q&&q.rat>=p.rat-4?`Me duele, pero se puede: ${_ape(q)} lo reemplaza (${q.rat} contra ${p.rat}). Si es buena plata, hágalo y tráigame otro ${p.pos}.`:`Por menos de una fortuna, no. ${_hbN(p)} es titular y ${q?`el que sigue es ${_ape(q)}, que tiene ${q.rat}`:'atrás no hay nadie'}. Si lo vende, primero tráigame el reemplazo.`; }],
+  ['traigo',/(quer|necesit)\w* que (te )?(traiga|compre|fiche|consiga|busque)|te (traigo|compro|consigo) (a )?(alguien|alguno)/,(L)=>L.pos||L.mid?null:dtHabla('refuerzo',null,{t:''})],
+  ['echar',/te (voy|vamos) a (echar|rajar)|estas echado|busco otro tecnico/,()=>dtEchado()],
+  ['plazo',/cuanto tiempo|te doy (\d+|un|dos|tres|cuatro|cinco)|(\d+|tres|cuatro|cinco) partidos/,()=>dtHabla('exigir',null,{t:''})],
+  ['bien',/buen trabajo|(vas|venis|vamos|estas) (muy |re )?bien|te felicito|bien hecho/,()=>dtHabla('felicitar',null,{t:''})],
+  ['gente',/\bgente\b|hinchad|la tribuna|la calle/,(L)=>{ if(/falt\w* gente|gente (en|arriba|atras|para)/.test(L.t)) return null; const h=G.fanMood===undefined?55:G.fanMood, f=dtForma(); return `${h<45?'Y tiene razón, presidente.':'La gente quiere ver un equipo que se mate en cada pelota.'} ${f.l>=2?'Perdimos partidos que no podíamos perder.':'Hasta ahora la cancha acompaña, y el plantel lo siente.'} El próximo lo jugamos ${(_proximoPartido()||{}).home===G.teamName?'en casa: es la oportunidad.':'afuera, pero van a viajar igual.'}`; }],
+  ['corre',/corr\w* (poco|menos)|no corr|falta\w* (de )?(actitud|ganas|huevo|garra|caracter|personalidad|intensidad|hambre)|sin (ganas|caracter|actitud|alma)/,()=>{ const T=G.squad.filter(p=>_enXI().has(p.id)), f=Math.round(T.reduce((a,p)=>a+(p.fit===undefined?100:p.fit),0)/Math.max(1,T.length)); hbCx('dt').tema='ent'; return [f<82?`Es físico, no actitud: el once está al ${f}%.`:`De piernas están bien, al ${f}%. Es más de cabeza: cuando nos hacen un gol, bajamos.`,f<82?'Si quiere, les bajo la carga dos semanas y rotamos.':'Puedo exigirlos más en la semana.']; }],
+  ['rinde',/si no (rinde|anda|funciona|juega bien)|si (juega|anda|sale) mal/,()=>{ const p=_pj(hbCx('dt').pid), q=p&&_enLinea(p).filter(x=>x!==p&&!x.injured&&(x.pos===p.pos||x.pos2===p.pos)).sort((a,b)=>b.rat-a.rat)[0]; return !p?(_pm(hbCx('dt').mid)?`Es un riesgo, como con cualquiera. Si en seis meses ${_ape(_pm(hbCx('dt').mid))} no rinde, lo vendemos y casi no perdemos plata.`:null):q?`Si ${_ape(p)} no anda, atrás viene ${_hbN(q)}, que tiene ${q.rat}. Con cuatro partidos flojos lo cambio.`:`Si ${_ape(p)} no anda, tengo un problema: de ${p.pos} no hay otro. Ahí sí le pediría un refuerzo.`; }],
+  ['once',/\bonce\b|quien(es)? (juega|va (al|de)|ataja|sale)|(equipo|formacion|alineacion) (del|de este|para|titular)|equipo titular|con quien(es)? (salis|sale|vas|va|jug)/,()=>`Hoy salgo ${_esc(G.formation)}: ${_onceTxt()}.`],
+  ['fisico',/fisic|cansad|\bpiernas\b|enteros?\b|muertos? (de|en)/,(L)=>/entren|trabaj/.test(L.t)?null:ayudanteInforme('fisico').replace(/jefe/g,'presidente')],
+  ['capitan',/capitan|la cinta/,()=>{ const p=_pj((G.roles||{}).captain); if(!p) return 'Todavía no lo definí, presidente.'; hbCx('dt').pid=p.id; return `${_hbN(p)}. Tiene ${p.age} años y ${p.seasonsAtClub>=2?`lleva ${p.seasonsAtClub} temporadas acá`:'el grupo lo escucha'}.`; }],
+  ['clima',/llov|llueve|lluvia|\bclima\b/,()=>'Eso no lo manejo, presidente. Si llueve, la pelota corre más y conviene patear de afuera. Lo tenemos trabajado.'],
+  ['mejor',/quien.*(mejor|figura|crack|rinde|rindiendo|destac)|el mejor (del|de)|la figura/,()=>{ const N=_notas5(), t=G.squad.slice().sort((a,b)=>b.rat-a.rat)[0]; hbCx('dt').pid=(N[0]?N[0].p:t).id; hbCx('dt').tema='jug'; return N.length?`Por lo que viene jugando, ${_hbN(N[0].p)}: ${N[0].v.toFixed(1)} en los últimos partidos.${t!==N[0].p?` El de más jerarquía sigue siendo ${_ape(t)}.`:''}`:`Todavía no jugamos en serio. El de más jerarquía es ${_hbN(t)}, ${t.rat} de media.`; }],
+  ['peor',/quien.*(peor|flojo|mal\b|rinde menos)|el peor|no (esta|estan) a la altura/,()=>{ const N=_notas5().filter(x=>_enXI().has(x.p.id)), z=N[N.length-1]; if(!z) return 'Es temprano para señalar a alguien, presidente.'; hbCx('dt').pid=z.p.id; hbCx('dt').tema='jug'; return z.v<6.3?`Me preocupa ${_hbN(z.p)}: viene con ${z.v.toFixed(1)}. Le doy un par de partidos más y si no, lo saco.`:`Nadie desentona. El que menos brilla es ${_hbN(z.p)}, y así y todo tiene ${z.v.toFixed(1)}.`; }],
+  ['mal',/jug\w+ (tan |muy |re )?(mal|feo|horrible)|no me gusta (como|el juego)|aburr|un espanto|que mal/,()=>{ const f=dtForma(), c=hbCx('dt'); if(!f.n) return 'Todavía no jugamos por los puntos, presidente. En los amistosos busco otras cosas.'; const cv=(G.calendar||[]).filter(m=>m.played&&!m.friendly).slice(-4).filter(m=>m.result==='W').length; if(cv<=1) c.tema='esq'; return [f.w>=3?`Ganamos ${f.w} de ${f.n}, presidente. Lindo no siempre es, pero suma.`:dtFalla(),cv<=1?'Estoy pensando en tocar el dibujo. ¿Usted probaría otra cosa?':'']; }],
+  ['penal',/penal|tiros? libres?|corners?|pelota parada|quien patea/,()=>{ const R=['pk','fk','ck'].map(k=>{ try{ return roleTaker(k); }catch(e){ return null; } }); return R[0]?`Los penales, ${_hbN(R[0])}. Los tiros libres, ${_ape(R[1]||R[0])}, y los córners, ${_ape(R[2]||R[0])}.`:'Lo definimos en la semana.'; }],
+  ['campeon',/campeon|salimos primeros|ganar (algo|el torneo|la liga|la copa|un titulo|el titulo)|\btitulo\b|para que estamos/,()=>{ const p=_miPos(), f=dtForma(), n=clubesDeCategoria(ligaMia()).length, k=clubesDeCategoria(ligaMia()).map(c=>nivelClub(c)).filter(x=>x>nivelClub(G.teamName)).length+1; return !f.n?`Por plantel somos ${k===1?'los mejores':`los ${k}º`} de la liga. ${k<=3?'Hay que ir por todo.':k<=n/3?'Para pelear arriba estamos. Campeón es otra cosa: hace falta que salga todo.':'Primero hay que hacerse fuerte. No le prometo lo que no puedo cumplir.'}`:`Estamos ${p}º. ${p<=3?'Sí, me veo campeón. Pero no se lo diga a nadie.':p<=n/3?'Estamos cerca. Nos faltan dos o tres triunfos seguidos.':'Hoy, no. Hoy hay que sumar y mirar para arriba después.'}`; }],
+  ['contento',/(estas|esta) (contento|comodo|bien aca|a gusto|feliz)|te quer(es|ria) ir|te (quedas|vas)|ofertas (tenes|tuviste)/,()=>{ const r=G.dtRel===undefined?65:G.dtRel; return r>=70?'Muy bien, presidente. Acá se puede trabajar, y no en todos lados pasa.':r>=45?'Bien. Con un par de refuerzos y resultados, mejor.':'Le soy sincero: no me siento respaldado. Si eso cambia, me quedo diez años.'; }],
+  ['vender',/quien\w* .*(vend|se (va|tiene que ir)|sobra|sacarias)|(tenemos|hay) que vender|vend\w+ a alguien|que sobra/,()=>{ const S=sobran().slice(0,3); if(!S.length) return 'Con lo que hay ando justo, presidente. Si vende a uno, tiene que venir otro.'; hbCx('dt').esp={k:'sobra',pid:S[0].p.id}; return `Yo soltaría a ${_porq(S)}. ¿Pone en venta a ${_ape(S[0].p)}?`; }],
+  ['esquema',/cambi\w* (el |la |de )?(esquema|formacion|dibujo|sistema|tactica)|otro (esquema|dibujo|sistema)|proba\w* otr/,()=>{ hbCx('dt').tema='esq'; return `Hoy juego ${_esc(G.formation)}. ¿En cuál está pensando?`; }],
+  ['atras',/(muy|tan|demasiado|re) (defensiv|atras|metidos|conservador|cagon)|colgad\w* del/,()=>hbPide('atacar')],
+  ['abiertos',/nos llenan|muy abiertos|(muy|tan|demasiado) ofensiv|nos hacen (muchos|todos los)/,()=>hbPide('cerrar')],
+  ['comision',/comision|directiv|eleccion|oposicion/,()=>{ const r=G.dtRel===undefined?65:G.dtRel; return `De política no entiendo, presidente. ${r>=55?'Pero si le sirve, ganamos el próximo y se calman todos.':'Lo que le pido es que no lleguen al vestuario.'}`; }],
+  ['cuidar',/cuid\w+/,(L)=>{ const p=_pj(L.pid||hbCx('dt').pid); if(!p||L.pos||/arco|pelota/.test(L.t)) return null; const f=Math.round(p.fit===undefined?100:p.fit); hbCx('dt').pid=p.id; hbCx('dt').tema='jug'; if(f<85){ p._banco=1; return `Está al ${f}%. El próximo lo dejo descansar y vuelve entero.`; } return `Está al ${f}%, presidente. Si baja de 80, lo paro yo antes de que me lo pida.`; }],
+  ['ganar',/(que|a) gan(es|en|ar|emos)|hay que ganar|ganam?e? el (domingo|proximo|clasico)|no podemos perder/,()=>{ const m=_proximoPartido(); if(!m) return 'Vamos a ganar el que venga, presidente.'; const a=dtRival(); return [`Lo sé, presidente. ${m.home===G.teamName?'En casa no se negocia.':'Afuera va a costar, pero vamos a buscarlo.'}`,[].concat(a)[0]]; }],
+  ['insulto',/desastre|inutil|burro|no servis|no sirve|ladron|verguenza|payaso|cagon|un muerto/,()=>{ setDtRel(-4); return (G.dtRel===undefined?65:G.dtRel)>=50?'Entiendo la bronca, presidente. Pero así no me hable: trabajo quince horas por día para este club.':'Si piensa eso, no espere al domingo: dígame que me vaya.'; }],
+  ['halago',/\b(crack|genio|idolo|capo|maestro|fenomeno|grande|sos el mejor)\b/,()=>{ const c=hbCx('dt'); if(c.hal!==_semN()){ c.hal=_semN(); setDtRel(1); } return dtForma().w>=3?'El mérito es de los muchachos. Pero gracias, presidente.':'Guárdeselo para cuando ganemos algo, presidente.'; }],
+  ['desconocido',/que (te|le) parece|lo conoce|conoces a|(comprar|traer|fichar)\w* a [a-z]{4,}/,(L)=>{ if(L.pid||L.mid||L.pos) return null; return 'Ese nombre no lo tengo en el mercado, presidente. Páseme otro o dígame el puesto y le digo a quién iría yo.'; }],
+  ['club',/./,(L)=>hbClub('dt',L)],
+  ['vos',/^ ?(y )?(vos|usted|tu familia|la familia|que tal la familia|tus cosas)[ ?]*$|\bfamilia\b/,()=>'Bien, presidente, con la cabeza en el equipo. En casa dicen que hablo dormido de táctica.'],
+  ['chau',/\bchau\b|nos vemos|hasta (luego|manana|pronto|el)|\babrazo|te dejo|lo dejo/,()=>{ const m=_proximoPartido(); return m?`Nos vemos, presidente. Me vuelvo a mirar videos de ${_esc(_rivalDe(m))}.`:'Nos vemos en el predio, presidente.'; }],
+];
+const HB_RISA=/^ ?((ja|je|ji|js)+j?a?|jaj\w*)[ ,.!]*$/;
+let _hbNo=false;
+// Cuando ninguna regla lo agarra: de qué tema son las palabras. Con «!» delante, una sola alcanza
+const HB_VOC={
+  pres:[['refuerzo','!refuerz !fichaj !incorpor jugador nivel calidad falt tra competi recambio varian'],['trabajo','!conform evalu trabaj gestion rendimi'],['preocupado','!tabla !result punt perd posicion descen'],['plata','!plata !guita !presup !caja econom gast pag car deud numer finan'],['mercado','!vend !transfer sal negoci'],
+    ['cancha','!cancha !estadi !obra !cesped !tribun vestuari instalac predi gimnasi'],['gente','!hinch !gente !socio !barra abonad'],['comision','!comision !directiv !eleccion opositor polit'],['sponsor','!sponsor !marca !publici camiset'],['prensa','!prensa !period !diari !rede nota entrevist tele'],
+    ['juvenil','!pib !juvenil !inferior !cantera chic reserv'],['objetivo','!objetiv !meta copa titul clasific campeon'],['plantel','!plantel !vestuari grup jugador anim moral'],['staff:physio','!prepar !kinesi !medic fisic cuerp tecnic lesion'],['tiempo','!pacienc !tiempo aguant'],['rival','!rival !clasico proxim'],['ultimo','!partido ayer perd gan empat']],
+  dt:[['refuerzo','!refuerz !fichaj !incorpor nivel calidad falt tra recambio varian'],['comovenimos','!tabla !result punt posicion venim'],['tactica','!tactic !esquem !formaci !sistem !dibuj jug idea presion linea estil'],['entreno','!entren !practic trabaj seman carg'],['fisico','!fisic !cansad !pierna corr energ'],
+    ['vestuario','!vestuari !grup !anim !moral pele enoj content'],['juvenil','!pib !juvenil !inferior !cantera !reserv chic'],['lesiones','!lesi !medic enferm vuelv recuper'],['rival','!rival !clasico proxim doming'],['ultimo','!partido ayer perd gan empat'],['goles','!gol arco defens ataque'],['once','!titular !suplent !alineac juega banco pon'],
+    ['parairse','!vend !transfer sal sobr'],['plata','!plata !guita !presup !caja'],['gente','!hinch !gente !tribun'],['campeon','!campeon !titul !copa clasific']]};
+const _VOCT={refuerzo:'un refuerzo',trabajo:'su trabajo',preocupado:'cómo venimos',comovenimos:'cómo venimos',plata:'la plata',mercado:'el mercado',parairse:'los que pueden salir',cancha:'la cancha',gente:'la gente',comision:'la comisión',sponsor:'los sponsors',prensa:'la prensa',juvenil:'los pibes',objetivo:'el objetivo',plantel:'el plantel',staff:'el cuerpo técnico',tiempo:'tener tiempo',rival:'el próximo rival',ultimo:'el partido',tactica:'cómo jugamos',entreno:'el entrenamiento',fisico:'lo físico',vestuario:'el vestuario',lesiones:'los lesionados',goles:'los goles',once:'el once',campeon:'pelear el campeonato'};
+function hbAdivina(q,L){
+  const w=L.t.replace(/[^a-z0-9ñ ]/g,' ').split(/ +/).filter(x=>x.length>=3&&!/^(que|los|las|una|uno|con|por|para|pero|como|esta|este|eso|muy|mas|nos|les|del|hay|voy|vos|usted|quiero|puede|podes|algo|todo|todos|bien|creo|tan)$/.test(x)); let b=null, bs=0;
+  (HB_VOC[q]||[]).forEach(([k,V])=>{ let s=0; V.split(' ').forEach(v=>{ const f=v[0]==='!', st=f?v.slice(1):v; if(w.some(x=>x.startsWith(st))) s+=f?2:1; }); if(s>bs){ bs=s; b=k; } }); if(!b||bs<2) return null;
+  const H=(HB172[q]||[]).find(x=>x[0]===b); let r=H&&H[2](L); if(!r||Array.isArray(r)&&!r.some(Boolean)){ const [k,a]=b.split(':'); r=(q==='pres'?presHabla:dtHabla)(k,a||null,{t:''}); if(_hbNo) return null; }
+  r=[].concat(r).filter(Boolean); return r.length?[`Si es por ${_VOCT[b.split(':')[0]]||'eso'}: ${r[0].replace(/^(Ya|Hoy|Todavía|De|En|El|La|Los|Las|Tranquilo|Con|Por|No|Si|Lo|Su|A|Este|Nadie|Ahora)\b/,m=>m.toLowerCase())}`].concat(r.slice(1)):null; }
+let _hbGuarda=0;
+function hbPerdido(q,c){
+  _hbNo=true; c.perd=(c.perd||0)+1; const n=c.perd%3, p=_pj(c.pid), nec=necesidadPlantel()[0], m=_proximoPartido(), R=m&&_rivalDe(m);
+  if(q==='pres'){ const O=(G.offers||[]).length, H=(presIA().hizo||[])[0], X=[O?`Lo que sí tengo es ${O>1?O+' ofertas':'una oferta'} para mirar con usted.`:'',H?`Yo venía con lo del club: ${String(H.t).replace(/<[^>]+>/g,'')}.`:'',nec?`A mí me preocupa que nos falta un ${nec.pos}.`:'',`En la caja hay ${fv(G.budget||0)}, por si iba por ahí.`].filter(Boolean);
+    return `${['No estoy seguro de haberle entendido, profe.','Ahí me perdí, profe.','Eso no se lo sé contestar, profe.'][n]} ${X[c.perd%X.length]} ${p&&n===1?`¿Me hablaba de ${_ape(p)}?`:'¿Va por ahí o es otra cosa?'}`; }
+  const f=dtForma(), X=[nec?`Yo venía pensando en que nos falta un ${nec.pos}.`:'',R?`Yo ya estoy con ${_esc(R)}, que es lo que viene.`:'',f.n?`Lo que le puedo decir es que en los últimos ${f.n} sacamos ${f.p} puntos.`:''].filter(Boolean);
+  return `${['No estoy seguro de haberle entendido, presidente.','Ahí me perdí, presidente.','Eso no se lo sé contestar, presidente.'][n]} ${X.length?X[c.perd%X.length]:''} ${p&&n===1?`¿Me hablaba de ${_ape(p)}?`:'¿Es por eso o por otra cosa?'}`;
+}
+function hbTema(q,L){ _hbGuarda=0; for(const [k,re,f] of HB172[q]||[]) if(re.test(L.t)){ const r=f(L); if(r&&(!Array.isArray(r)||r.some(Boolean))){ if(!['oferta','vender','mejor','peor','cuidar','rinde','esquema','mal','capitan','porque','vendo','corre','plantel'].includes(k)) hbCx(q).tema=null; if(k!=='oferta'&&k!=='vender'&&k!=='lugar'&&k!=='noescucha'&&hbCx(q).esp&&!_hbGuarda&&!['nombre','cuantosale','promesa','bancame','porque','mercado','malequipo','traigo','plazo','echar'].includes(k)) hbCx(q).esp=null; return r; } } return null; }
+// Una idea: lo que quedó pendiente primero, después los temas nuevos y las reglas de siempre
+function hbUna(q,txt){
+  const c=hbCx(q), L=hbLee(txt,q), f=q==='pres'?presHabla:dtHabla; _hbNo=false; if(/^ no (hay|tengo|tenemos) /.test(L.t)) L.y=null; else if(/^ no\b.{0,12}gracias/.test(L.t)) L.y='no';
+  if(/^ ?si (no|juega|anda|sale)/.test(L.t)){ const r=hbTema(q,L); if(r) return r; }
+  if(/dejemoslo|dejalo ahi|lo dejamos ahi|despues vemos/.test(L.t)){ c.esp=null; return q==='pres'?'Como quiera, profe. Queda ahí.':'Queda ahí, presidente.'; }
+  if(HB_RISA.test(L.t)) return (q==='pres'?presIA().rel:(G.dtRel||65))>=45?'Me alegra que esté de buen humor. ¿Qué necesita?':'Yo hoy no estoy para chistes. Dígame.';
+  if(c.esp&&!L.pid&&!L.mid&&!L.pos&&(L.y==='si'||L.y==='no')&&L.t.length<44) return f('_txt',null,L);
+  if(!L.pid&&!L.mid&&/^ ?(y )?(dale |bueno |igual |pero )?(ponelo|metelo|que juegue|sacalo|te digo que|cuanto (sale|cuesta|vale)|ese me|me gusta ese)/.test(L.t)){ const r=hbTema(q,L); if(r) return r; }
+  if(c.esp&&c.esp.k==='ped'&&!/\bchau\b|nos vemos/.test(L.t)) { const r=f('_txt',null,L); if(!_hbNo) return r; _hbNo=false; }
+  const jug=L.pid||L.mid, r=(!jug||/cuid|no (confio|creo)|como (te|se) llev|cuanto (vale|sale) .*(plantel|equipo)|me pele|(quieren|buscan|siguen) (a |de )|cuanto falta|la copa|clasico|(lo|la) (quieren|buscan)|te (traje|compre|fiche|consegui)|ofert|y si no|por ?que (lo |la |me )?vend|vendi(o|ste|eron)|(lo|la) vend(o|emos|eria)|llamaron|a nadie/.test(L.t))&&!(L.posL&&L.posL.length&&!/vend|sobra|(jug|sal)\w* con|te (traje|compre|fiche)|quien (va|juega|ataja)|cuantos|libertad/.test(L.t))?hbTema(q,L):null; if(r) return r;
+  if(q==='pres'&&L.posL&&L.posL.length>1&&/necesit|quier|falta|tra|compr|busc|refuerz/.test(L.t)){ const O=L.posL.slice(0,2).map(pos=>{ const t=pedHabla({k:'puesto',pos,titulo:'Un refuerzo de '+pos}); return `<b>${pos}</b>: ${t}`; }); return ['Le anoto los dos.'].concat(O); }
+  { const pd=c.perd||0, r0=f('_txt',null,L); if(!_hbNo) return r0; _hbNo=false; const r1=hbAdivina(q,L); if(r1){ c.perd=pd; _hbNo=false; return r1; } _hbNo=true; return r0; }
+}
+function hbTexto(q,txt){
+  _hbNo=false; let t=_tsNorm(txt).replace(/[¿¡]/g,' ').replace(/\s+/g,' ').trim(), hola=false; const c=hbCx(q);
+  const u=HB_SALUDO.exec(t); if(u){ hola=true; t=t.slice(u[0].length).replace(/^(presi(dente)?|profe(sor)?|jefe|mister|don|crack|maestro)\b[ ,.]*/,'').trim(); }
+  t=t.replace(/^(ja|je|ji){2,}\w*[ ,.!]+(?=\w)/,'');
+  if(!t||HB_COMO.test(t)||hola&&HB_COMO.test(t.replace(/^[^a-z]+/,''))) return [q==='pres'?`Profe, ¿cómo le va? ${presEstado()}`:`Presidente, ¿cómo le va? ${dtEstadoCorto()}`];
+  // Las ideas: puntos, signos de pregunta y «y además»; una coma sola no corta
+  // «me falta gente en el medio»: el puesto dicho como se dice
+  if(/falt|refuerz|necesit|floj|trae|traig|compr/.test(t)) t=t.replace(/\ben el medio\b/,'de volante').replace(/\b(ahi )?(atras|en el fondo|en defensa)\b/,'de central').replace(/\b(arriba|adelante|en ataque)\b/,'de delantero').replace(/\bpor (afuera|las bandas|la banda)\b/,'de extremo');
+  const P=t.split(/[?!;]+|\.(?!\d)|,? (?:y (?:ademas|tambien|otra cosa|aparte)|ademas|otra cosa) /).map(x=>x.replace(/^[ ,y]+ /,'').trim()).filter(x=>x.replace(/[^a-z0-9ñ]/g,'').length>1).slice(0,3);
+  const out=[]; let no=null;
+  P.forEach((x,i)=>{ if(P.length>1&&/^(gracias|por favor|dale|bueno|ok|profe|presi\w*|che)$/.test(x)&&!(c.esp&&i===0)) return; const r=[].concat(hbUna(q,x)).filter(Boolean); if(_hbNo){ no=no||r; return; } r.forEach(y=>{ if(!out.includes(y)) out.push(y); }); });
+  if(!out.length&&P.length>1){ const r=[].concat(hbUna(q,t)).filter(Boolean); if(!_hbNo) return r; }
+  if(out.length) c.perd=0; return out.length?out.slice(0,4):no||[hbPerdido(q,c)];
+}
+// En la charla nadie dice «un DC»: el código queda guardado y se lee la palabra
+const _PNOM={ARQ:'arquero',DFC:'central',DFD:'lateral derecho',DFI:'lateral izquierdo',MCD:'volante de marca',MC:'mediocampista',MCO:'enganche',MI:'volante por izquierda',MD:'volante por derecha',EI:'extremo izquierdo',ED:'extremo derecho',DC:'centrodelantero'};
+function hbPos(t){ return String(t).replace(/\b(un|Un|de|el|El|ese|otro|juega|como|es) (ARQ|DFC|DFD|DFI|MCD|MCO|MC|MI|MD|EI|ED|DC)\b/g,(m,a,b)=>a+' '+_PNOM[b]).replace(/<b>(ARQ|DFC|DFD|DFI|MCD|MCO|MC|MI|MD|EI|ED|DC)<\/b>:/g,(m,b)=>'<b>'+_may(_PNOM[b])+'</b>:'); }
+// Lo mismo que hace un rato, palabra por palabra: se nota que es una máquina
+function hbRepite(q,R){
+  if(_hbNo||!R.length) return R; const c=hbCx(q), li=t=>t.replace(/^(Lo mismo que le dije recién: |Como le decía, |Sigue igual: )/,'').toLowerCase(), h=hbHilo(q).slice(-9).filter(m=>m.from!=='me').map(m=>li(m.txt)); if(!h.includes(li(R[0]))) return R;
+  c.rp=(c.rp||0)+1; const x=R[0]; return [['Lo mismo que le dije recién: ','Como le decía, ','Sigue igual: '][c.rp%3]+(/^[A-ZÁÉÍÓÚ][a-záéíóú]/.test(x)?x.charAt(0).toLowerCase()+x.slice(1):x)].concat(R.slice(1).filter(y=>!h.includes(li(y)))); }
+// <<fin fase 172>>
 try{ soloDtInstalar(); }catch(e){ console.error('soloDt',e); }
 try{ modoInstalar(); }catch(e){ console.error('modoInstalar',e); }
 
@@ -51329,18 +51724,18 @@ function gesPresu(k,p){ const A=gesEst().a[k]; if(!A) return; A.p=p; saveSoon();
 function gesMueve(k,d){ const A=gesEst().a[k]; if(A) A.n=Math.round(Math.max(5,Math.min(98,A.n+d))*10)/10; }
 const gM=v=>Math.round(Math.max(0.03,v*gesEsc())*100)/100;
 function gesSemana(){
-  if(!G||modoDT()) return; const E=gesEst(), S=_semN(); if(E.s===S) return; E.s=S;
+  if(!G) return; const E=gesEst(), S=_semN(); if(E.s===S) return; E.s=S;
   Object.keys(GES).forEach(k=>{ const A=E.a[k], o=F160G.OBJ[A.p]; if(A.p===1&&Math.abs(A.n-60)<0.6) A.n=60; else A.n=Math.round((A.n+(o-A.n)*F160G.PASO)*10)/10; });
   const e=gesE('social'); if(e) G.fanMood=Math.max(0,Math.min(100,Math.round(((G.fanMood===undefined?55:G.fanMood)+e*0.35)*10)/10));
   if(E.clau&&E.clau<S) E.clau=0;
   E.as=E.as.filter(x=>{ if(S-x.s<F160G.VENCE) return true; const T=ASU[x.k]; if(T){ const O=T.ops(x), o=O[T.def===undefined?O.length-1:T.def]; const t=o[2](); E.h.unshift({w:G.week,t:_may(T.t(x))+'. No contestaste: '+t.charAt(0).toLowerCase()+t.slice(1)}); G.boardConf=Math.max(0,(G.boardConf||50)-2); addPhoneMsg('board','Secretaría del Club',`Nadie se ocupó de <b>${T.t(x).toLowerCase()}</b>. ${t} La comisión lo anotó.`,'🏛️',{gotoTab:'ges'}); } return false; });
   if((G.week||1)<2||E.as.length>=F160G.MAX) return;
   const flo=Object.keys(GES).filter(k=>E.a[k].n<45).length; if(Math.random()>=F160G.PROB+flo*0.035) return;
-  const L=Object.keys(ASU).filter(k=>{ const T=ASU[k], u=E.ult[k]; return !(u&&S-u<34)&&!E.as.some(x=>x.k===k)&&(!T.ok||T.ok()); }); if(!L.length) return;
+  const L=Object.keys(ASU).filter(k=>{ const T=ASU[k], u=E.ult[k]; if(modoDT()&&k==='auto') return false; return !(u&&S-u<34)&&!E.as.some(x=>x.k===k)&&(!T.ok||T.ok()); }); if(!L.length) return;
   const pe=k=>{ const T=ASU[k], n=T.a?gesN(T.a):60; return Math.max(0.15,1+(60-n)/22); }; let r=Math.random()*L.reduce((s,k)=>s+pe(k),0), k=L[0]; for(const x of L){ r-=pe(x); if(r<=0){ k=x; break; } }
   gesAsunto(k);
 }
-function gesAsunto(k){ const E=gesEst(), T=ASU[k], x=Object.assign({k,s:_semN(),q:cdNombre()},T.x?T.x():{}); E.as.push(x); E.ult=E.ult||{}; E.ult[k]=x.s; addPhoneMsg('board','Secretaría del Club',`${T.t(x)}. ${T.d(x)}`,'🗂️',{gotoTab:'ges'}); return x; }
+function gesAsunto(k){ const E=gesEst(), T=ASU[k], x=Object.assign({k,s:_semN(),q:cdNombre()},T.x?T.x():{}); E.as.push(x); E.ult=E.ult||{}; E.ult[k]=x.s; if(!modoDT()) addPhoneMsg('board','Secretaría del Club',`${T.t(x)}. ${T.d(x)}`,'🗂️',{gotoTab:'ges'}); return x; }
 function gesResolver(i,j){ const E=gesEst(), x=E.as[i], T=x&&ASU[x.k]; if(!T) return; const o=T.ops(x)[j]; if(!o) return; const m=o[4]||0; if(m>(G.budget||0)){ flash(`No alcanza: hacen falta ${fv(m)}`,'loss'); return; }
   E.as.splice(i,1); const t=o[2](); E.h.unshift({w:G.week,t}); if(E.h.length>14) E.h.length=14; lg('🗂️',t); flash(t,o[3]?'draw':'win'); saveSoon(); updateUI(); rGestion(); }
 const gG=(m,det)=>{ G.budget=_r2((G.budget||0)-m); finAnota('otros_out',m,det); }, gI=(m,det)=>{ G.budget=_r2((G.budget||0)+m); finAnota('otros_in',m,det); }, gF=d=>{ G.fanMood=Math.max(0,Math.min(100,(G.fanMood===undefined?55:G.fanMood)+d)); }, gC=d=>{ G.boardConf=Math.max(0,Math.min(100,(G.boardConf===undefined?50:G.boardConf)+d)); };
@@ -51416,7 +51811,9 @@ Object.assign(CD_PROPS,{
 const _gCol=n=>n>=70?'var(--green)':n>=45?'var(--gold)':'var(--red)';
 function rGestion(){
   const el=document.getElementById('gesBox'); if(!el||!G) return; const dt=modoDT(), E=gesEst();
-  if(dt){ el.innerHTML=`<div class="fx-sec"><h3>De esto se ocupa ${_esc(presIA().name)}</h3><p class="fx-n">El estadio, los socios, la seguridad y el resto del club los maneja el presidente. Si necesitás algo para el equipo, pedíselo.</p><div class="fx-bt"><button class="btn bg" onclick="hablar('pres')">Hablar con el presidente</button></div></div>`; return; }
+  if(dt){ el.innerHTML=`<div class="fx-sec"><h3>De esto se ocupa ${_esc(presIA().name)}</h3><p class="fx-n">El estadio, los socios, la seguridad y el resto del club los maneja el presidente. Si necesitás algo para el equipo, pedíselo.</p><div class="fx-bt"><button class="btn bg" onclick="hablar('pres')">Hablar con el presidente</button></div></div>
+    <div class="fx-sec"><h3>Lo que hizo</h3>${presHizoHTML(10)}</div>
+    <div class="fx-sec"><h3>Cómo están las áreas</h3>${Object.keys(GES).map(k=>{ const A=E.a[k], X=GES[k]; return `<div class="ge-a"><div class="ge-t"><b>${X.n}</b><span>${X.q}</span></div><div class="ge-n"><div class="ge-b"><i style="width:${A.n}%;background:${_gCol(A.n)}"></i></div><em>${Math.round(A.n)}</em><span>${X.fx(gesE(k))}</span></div><span class="fx-v">Presupuesto ${['ajustado','normal','fuerte'][A.p]}</span></div>`; }).join('')}</div>${hisHTML()}`; return; }
   const m=gesMes(), pro=Object.keys(GES).reduce((s,k)=>s+E.a[k].n,0)/7;
   el.innerHTML=`<div class="fx-ct"><div><b style="color:${_gCol(pro)}">${Math.round(pro)}</b><span>estado general del club</span></div><div><b>${m>0?'−':m<0?'+':''}${fv(Math.abs(m))}</b><span>por mes, contra el presupuesto normal</span></div><div><b>${E.as.length}</b><span>${E.as.length===1?'asunto espera':'asuntos esperan'} respuesta</span></div><div><b>${Math.round(autoridad())}</b><span>autoridad</span></div></div>
     ${E.as.length?`<div class="fx-sec"><h3>Para resolver</h3>${E.as.map((x,i)=>{ const T=ASU[x.k]; if(!T) return ''; const q=F160G.VENCE-(_semN()-x.s); return `<div class="ge-as"><b>${_esc(T.t(x))}</b><p>${T.d(x)} <span>${q<=1?'Se resuelve solo esta semana.':`Tenés ${q} semanas.`}</span></p><div class="ge-ops">${T.ops(x).map((o,j)=>`<button class="ge-op${o[3]?' mal':''}" ${(o[4]||0)>(G.budget||0)?'disabled':''} onclick="gesResolver(${i},${j})"><b>${_esc(o[0])}</b><span>${o[1]}</span></button>`).join('')}</div></div>`; }).join('')}</div>`:''}
@@ -51555,8 +51952,8 @@ function spnBuscar(cat){
 function spnDia(){
   const B=G.spnBus; if(!B||chHoy()<B.d) return; G.spnBus=null; if((G.sponsors||[]).some(s=>s.cat===B.cat)) return;
   const L=_spCand(B.cat).filter(s=>!ofertasSponsor().some(o=>o.id===s.id)).sort(()=>Math.random()-0.5).slice(0,Math.random()<0.55?2:1);
-  if(!L.length){ addPhoneMsg('board','Gerencia de Marketing',`Para ${B.cat.toLowerCase()} no encontramos a nadie: con nuestra reputación hoy no nos atienden.`,'📣',{gotoTab:'pat'}); return; }
-  G.sponsorOffers=ofertasSponsor().concat(L.map(spnNueva)); addPhoneMsg('board','Gerencia de Marketing',L.length>1?`Conseguimos dos interesadas para ${B.cat.toLowerCase()}: <b>${L.map(sponName).join('</b> y <b>')}</b>. Que compitan.`:`<b>${sponName(L[0])}</b> se sentaría a hablar por ${B.cat.toLowerCase()}. Paga ${fv(sponIncome(L[0]))} por semana.`,'📣',{gotoTab:'pat'});
+  if(!L.length){ if(!modoDT()) addPhoneMsg('board','Gerencia de Marketing',`Para ${B.cat.toLowerCase()} no encontramos a nadie: con nuestra reputación hoy no nos atienden.`,'📣',{gotoTab:'pat'}); return; }
+  G.sponsorOffers=ofertasSponsor().concat(L.map(spnNueva)); if(!modoDT()) addPhoneMsg('board','Gerencia de Marketing',L.length>1?`Conseguimos dos interesadas para ${B.cat.toLowerCase()}: <b>${L.map(sponName).join('</b> y <b>')}</b>. Que compitan.`:`<b>${sponName(L[0])}</b> se sentaría a hablar por ${B.cat.toLowerCase()}. Paga ${fv(sponIncome(L[0]))} por semana.`,'📣',{gotoTab:'pat'});
 }
 // ─── la relación, semana a semana ───
 function spnRel(s,d){ s.rel=Math.round(Math.max(0,Math.min(100,(s.rel===undefined?SPX.REL:s.rel)+d))*10)/10; }

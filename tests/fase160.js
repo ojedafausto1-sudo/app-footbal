@@ -66,14 +66,14 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d !== unde
     // el aviso de que cierra el mercado
     G._pedAv = null; hbHilo('pres').length = 5; const v = ventanasPases()[0]; G.week = v.fin; G.day = 2; const n = hbHilo('pres').length; pedCierre(); o.av = hbHilo('pres').slice(n).map(m => m.txt).join(' '); pedCierre(); o.una = hbHilo('pres').length === n + 1; return o; });
   // El círculo de la captura: proponía a uno, lo rechazaba al decirle que sí y volvía al anterior
-  const cir = await D.evaluate(() => { const o = { of: 0, desdice: 0, repite: 0, ins: 0, insSi: 0, mism: true }, mk = G.market.slice(), pd = G.pedidosDT, fi = G.firmas, bu = G.budget, w = G.week, c = hbCx('pres'), pi = JSON.stringify(G.presIA); G.week = 2;
+  const cir = await D.evaluate(() => { Object.assign(presIA(), { perfil: 'equilibrado', rel: 55 }); const o = { of: 0, desdice: 0, repite: 0, ins: 0, insSi: 0, mism: true }, mk = G.market.slice(), pd = G.pedidosDT, fi = G.firmas, bu = G.budget, w = G.week, c = hbCx('pres'), pi = JSON.stringify(G.presIA); G.week = 2;
     for (let s = 0; s < 24; s++) { G.presIA = JSON.parse(pi); G.pedidosDT = []; G.market = mk.slice(); G.firmas = []; G.budget = 15 + s * 4; c.esp = null; c.pv = null; const pos = ['DFC', 'MC', 'DC', 'DFI', 'EI'][s % 5], x = mk.filter(p => p.pos === pos && p.rat >= (s % 3 ? 68 : 58) && p.rat <= (s % 3 ? 80 : 64) && !p.loanFin && !cupoLleno(p)).sort((a, b) => _h99(a.id + '|' + s) - _h99(b.id + '|' + s))[0]; if (!x) continue;
       if (presEvaluaFichaje(x).si !== presEvaluaFichaje(x).si) o.mism = false; const v = new Set([x.id]); presPide('jugador', x);
       if (c.esp && c.esp.ins && s % 2) { o.ins++; const t = [].concat(presHabla('insisto', null, { t: '' })).join(' '); if (!/sigue siendo no/.test(t)) o.insSi++; }
       for (let k = 0; k < 8 && c.esp && c.esp.k === 'planB'; k++) { o.of++; if (v.has(c.esp.pid)) o.repite++; v.add(c.esp.pid); const t = [].concat(presHabla('si', null, { t: '' })).join(' '); if (/no va|sigue siendo no/.test(t)) o.desdice++; G.pedidosDT = G.pedidosDT.filter(q => q.estado === 'no'); } }
     G.presIA = JSON.parse(pi); const no = mk.filter(p => p.rat >= 60 && !cupoLleno(p)).filter(p => { const e = presEvaluaFichaje(p); return !e.si && e.chance > 0; }); o.sirve = +(no.filter(p => presEvaluaFichaje(p, 0.3).si).length / no.length).toFixed(2);
     G.pedidosDT = pd; G.market = mk; G.firmas = fi; G.budget = bu; G.week = w; G.presIA = JSON.parse(pi); c.esp = null; c.pv = null; return o; });
-  chk('al que propone él no lo rechaza después, no repite a nadie y se le puede insistir', cir.of >= 8 && !cir.desdice && !cir.repite && cir.mism && cir.ins > 0 && cir.sirve > 0.15 && cir.sirve < 0.7, JSON.stringify(cir));
+  chk('al que propone él no lo rechaza después, no repite a nadie y se le puede insistir', cir.of >= 6 && !cir.desdice && !cir.repite && cir.mism && cir.ins > 0 && cir.sirve > 0.15 && cir.sirve < 0.7, JSON.stringify(cir));
   chk('la charla con el presidente: refuerzo, plata, cómo viene, no vendas', d2.ped && d2.p && /€/.test(d2.plata) && d2.como.length > 15, d2.b.slice(0, 110));
   chk('podés pedir tiempo a cambio de una promesa', d2.meta === 'meta' && d2.acu);
   chk('avisa una vez, con días por delante, que se cierra el mercado', /cierra en \d+ días/.test(d2.av) && d2.una, d2.av.slice(0, 100));

@@ -40,7 +40,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase172` |
 
 ## Formato de `players-db.js`
 
@@ -13153,6 +13153,26 @@ letra grande y un jugador nuestro de cuerpo entero.
   página de 980 y pantalla de 412 (v171).
 
 `tests/fase170.js`, **32 checks**.
+
+## Fase 172: siendo DT, un presidente que trabaja, te banca y te entiende
+
+El presidente: *"me gustaría que la charla con el presidente o DT sea más fluida; te destituyen muy rápido, ni había jugado 5 partidos; y en el modo DT
+el presidente no vende ni hace cosas de la administración del club"*. (La 171 es la del partido, en curso.)
+
+- **Te echaban por hablar**: cada pedido de más, cada queja y hasta que ÉL vendiera a un titular restaban, sin piso, y en 12 era el final sin aviso. `presRel(d,motivo,cancha)`:
+  lo que no es la cancha resta 4 por mes como mucho y nunca baja de 30; los primeros 8 partidos, perder pesa la mitad y no te echa nadie; después, con 22 o menos,
+  **ultimátum** (`P.ult`, tantos puntos en 4 partidos). Perdiendo siempre llega en la fecha ~22. Si vende a uno que pediste no vender, **suma** (te debe una). `presPerdona` devuelve la partida al que quedó afuera con la regla vieja.
+- **El presidente trabaja todos los días** (`presDia`, desde `negotiationsTick`; antes sólo en el bloque semanal, que en pretemporada no corre): contesta ofertas al otro día, regatea, **por un titular te
+  pregunta** y espera tres; pone en venta lo que sobra (`sobran`), cede pibes, sale a buscar si falta alguien, obras, áreas y asuntos (`gesSemana` ahora corre también en modo DT), sponsors, entradas, campaña, cuerpo técnico, banco. Todo queda en `P.hizo` y se ve en Gestión, Presidencia y la charla; una vez por mes lo cuenta. En las ofertas ya no hay Aceptar / Rechazar: opinás.
+- Los días que faltaban antes de un amistoso simulado también pasan (`_amisCerrar`).
+- Nadie ofrece 400M: arriba de `OFERTAZA_TOPE` la oferta no solicitada crece un quinto.
+- **La charla** (`HB172`, `hbTexto`, los dos roles): de 24 frases normales no entendía 16, "el domingo" era Mario Domingo, "jaja" era Jajá y **"no me vendas a Paredes" lo ponía en venta**. Parte el mensaje en ideas, tiene ~50 temas por rol con datos, sigue el hilo («¿quién sería?», «me sirve», «¿cuánto pide?»), no repite con las mismas palabras y, si no entiende, pregunta. Un tema nuevo va en `HB172.pres` / `HB172.dt` (`[clave, expresión, función]`), y una frase de prueba en `tests/fase172.js`.
+- ⚠️ **Las frases con las que se arma siempre dan bien**: con 40 nuevas fallaba 3 de cada 10 (y «¿por qué vendiste a X?» lo ponía en venta). Se midió con cuatro tandas escritas sin mirar las reglas; la última, 34 de 40 de primera. Si ningún tema la agarra, `hbAdivina` mira de qué son las palabras (`HB_VOC`) y contesta «Si es por…»: **sólo contesta, nunca vende ni pide nada**. Y si no, `hbPerdido` cuenta algo cierto y pregunta.
+- ⚠️ Una función nueva con el nombre de una vieja la pisa sin avisar: `presOpina` rompió «¿Cómo ve mi trabajo?». El test revisa que no haya dos iguales.
+- ⚠️ La caja de texto **no se vuelve a crear** en cada mensaje: en el celular se cerraba el teclado. `hbPinta` / `hbCel` cambian sólo el hilo y los botones.
+- `hbPos` muestra "lateral izquierdo" donde el texto guardado dice "un DFI".
+
+`tests/fase172.js`, **35 checks**.
 
 ## Deploy
 

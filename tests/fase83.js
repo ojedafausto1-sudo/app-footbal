@@ -102,7 +102,8 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     gTab('pres'); try { rPresTab(); } catch (e) { }
     o.card = !!document.getElementById('presDespacho');
     // si la relación se cae, te echa el presidente
-    G.presIA.rel = 5; weeklyPresIA(); o.echado = juegoTerminado();
+    // Fase 172: primero un ultimátum; si no saca los puntos, ahí se termina
+    G.presIA.rel = 5; G.presIA.pj = 12; weeklyPresIA(); o.aviso = !!G.presIA.ult && !juegoTerminado(); for (let i = 0; i < 4; i++) presResultado('L'); weeklyPresIA(); o.echado = o.aviso && juegoTerminado();
     return o;
   }, ARRANCA('boca', 'dt'));
   chk('arrancando como DT: el técnico sos vos y el presidente es de la IA', d.modo === 'dt' && d.mine && d.pres);
@@ -116,7 +117,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('renueva solo al que juega', d.renovo);
   chk('los dilemas del club los resuelve él, no frenan tu partida', d.dilema);
   chk('la pestaña Presidente muestra el despacho con tus pedidos', d.card);
-  chk('con la relación en el piso, el presidente te echa', d.echado);
+  chk('con la relación en el piso te da un ultimátum y, si no lo cumplís, te echa', d.echado);
 
   const pm = await pg.evaluate((A) => {
     eval(A); const o = {};
