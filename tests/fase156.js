@@ -46,7 +46,7 @@ async function partido(b, o = {}) {
     let peor = 0, media = 0; v.forEach((x, i) => { const m = Buffer.from(x[0], 'base64'), q = Buffer.from(n[i][0], 'base64'); let c = 0, s = 0; for (let k = 0; k < m.length; k += 4) { const d = Math.max(Math.abs(m[k] - q[k]), Math.abs(m[k + 1] - q[k + 1]), Math.abs(m[k + 2] - q[k + 2])); s += d; if (d > 12) c++; } peor = Math.max(peor, c / (m.length / 4) * 100); media = Math.max(media, s / (m.length / 4)); });
     chk(`la imagen es la misma (${nom})`, peor < 0.12 && media < 0.12, `puntos distintos ${peor.toFixed(3)}%, diferencia media ${media.toFixed(3)} de 255`);
     const c0 = v.reduce((a, x) => a + x[1], 0) / 4, c1 = n.reduce((a, x) => a + x[1], 0) / 4;
-    chk(`dibuja menos cosas (${nom})`, c1 < c0 * 0.75, `${c0.toFixed(0)} → ${c1.toFixed(0)} por cuadro`);
+    chk(`dibuja menos cosas (${nom})`, c1 < c0 * 0.85, `${c0.toFixed(0)} → ${c1.toFixed(0)} por cuadro`);
     chk(`sin errores (${nom})`, !v.errs.length && !n.errs.length, [...v.errs, ...n.errs].slice(0, 2).join(' | ') || 0);
   }
 

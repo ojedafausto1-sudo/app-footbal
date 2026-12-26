@@ -13,7 +13,8 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
 
   console.log('\n═══ LA PRESENTACIÓN ═══');
   const I = await pg.evaluate(async () => {
-    const o = { abre: await abre() }, f = FM, pos0 = f.my.concat(f.opp).map(p => p.x + ',' + p.y).join(); o.real = fm143Intro(f, 16); o.cartel = (document.querySelector('#f3-intro') || {}).innerText || ''; const ks = new Set(); for (const t of [0.5, 2, 4, 6.5]) { f._intro143.t = t; fm143IntroDibuja(f); ks.add(_FM3.cine && _FM3.cine.k); } o.ks = [...ks].join(); o.quietos = pos0 === f.my.concat(f.opp).map(p => p.x + ',' + p.y).join();
+    const o = { abre: await abre() }, f = FM; if (!f._intro143) Object.assign(f, { _introOk: false, phase: 'kickoff', phaseT: 0, ticks: 0 });   // con la máquina cargada ya habían pasado cuadros
+    const pos0 = f.my.concat(f.opp).map(p => p.x + ',' + p.y).join(); o.real = fm143Intro(f, 16); o.cartel = (document.querySelector('#f3-intro') || {}).innerText || ''; const ks = new Set(); for (const t of [0.5, 2, 4, 6.5]) { f._intro143.t = t; fm143IntroDibuja(f); ks.add(_FM3.cine && _FM3.cine.k); } o.ks = [...ks].join(); o.quietos = pos0 === f.my.concat(f.opp).map(p => p.x + ',' + p.y).join();
     f._intro143.t = 99; o.termina = fm143Intro(f, 16) === false && !document.getElementById('f3-intro'); o.unaVez = fm143Intro(f, 16) === false; return o;
   });
   chk('hay drone y equipos formados, con el cartel', I.abre && I.real && I.ks === 'dron,fila' && /Boca Juniors/.test(I.cartel) && /Saltar/.test(I.cartel), I.ks);
@@ -54,7 +55,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
     const H = {}; for (let i = 0; i < 300; i++) H[fmHora143({ home: 'A' + i, away: 'B', week: i, comp: 'x' })] = (H[fmHora143({ home: 'A' + i, away: 'B', week: i, comp: 'x' })] || 0) + 1; o.H = H; o.fija = fmHora143({ home: 'Boca', away: 'River', week: 3, comp: 'Liga' }) === fmHora143({ home: 'Boca', away: 'River', week: 3, comp: 'Liga' });
     o.vidrio = [...document.querySelectorAll('#fm-ov *')].filter(e => { const c = getComputedStyle(e); return (c.backdropFilter && c.backdropFilter !== 'none') && /fm-dls|f3-/.test(e.className + ''); }).length; return o;
   });
-  chk('pasto, gente en las butacas y el borde del campo', E.pasto === 1 && E.N.gente143 === 1 && E.N.borde143 === 1, JSON.stringify(E.N));
+  chk('pasto, gente en las butacas y el borde del campo', E.pasto === 1 && E.N.gente143 >= 1 && E.N.borde143 === 1, JSON.stringify(E.N));
   chk('un estadio de varias bandejas tiene palcos; uno chico, no', E.pal[0] >= 2 && E.pal[1] === 0, E.pal.join(' y '));
   chk('los sombreadores compilan', E.gl === 0 && E.prog);
   chk('dibujar no gasta azar', E.azar === 0, E.azar);
