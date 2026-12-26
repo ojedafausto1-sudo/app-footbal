@@ -13051,7 +13051,7 @@ El presidente mandó 19 videos de referencia: *"mejorar la jugabilidad, las cine
 - **Primer plano** del que la erró y cartel con el nombre ("Gol, 2 en el partido" · "La erró, desde 18 m").
 - Balance, 72 partidos por lado: goles 1,62 → 1,54 (26 suben, 26 bajan), remates 8,1 → 8,4, pases 76 → 78.
 
-`tests/fase164.js`, **23 checks** (~30 s). 🛑 Sin medir en un celular de verdad.
+`tests/fase164.js`, **24 checks** (~30 s). 🛑 Sin medir en un celular de verdad.
 
 ## Deploy
 

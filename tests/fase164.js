@@ -117,6 +117,10 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   const D = await w.evaluate(() => { Math.random = _rng(3); let k = 0; while (FM.phase !== 'done' && k++ < 9000) fmTick(1); FM.lastTs = _T; for (let i = 0; i < 30; i++) cuadro(); return { m: FM.minute, on: _FM3.on, nan: FM.my.concat(FM.opp, [FM.ball]).some(q => !isFinite(q.x) || !isFinite(q.y)) }; });
   chk('en 2D también corre', !D.on && D.m > 20 && !D.nan, "minuto " + D.m);
   await w.close();
+  const y = await b.newPage({ viewport: { width: 390, height: 700 } }); await y.goto(F);
+  const A = await y.evaluate(() => { document.getElementById('teamSelect').style.display = 'none'; startGame('boca'); autoFill(); try { preseasonSaltear(); closeMod(); } catch (e) { } G.calendar.forEach(x => { if (x.friendly) x.played = true; }); G.week = G.calendar.find(x => !x.played).week; G.day = 7; const R = window.requestAnimationFrame; window.requestAnimationFrame = cb => { if (!window._arm) { window._arm = 1; cb(performance.now()); window._arm = 0; } return 0; }; startFullMatch(false); window.requestAnimationFrame = R; const e = document.getElementById('fm-help'); e.scrollTop = 0; return { top: e.firstElementChild.getBoundingClientRect().top - e.getBoundingClientRect().top, alto: e.scrollHeight, ve: e.clientHeight }; });
+  chk('la ayuda de los controles se lee entera en el celular', A.alto > A.ve && A.top >= 0, 'arranca en ' + A.top.toFixed(0) + ' px');
+  await y.close();
   chk('0 errores de página', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close();
   console.log(`\n${fail ? '❌' : '✅'} ${ok} en verde · ${fail} en rojo`); process.exit(fail ? 1 : 0);
