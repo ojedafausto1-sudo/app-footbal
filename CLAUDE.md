@@ -32,6 +32,8 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `tools/fusionar-base.js` | **Integrar una extracción nueva** (Fase 158): `node tools/fusionar-base.js <players_sportdb.csv o .js> <dts-db.js> [--escribir]`. Nunca pises `players-db.js` a mano. Después: `tools/hist-valores.js --escribir` (usa los valores de hoy), `tools/trayectorias.js`, `tools/prestamos.js`, `tools/dts-anios.js`, `tools/online-clubes.js` y `tools/online-historicas.js` |
 | `prestamos.js` + `tools/prestamos.js` | Quién está a préstamo cada temporada y de quién es (Fase 158), **generado** |
 | `extractor.html` | Herramienta para bajar datos de SportDB/Transfermarkt |
+| `datos-hist.js` + `tools/datos-abiertos.js` | Técnicos y préstamos reales de 2000 a 2025 (Fase 179), **generado**. La misma herramienta pone en los `players-hist-*.js` el valor real y las estadísticas. `node --max-old-space-size=8000 tools/datos-abiertos.js <carpeta con los csv> --escribir`; después `tools/hist-valores.js --escribir` y `tools/online-historicas.js` |
+| `netlify/functions/tm.mjs` + `online/tm-fuente.mjs` | Las páginas de Transfermarkt para el extractor, en el mismo sitio (`/api/tm`). Es una **copia** del Worker: después de tocarlo, `node tools/copiar-worker.js` |
 | `netlify/functions/sportdb.js` | Proxy (soporta transfermarkt, flashscore, tmapi, tmcoach) |
 | `netlify/functions/kit.js` | Dibuja camisetas y escudos en PNG para cargarlos en otro juego (Fase 108). `/kit/<c1>-<c2>-<tipo>.png` |
 | `cloudflare-worker/sportdb-cache.js` | Mismo proxy + caché KV, desde la Fase 116 las **salas online** del Draft (`api=sala`) y desde la 138 las estadísticas por temporada (`api=tmleist`). El usuario lo tiene desplegado: **hay que volver a pegarlo en Cloudflare** para tener la 138 |
@@ -45,7 +47,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179` |
 
 ## Formato de `players-db.js`
 
@@ -13312,6 +13314,31 @@ llamarse igual que otro (João Pedro, Estêvão, Luis Díaz, Sávio, Salah…). 
 su segunda nacionalidad. No trajo préstamos ni estadísticas (falta el Worker nuevo) ni el ascenso argentino (36 clubes de la base anterior). Las cartas del Draft no se regeneraron.
 
 `tests/fase178.js`, **11 checks** (~10 s): contraste, letra, botones y ancho en 34 pantallas × compu y celular × día y noche.
+
+## Fase 179 (v179): los cedidos, los técnicos y las estadísticas de verdad (2000-2025)
+
+El presidente: *"¿tiene lo de los préstamos? no me deja extraer los históricos porque hay muchos con nombres repetidos; quiero traer los DTs, los cedidos y las stats"*.
+
+- **Ya no hace falta extraer los históricos.** Salen de un repo público con los datos de Transfermarkt (`salimt/football-datasets`, hasta septiembre de 2025; 233 MB,
+  no están en el repo; `transfer_history` y `player_performances` son Git LFS y se bajan de `media.githubusercontent.com`). `tools/datos-abiertos.js` cruza a cada jugador por nombre + año de
+  nacimiento y a cada **club por sus jugadores** (el id de equipo que más se repite en el plantel), nunca por parecido de nombre. Encuentra al 59% (faltan sobre todo retirados: Batistuta, Toni,
+  Sneijder); el que falta queda como estaba.
+- **Valor real** en 258.000 fichas: `r[20]=3` (o `4` si el traspaso guardado en r[19] era de un pase futuro). `hist-valores.js` no las toca y las usa de ancla: el error de lo que sigue estimado baja
+  de 0,43 a 0,40. ⚠️ Antes de 2004 no hay valores: 2000-2002 siguen reconstruidos.
+  ⚠️ En las ligas de año calendario el archivo «2019» trae el plantel de **2020** con valores de enero de 2019 (así lo sirve Transfermarkt): se toman todos a julio del año siguiente.
+- **`INFL_TABLA` se volvió a medir** con eso: de 2017 en adelante corregía de más.
+- **Estadísticas de la temporada anterior** en r[13-15]. ⚠️ Al caro se le pide más (`statsEsp`): el precio ya cuenta que hace goles, y sin eso había 54 jugadores en 91 en 2014 (ahora 21).
+  Los minutos de esos datos están mal (pierden los miles) y no se usan.
+- **23.400 préstamos** (Tévez en el United del West Ham, Riquelme en el Villarreal del Barcelona, Casemiro en Porto): `datos-hist.js` completa `window.PRESTAMOS`. Se baja al elegir un año viejo.
+- **El técnico de cada club** (`dtHistPoner`, al arrancar): es el ÚLTIMO de esa temporada (Everton 2021, Lampard). `DT_EPOCA` manda. El que todavía no había dirigido nunca no aparece (`dtHistPrimero`).
+- **La temporada de HOY no sale de ahí**: cedidos y stats los trae el extractor (`tmExtras`). ⚠️ El `.js` de la extracción **nunca escribía la columna del préstamo**: con el `.csv` sí.
+
+**El extractor** (nombres repetidos): sigue a los clubes por **id** (por nombre, el Racing uruguayo le cambiaba la liga al de Avellaneda); un ID de 2ª que contesta los mismos clubes se saltea (antes la
+liga entera quedaba con la etiqueta de abajo); dos tocayos en un plantel son dos; y baja **un solo .zip con fecha** en vez de un archivo por año que choca con los de antes. Técnicos por temporada:
+`api=tmdts` (🛑 el lector no se pudo probar contra el sitio: mirá `diag`). **No hay que pegar más el Worker**: `/api/tm` es el mismo código en Netlify (va por POST, porque el service worker guarda los GET).
+⚠️ Las estadísticas dependen de que Transfermarkt conteste esa página (Fase 152).
+
+`tests/fase179.js`, **22 checks** (~25 s).
 
 ## Deploy
 
