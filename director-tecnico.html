@@ -32093,7 +32093,7 @@ var FM171={ on:true, anchoA:48, anchoD:38, corA:0.30, corD:0.33,
   vuelveM:9, vuelvePica:20, vuelveA:18, peligro:0.42, hondo:6.5, cubre:0.45,
   ms:2.235, arranca:2.2, llega:0.8, minV:1.0, T:6, trote:3, corre:5.2, pica:7,   // m/s por px/tick · metros · y a cuántos m/s va: mínimo + lo que le falta / T, con tope
   esperaM:2, esperaH:2, contraN:3, delR:0.5, delDesde:0.5, delM:8, delPica:14, areaDel:0.52, areaMed:0.56, areaPica:5, empuja:0, bl:0.025,
-  afueraLat:8, afueraD:42, afueraY:0.41, fondo:6, abreP:260, raHz:0.05, espD:24, centroN:3, centroEsp:170, rivEsp:11 };   // por afuera: desde dónde encara la raya, hasta dónde llega, cuánto se la busca y con cuántos en el área sale el centro   // m/s por px/tick · metros · segundos · m/s
+  afueraLat:8, afueraD:42, afueraY:0.41, fondo:6, abreP:260, raHz:0.05, espD:24, centroN:3, centroEsp:170, rivEsp:11, TL:12, minL:0.8, lejos:26 };   // por afuera: desde dónde encara la raya, hasta dónde llega, cuánto se la busca y con cuántos en el área sale el centro   // m/s por px/tick · metros · segundos · m/s
 function fm171Hum(f,team){ return team==='opp'&&!f.watch&&!f._auto; }   // el rival de una persona
 function fm171Orden(f,team,E,aR){
   const C=f._or171||(f._or171={}), h=C[team]; if(h&&h.a===aR&&f.ticks-h.t<60&&f.ticks>=h.t) return h.m;
@@ -32137,7 +32137,7 @@ function fm171Cerca(x,y,hx,hy,k,O){ const R=FM171.cerca[k]*fmPxM, dx=x-hx, dy=y-
 function fm171Ir(p,dx,dy,dt,tope){
   const K=FM171, D=Math.hypot(dx,dy), m=D/fmPxM, v=Math.hypot(p.vx||0,p.vy||0), q9=K.ms; if(p._tiradoT>0){ fmMove(p,dx,dy,dt,0.07); return; }
   if(m<(p._mv142?K.llega:K.arranca)){ p._mv142=0; const q=Math.pow(0.90,dt); p.vx=(p.vx||0)*q; p.vy=(p.vy||0)*q; p.x+=p.vx*dt; p.y+=p.vy*dt; return; }
-  p._mv142=1; const st=p.stam===undefined?100:p.stam, base=p.spd*(0.72+0.28*(st/100))*(p.acel||1)*q9, want=Math.min(tope,K.minV+m/(tope>K.trote?1.5:K.T)); if(tope>5&&m>5&&FM.phase==='play') pide153(p);
+  p._mv142=1; const st=p.stam===undefined?100:p.stam, base=p.spd*(0.72+0.28*(st/100))*(p.acel||1)*q9, want=Math.min(tope,tope>K.trote?K.minV+m/1.5:p._le171?K.minL+m/K.TL:K.minV+m/K.T); if(tope>5&&m>5&&FM.phase==='play') pide153(p);
   let ux=dx/D, uy=dy/D;
   if(v>0.35){ const a0=Math.atan2(p.vy,p.vx); let da=Math.atan2(uy,ux)-a0; if(da>Math.PI)da-=6.283185; if(da<-Math.PI)da+=6.283185;
     if(Math.abs(da)>2.1&&v>0.8){ const q=Math.pow(0.90,dt); p.vx*=q; p.vy*=q; p.x+=p.vx*dt; p.y+=p.vy*dt; return; }
@@ -32146,7 +32146,7 @@ function fm171Ir(p,dx,dy,dt,tope){
 }
 // atacando: al trote, salvo que venga atrasado y la jugada ya esté llegando
 function fm171Va(p,dx,dy,dt,acc,falta,bp,bd,area,def,tr){
-  const K=FM171, m=falta/fmPxM; let v=K.trote;
+  const K=FM171, m=falta/fmPxM; let v=K.trote; p._le171=!area&&bd>K.lejos*fmPxM&&(p._r154<0.4||bp<0.42);   // atacando camina el que quedó atrás; el que tiene que llegar, no
   if(area&&bp>0.68&&m>K.areaPica) v=K.pica;                  // viene la jugada al área: ahí sí, a fondo
   else if(!def&&p._r154>K.delR&&bp>K.delDesde&&m>K.delM) v=m>K.delPica?K.pica:K.corre;      // los de arriba sí: cuando la pelota pasa la mitad, van
   else if(area&&m>K.areaM||bp>K.subeDesde&&m>(def?K.defM:K.subeM)||tr&&!def&&m>K.subeM) v=!def&&m>K.sprintM?K.pica:K.corre;
@@ -32154,7 +32154,7 @@ function fm171Va(p,dx,dy,dt,acc,falta,bp,bd,area,def,tr){
 }
 // sin la pelota: corre el que quedó del lado equivocado de la jugada, o cerca del arco propio
 function fm171Vuelve(p,dx,dy,dt,acc,atras,bp,bd,def,marca){
-  const K=FM171, m=atras/fmPxM, pel=bp<K.peligro; let v=K.trote;
+  const K=FM171, m=atras/fmPxM, pel=bp<K.peligro; let v=K.trote; p._le171=bd>K.lejos*fmPxM&&(p._r154>0.6||!pel);
   if(p._r154>0.6){ if(m>K.vuelveA) v=K.corre; else if(marca&&bd<200) v=K.corre; }      // los de arriba no bajan corriendo a cada rato
   else if(m>(pel?4:K.vuelveM)) v=m>(pel?7:K.vuelvePica)?K.pica:K.corre; else if(pel&&bd<420||marca&&bd<200) v=K.corre;
   fm171Ir(p,dx,dy,dt,v);

@@ -3,8 +3,8 @@
 //   NODE_PATH=/opt/node22/lib/node_modules node tests/fase171.js
 const path = require('path'), { chromium } = require('playwright'), { jugadas, jugar } = require('../tools/jugada-real.js');
 let v = 0, x = 0; const chk = (n, c, d) => { c ? v++ : x++; console.log((c ? '  ✓ ' : '  ✗ ') + n + (d !== undefined ? ' — ' + d : '')); };
-// qué parte del tiempo van a más de 4 m/s los que no tienen la pelota
-const corren = tr => { let a = 0, n = 0; for (const s of tr) for (let i = 5; i < s.length; i += 2) { const f = s[i], g = s[i - 5], dt = f.t - g.t; if (dt <= 0 || dt > 1) continue; const m = new Map(g.p.map(p => [p[3], p])); for (const p of f.p) { const q = m.get(p[3]); if (p[2] || !q) continue; const w = Math.hypot(p[0] - q[0], p[1] - q[1]) / dt; if (w > 12) continue; n++; if (w > 4) a++; } } return +(100 * a / n).toFixed(1); };
+// qué parte del tiempo van entre v0 y v1 m/s los que no tienen la pelota
+const van = (tr, v0, v1) => { let a = 0, n = 0; for (const s of tr) for (let i = 5; i < s.length; i += 2) { const f = s[i], g = s[i - 5], dt = f.t - g.t; if (dt <= 0 || dt > 1) continue; const m = new Map(g.p.map(p => [p[3], p])); for (const p of f.p) { const q = m.get(p[3]); if (p[2] || !q) continue; const w = Math.hypot(p[0] - q[0], p[1] - q[1]) / dt; if (w > 12) continue; n++; if (w > v0 && w <= v1) a++; } } return +(100 * a / n).toFixed(1); };
 (async () => {
   const b = await chromium.launch(), errs = [], pg = await b.newPage(); pg.on('pageerror', e => errs.push(e.message));
   await pg.addInitScript(() => { try { localStorage.setItem('dt_fondo3d', '0'); localStorage.setItem('dt_fm3d', '0'); } catch (e) { } }); await pg.goto('file://' + path.join(__dirname, '..', 'director-tecnico.html'));
@@ -23,9 +23,10 @@ const corren = tr => { let a = 0, n = 0; for (const s of tr) for (let i = 5; i <
   chk('la línea del técnico se sigue notando', M.linea > 4, M.linea.toFixed(1) + ' m');
   chk('el rival de una persona sabe que lo es', M.hum === 'false,false | true,false', M.hum); await pg.close();
   const R = []; for (const l of [[1, 2, 3], [4, 5, 6]]) R.push(...await Promise.all(l.flatMap(seed => ['', 'FM171.on=false'].map(set => jugar(b, { n: 4, seed, set })))));
-  const de = i => { const r = R.filter((_, k) => k % 2 === i), T = r.flatMap(z => z.tramos), J = jugadas(T); J.corre = corren(T); J.goles = r.reduce((a, z) => a + z.st.goles, 0) / 6; J.rem = r.reduce((a, z) => a + z.st.shots, 0) / 6; return J; }, A = de(0), B = de(1), K = 'compañeros en el área con la pelota a ';
+  const de = i => { const r = R.filter((_, k) => k % 2 === i), T = r.flatMap(z => z.tramos), J = jugadas(T); J.corre = van(T, 4, 13); J.camina = van(T, 0.6, 2); J.goles = r.reduce((a, z) => a + z.st.goles, 0) / 6; J.rem = r.reduce((a, z) => a + z.st.shots, 0) / 6; return J; }, A = de(0), B = de(1), K = 'compañeros en el área con la pelota a ';
   R.forEach(r => errs.push(...r.errs)); const C = (n, k, f, real) => chk(n, f(A[k], B[k]), B[k] + ' → ' + A[k] + ' (real ' + real + ')');
   C('corren mucho menos', 'corre', (a, z) => a < z * 0.78 && a < 31, '13%');
+  C('y caminan más: el que está lejos de la jugada no trota', 'camina', a => a > 26, '42%');
   C('con la pelota a 16 m del arco llegan más', K + '16 m', (a, z) => a > z + 0.08 && a > 1.6, '2,8-3');
   C('y a 27 m ya están viniendo', K + '27 m', (a, z) => a > z && a > 1.05, '1,8');
   C('los pases siguen llegando', 'pases que llegan %', a => a > 79, '85');
