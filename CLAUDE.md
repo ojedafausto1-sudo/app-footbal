@@ -40,7 +40,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase172`, `fase173` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173` |
 
 ## Formato de `players-db.js`
 
@@ -13154,10 +13154,31 @@ letra grande y un jugador nuestro de cuerpo entero.
 
 `tests/fase170.js`, **32 checks**.
 
+## Fase 171 (v174): cada uno en su lugar, y corren mucho menos
+
+Corríamos el triple que en un partido de verdad y la pelota avanzaba casi igual: cada uno perseguía un lugar que saltaba con cada pase, también a
+40 metros de la jugada. `BL171` sale de los dos partidos de Metrica: a cuántos metros de su arco está cada uno, de atrás para adelante, según dónde está la
+pelota, con ella y sin ella. `fm171Lugar` reemplaza a `fm154Lugar`; `fm171Ir` va a la velocidad que pide lo que le falta (a 5 m, al trote).
+Todo cuelga de `FM171` (`on:false` da la versión anterior, hash por hash).
+
+| 48 partidos por lado, tres grupos de semillas | antes | ahora | real |
+|---|---|---|---|
+| corren (más de 4 m/s) | 40% | **27%** | 13% |
+| compañeros en el área, pelota a 16 m | 1,69 | **1,97** | 2,8-3 |
+| a 27 m | 1,15 | **1,35** | 1,8 |
+| pases que llegan | 81% | 82% | 82-87 |
+| goles · remates | 1,79 · 9,0 | 1,75 · 8,7 | |
+
+- Al cambiar de dueño la pelota, el equipo va pasando de un dibujo al otro (`fm171Pos`); los de arriba tardan más en bajar. Abierto en campo rival se va por la raya, y el centro sale cuando hay tres en el área.
+- ⚠️ **Jugando vos, el rival casi no llegaba** (0,78 → 0,34 goles): esperaba a los suyos con una persona encima y la perdía. Contra una persona espera menos (`rivEsp` 11 m; medido 1 · 5 · 8 · 11 → 0,34 · 0,32 · 0,54 · 0,66). Subirle el remate o bajar al arquero no movía nada: no llegaba a patear. 64 partidos: 1,16 a 0,66 contra 1,41 a 0,81.
+- `empuja` (más gente todavía arriba) empeora: llegan menos.
+
+`tests/fase171.js`, **11 checks** (~3 minutos).
+
 ## Fase 172: siendo DT, un presidente que trabaja, te banca y te entiende
 
 El presidente: *"me gustaría que la charla con el presidente o DT sea más fluida; te destituyen muy rápido, ni había jugado 5 partidos; y en el modo DT
-el presidente no vende ni hace cosas de la administración del club"*. (La 171 es la del partido, en curso.)
+el presidente no vende ni hace cosas de la administración del club"*. (La 171 es la del partido, salió después: v174.)
 
 - **Te echaban por hablar**: cada pedido de más, cada queja y hasta que ÉL vendiera a un titular restaban, sin piso, y en 12 era el final sin aviso. `presRel(d,motivo,cancha)`:
   lo que no es la cancha resta 4 por mes como mucho y nunca baja de 30; los primeros 8 partidos, perder pesa la mitad y no te echa nadie; después, con 22 o menos,
