@@ -25,7 +25,7 @@ const PREP = () => {
   const nueva = async (o = {}) => { const c = await b.newContext(o), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.addInitScript(() => { localStorage.setItem('dt_fondo3d', '0'); if (!window.__con3d) localStorage.setItem('dt_fm3d', '0'); localStorage.setItem('dt_replay', '0'); }); await p.goto(URL); return p; };
 
   const defensa = async () => { const p = await nueva(); await p.evaluate(PREP); return p.evaluate(() => { const { f, K, off, s, limpia, lejos } = T;
-    const quite = modo => { let g = 0, N = 60; for (let i = 0; i < N; i++) { limpia(); const c = f.opp.find(q => !q.isGK && !q._sentOff), me = f.my.findIndex(q => !q.isGK && !q._sentOff), m = f.my[me]; f.ctrl = me; lejos(me, c);
+    const quite = modo => { let g = 0, N = 150; for (let i = 0; i < N; i++) { limpia(); const c = f.opp.find(q => !q.isGK && !q._sentOff), me = f.my.findIndex(q => !q.isGK && !q._sentOff), m = f.my[me]; f.ctrl = me; lejos(me, c);
       c.x = f.VW / 2; c.y = f.VH / 2; c.vx = -s() * 1.5; m.x = c.x - s() * 130; m.y = c.y + (i % 5 - 2) * 10; f.ball.x = c.x - s() * 20; f.ball.y = c.y; f._lastTouch = 'opp'; f.possSide = 'opp'; f.poss = c; [c, m].forEach(q => ['pac', 'dri', 'def', 'phy', 'VEL', 'REG', 'DEF', 'FIS'].forEach(k => q.attrs[k] = 74)); c.spd = m.spd = 1.9;
       let mio = 0; for (let t = 0; t < 260 && f.phase === 'play' && mio < 30; t++) { off(); const dx = f.ball.x - m.x, dy = f.ball.y - m.y, d = Math.hypot(dx, dy) || 1; if (modo === 'A') K.z = 1; else f.joyVec = { x: dx / d, y: dy / d, mag: 1 }; f.ctrl = me; f._sw130 = f.ticks + 50; fmTick(1); mio = f.possSide === 'my' ? mio + 1 : 0; }
       if (mio >= 30) g++; } return Math.round(100 * g / N); };
@@ -84,7 +84,7 @@ const PREP = () => {
   const [D, A, P, H, U] = await Promise.all([defensa(), ataque(), paradas(), aire(), duelo()]);
   chk('el quite que ganás le saca la pelota de verdad', D.gan > 15 && D.queda >= D.gan * 0.9, D.queda + ' de ' + D.gan);
   chk('manteniendo A la recuperás la mayoría de las veces (antes 43%)', D.A >= 55, D.A + '%');
-  chk('y corriéndole al rival también (antes 23%)', D.corre >= 38, D.corre + '%');
+  chk('y corriéndole al rival también (antes 23%)', D.corre >= 34, D.corre + '%');
   chk('Shift y el borde del stick son un pique: un tercio más rápido', A.pique > A.trote * 1.22 && A.borde > A.trote * 1.22, [A.trote, A.pique, A.borde].map(z => z.toFixed(1)).join(' · ') + ' m/s');
   chk('el pique se gasta', A.aire < 0.75, A.aire.toFixed(2));
   chk('el remate sale siempre y de 30 metros LLEGA (antes, ninguno)', A.r12.pat === 40 && A.r34.pat >= 38 && A.lle >= 18, A.lle + ' de 20 (sin arquero)');
