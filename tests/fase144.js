@@ -31,8 +31,8 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
   console.log('\n═══ LAS PANTALLAS ═══');
   const P = await B.evaluate(async () => {
     const o = {}, m = G.calendar.find(x => !x.played), T = e => (e ? e.innerText : '').replace(/\s+/g, ' '), q = s => document.querySelector(s);
-    irTab('ov'); updateUI(); o.cracks = document.querySelectorAll('#hmCracks .cara-g').length; o.a = cracksDe(m).map(p => p && p.name); o.mejor = G.squad.filter(p => !p.injured && !(p.susp > 0)).sort((x, y) => y.rat - x.rat)[0].name;
-    showPreMatch(m); o.once = document.querySelectorAll('.oc-j').length; o.pv = T(q('.pv-cab')); o.cierre = (() => { const c = q('.mclose').getBoundingClientRect(), h = q('.pv-cab').getBoundingClientRect(), M = q('.modal').getBoundingClientRect(); return h.width >= M.width - 6 && c.right <= M.right; })(); closeMod();
+    irTab('ov'); updateUI(); o.cracks = document.querySelectorAll('#hmCracks .cara-f').length; o.a = cracksDe(m).map(p => p && p.name); o.mejor = G.squad.filter(p => !p.injured && !(p.susp > 0)).sort((x, y) => y.rat - x.rat)[0].name;
+    showPreMatch(m); o.once = document.querySelectorAll('.oc-j').length; o.pv = T(q('.pv7-g')); o.cierre = (() => { const c = q('.mclose').getBoundingClientRect(), h = q('.pr170').getBoundingClientRect(), M = q('.modal').getBoundingClientRect(); return h.width >= M.width - 18 && c.right <= M.right; })(); closeMod();
     const f = G.squad.slice().sort((x, y) => y.rat - x.rat)[0]; openP(f.id, true); o.fj = T(q('.fj')); o.fjn = f.name; o.rat = f.rat; o.btn3d = !!q('#btnJug3D'); o.fjOver = document.documentElement.scrollWidth - innerWidth; closeMod();
     const d = G.market.find(p => !isKnown(p) && p.rat > 80); openP(d.id, false); o.niebla = T(q('.fj .fj-m')); o.nieblaOk = !new RegExp('(^| )' + d.rat + '( |$)').test(o.niebla); closeMod();
     dtPicksXI(); simMatch(false); await new Promise(r => setTimeout(r, 300)); o.rs = T(q('.rs-cab')); o.fig = !!q('.rs-fig') || !G._lastMVP; o.notas = /Calificaciones/.test(T(q('#modBody'))); for (let i = 0; i < 3; i++) closeMod();

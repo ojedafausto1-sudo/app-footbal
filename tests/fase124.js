@@ -199,7 +199,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('«Presidente de la liga» está en «Tu rol» (sin tocar los otros tres)', S.rol && S.noModo && S.roles === 3);
   chk('«Seguir tu gestión» aparece con una gestión en curso', S.seguir && /AFA · temporada 1 · fecha/.test(S.lbl), S.lbl);
   chk('… y se va cuando no hay', S.oculto);
-  await pg.click('#tsLigaBtn'); await pg.waitForTimeout(150);
+  await pg.evaluate(() => ini170('carrera')); await pg.click('#tsLigaBtn'); await pg.waitForTimeout(150);
   await pg.evaluate(() => { const bt = [...document.querySelectorAll('#lpOv .lp-liga')].find(x => /Liga Profesional/.test(x.textContent)); bt.click(); });
   await pg.waitForFunction(() => LP && LP.clubs && document.querySelector('#lpOv .lp-cont'), null, { timeout: 8000 });
   await pg.setViewportSize({ width: 360, height: 760 }); await pg.waitForTimeout(100);

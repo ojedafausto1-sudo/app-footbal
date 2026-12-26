@@ -198,7 +198,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   const boton = await pg.$('#tsLigaBtn');
   const enRol = await pg.evaluate(() => { const b = document.getElementById('tsLigaBtn'); const sec = b && b.closest('.ts-grupo'); return !!sec && /Tu rol/.test(sec.querySelector('h3').textContent) && !b.classList.contains('modo-btn'); });
   chk('el botón está en "Tu rol" (Fase 124)', !!boton && enRol);
-  await pg.click('#tsLigaBtn');
+  await pg.evaluate(() => ini170('carrera')); await pg.click('#tsLigaBtn');
   await pg.waitForTimeout(200);
   const ligas = await pg.$$eval('#lpOv .lp-liga', a => a.map(x => x.textContent));
   chk('se elige la liga', ligas.length >= 20 && ligas.some(t => /AFA/.test(t)) && ligas.some(t => /Premier/.test(t)), `${ligas.length} ligas`);

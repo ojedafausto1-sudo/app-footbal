@@ -87,7 +87,7 @@ const apagar = () => new Promise(r => { srv.close(() => r()); sockets.forEach(s 
       fuentes: [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family).filter((v, i, a) => a.indexOf(v) === i) };
   });
   chk('sin conexión el juego abre con la base entera', !off.online && off.db > 10000 && off.dts > 100, off.db + ' jugadores');
-  chk('y con sus tipografías, no con Arial', off.fuentes.length >= 3, off.fuentes.join(', '));
+  chk('y con sus tipografías, no con Arial', off.fuentes.includes('ArchivoVF') && off.fuentes.includes('IconosDT'), off.fuentes.join(', '));
   const juega = await pg.evaluate(() => {
     localStorage.clear(); localStorage.setItem('dt_fondo3d', '0'); document.getElementById('teamSelect').style.display = 'none';
     startGame('boca'); try { autoFill(); preseasonSaltear(); closeMod(); } catch (e) {}

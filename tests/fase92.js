@@ -1,9 +1,9 @@
 // ═══════════════════════════════════════════════════════════════════════
-// VERIFICACIÓN FASE 92: la pantalla de inicio nueva (el marcador de chapa)
+// VERIFICACIÓN FASE 92: la pantalla de carrera nueva (desde la 170, detrás del menú)
 // ═══════════════════════════════════════════════════════════════════════
-// Dos columnas en la compu (tablero, rol y dificultad a la izquierda; el
-// selector a la derecha), apilada en el celular, rótulos en minúscula, los
-// eventos debajo de los países, y los mismos ids y clases de siempre.
+// Dos columnas en la compu (rol y dificultad a la izquierda, el selector a la
+// derecha), apilada en el celular, rótulos en minúscula, los eventos debajo de
+// los países, y los mismos ids y clases de siempre.
 //   export NODE_PATH=/opt/node22/lib/node_modules
 //   node tests/fase92.js
 const path = require('path');
@@ -18,16 +18,16 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.goto(F, { waitUntil: 'load' }); await pg.waitForTimeout(600);
+  await pg.evaluate(() => ini170('carrera'));   // Fase 170: el menú va antes
 
   const d = await pg.evaluate(() => {
     const q = s => document.querySelector(s), r = el => el.getBoundingClientRect();
-    const placas = [...document.querySelectorAll('.tablero .tab-fila .placa')];
     const side = r(q('.ts-side')), main = r(q('.ts-main'));
     const w = q('#tsWizard'), ev = w.querySelector('.ev-sec'), grid = w.querySelector('.ts-grid');
     const mayus = [...document.querySelectorAll('#teamSelect h3, #teamSelect .ts-step, #teamSelect .ev-t, #teamSelect .ts-temp-t')]
       .filter(e => getComputedStyle(e).textTransform === 'uppercase').length;
     return {
-      placas: placas.map(p => p.textContent).join(''), fuente: getComputedStyle(placas[0]).fontFamily,
+      marca: [...q('.in-marca').childNodes].map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim(),
       lado: side.right <= main.left && side.width > 280 && side.width < 360,
       roles: [...document.querySelectorAll('.modo-btn')].map(b => b.dataset.m + ':' + (b.querySelector('span') ? b.querySelector('span').textContent.length : 0)),
       dif: ['diff-0', 'diff-1', 'diff-2'].map(id => !!document.getElementById(id)).every(Boolean) && q('#diff-1').classList.contains('diff-sel'),
@@ -36,8 +36,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
       ids: ['tsWizard', 'continueSaveBtn', 'continueSaveLbl', 'apoyoBtn', 'impSave'].every(id => !!document.getElementById(id)),
     };
   });
-  chk('el título es un tablero de 15 placas', d.placas === 'DIRECTORTÉCNICO', d.placas);
-  chk('las placas usan Chakra Petch (local)', /Chakra Petch/.test(d.fuente));
+  chk('el nombre del juego está en el menú', d.marca === 'Director Técnico', d.marca);
   chk('en la compu: dos columnas, el panel a la izquierda', d.lado);
   // Fase 107: tres roles (presidente, DT, presidente y DT)
   chk('los tres roles explican qué hace cada uno adentro del botón', d.roles.length === 3 && d.roles.every(x => +x.split(':')[1] > 30), d.roles.join(' '));
@@ -74,8 +73,8 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   // ── movimiento reducido ──
   const pr = await (await b.newContext({ reducedMotion: 'reduce' })).newPage();
   await pr.goto(F, { waitUntil: 'load' }); await pr.waitForTimeout(300);
-  const anim = await pr.evaluate(() => getComputedStyle(document.querySelector('.placa')).animationName);
-  chk('con movimiento reducido las placas no se animan', anim === 'none', anim);
+  const anim = await pr.evaluate(() => [...document.querySelectorAll('#teamSelect *')].filter(e => getComputedStyle(e).animationName !== 'none').length ? 'alguna' : 'none');
+  chk('con movimiento reducido no se anima nada', anim === 'none', anim);
   await pr.close();
 
   // ── celular ──

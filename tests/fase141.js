@@ -14,7 +14,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
     ['encarar / tocar fácil', 'G.ord.gamb=1', 'G.ord.gamb=-1', r => r.gambetas, 1.8, 'gambetas (Fase 142: ahora son regates de verdad)'],
     ['centros: muchos / ninguno', 'G.ord.centros=1', 'G.ord.centros=-1', r => r.x.centros, 1.2, 'centros'],
     ['patear de lejos / sólo en el área', 'G.ord.tiro=1', 'G.ord.tiro=-1', r => r.lejosPct, 14, '% de los remates de lejos', [7, 3]],   // Fase 158: eran remates por partido; con menos remates en total lo que se nota es la proporción (67 contra 41)
-    ['al perderla: apretar / volver', 'G.ord.perdida=1', 'G.ord.perdida=-1', r => -r.durRival, 10, 'lo que les dura la pelota (menos; Fase 146: los pases contados eran ruido)'],
+    ['al perderla: apretar / volver', 'G.ord.perdida=1', 'G.ord.perdida=-1', r => -r.durRival, 10, 'lo que les dura la pelota (menos)', [7, 3, 11]],
     ['hombre a hombre / en zona', 'G.ord.marca=1', 'G.ord.marca=-1', r => -r.marcaM, 0.8, 'metros a su marca (menos)'],
     ['hacer tiempo / apurar', 'G.ord.tiempo=1', 'G.ord.tiempo=-1', r => r.espera, 50, 'espera en cada saque'],
     ['el arquero: corto / largo', 'G.ord.arq=1', 'G.ord.arq=-1', r => r.sacaCorto, 30, '% de saques cortos'],
@@ -73,18 +73,18 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
     pizTab('ord'); const antes = JSON.stringify(G.ord); all('.or-f').find(x => /Uno contra uno/.test(x.textContent)).querySelectorAll('button')[2].click(); o.gamb = f.ord && f.ord.gamb; o.gNo = JSON.stringify(G.ord) === antes;
     o.riv = all('.or-f').find(x => /Marca personal/.test(x.textContent)).querySelectorAll('button').length; pizPoner('vigila', 5); const v = ordVigila(f, f.ord); o.vig = v && v.r === f.opp[3] && f.my.includes(v.m);
     pizTab('est'); pizEst('cerrojo'); o.est = f.tac.linea + f.ord.linea + f.mentality; pizTab('jug'); pizJug(4, 'sube', -1); o.jug = f.my[4]._ord.sube;
-    let n = 0; const mr = Math.random; Math.random = () => { n++; return mr(); }; pizTab('va'); f.phase = 'play'; for (let i = 0; i < 400; i++) fmMedir(f); Math.random = mr; o.azar = n; o.va = q('.pz-c').textContent.replace(/\s+/g, ' ').slice(0, 90); o.pts = all('.md-c .j').length;
+    let n = 0; const mr = Math.random; Math.random = () => { n++; return mr(); }; pizTab('va'); f.phase = 'play'; for (let i = 0; i < 400; i++) fmMedir(f); Math.random = mr; o.azar = n; o.va = q('.pz-c').textContent.replace(/\s+/g, ' ').slice(0, 1500); o.pts = all('.md-c .j').length;
     o.blur = [...document.querySelectorAll('#fm-piz, #fm-piz *')].filter(e => { const c = getComputedStyle(e).backdropFilter; return c && c !== 'none'; }).length;
     pizGuardar(); o.guar = G.linea + G.tactic.mentality + G.ord.gamb + JSON.stringify(G.ordJug); pizCerrar(); o.cerro = !document.getElementById('fm-piz');
     G.planes = { gana: { min: 60, est: 'posesion' } }; f.myG = 1; f.oppG = 0; f.minute = 62; fmPlanTick(f); o.p1 = pizEstr(f.tac); f.oppG = 1; fmPlanTick(f); o.p2 = pizEstr(f.tac); o.base = f.tac.gamb; delete G.planes;
     f.tac.ayud = 1; fmOrdenes(f); f.minute = 85; f.oppG = 3; fmUpdateTactics(); o.solo = f.myProfEff._mode === 'normal' && f.myProfEff.line === f.myProf.line; f.tac.ayud = 0; fmOrdenes(f); fmUpdateTactics(); o.ayu = f.myProfEff._mode;
     const nm = f.my.map(p => p.hy); fmFlip(); o.flip = f.my.every((p, i) => Math.abs(p.hy - (f.VH - nm[i])) < 1e-6); fmQuit(); return o; });
-  chk('se abre sin frenar el partido que mirás, con cuatro pestañas', P.tabs === 4 && !P.pausa);
+  chk('se abre sin frenar el partido que mirás, con cinco pestañas', P.tabs === 5 && !P.pausa);
   chk('una orden entra en el acto y vale sólo para este partido', P.ord0 === null && P.gamb === 1 && P.gNo);
   chk('la marca personal deja elegir a qué rival', P.riv === 12 && P.vig, P.riv + ' opciones');
   chk('la estrategia cambia todo junto', P.est === 'Retrasada-10', P.est);
   chk('a cada jugador también', P.jug === -1);
-  chk('"Cómo va" muestra lo que pasó de verdad, sin usar azar', P.azar === 0 && P.pts >= 9 && /Tiempo con la pelota/.test(P.va), P.va);
+  chk('"Cómo va" muestra lo que pasó de verdad, sin usar azar', P.azar === 0 && P.pts >= 9 && /Tiempo con la pelota/.test(P.va), P.va.slice(0, 90));
   chk('guardar la deja como tu táctica', /RetrasadaDefensivo1.*sube/.test(P.guar), P.guar);
   chk('el plan entra solo y vuelve si cambia el resultado', P.p1 === 'posesion' && P.p2 === 'cerrojo' && P.base === 1);
   chk('"sólo lo que diga yo": el ayudante no toca nada', P.solo && P.ayu !== 'normal', 'con ayudante: ' + P.ayu);
@@ -96,8 +96,8 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
   chk('el córner va a donde lo pediste', K['1er'].X.ck_primer === 8 && K.corto.X.ck_corto === 8, `${K['1er'].X.ck_primer} de 8 al primer palo, ${K.corto.X.ck_corto} de 8 en corto`);
   chk('y suben los que pediste', K.todos.a - K.pocos.a >= 1.2, `${K.todos.a.toFixed(1)} contra ${K.pocos.a.toFixed(1)} en el área`);
   const I = await (async () => { const p2 = await nueva(390, 844); return p2.evaluate(async () => { document.getElementById('teamSelect').style.display = 'none'; setModo('pres'); startGame('boca'); autoFill(); try { preseasonSaltear(); } catch (e) { } closeMod(); G.ord = { gamb: 1 }; G.calendar.forEach(x => { if (x.friendly) x.played = true; }); irTab('tac'); rTacticaTab(); const o = { t: document.getElementById('ordBox').textContent, fit: ordenFit(G.squad.slice(0, 11), 0) }; ordPoner('gamb', -1); o.g = G.ord.gamb; o.ancho = document.documentElement.scrollWidth;
-    const nx = G.calendar.find(x => !x.played); G.week = nx.week; G.day = 7; startFullMatch(true); await new Promise(r => setTimeout(r, 900)); o.ord = FM.ord; pizAbrir(); o.tabs = document.querySelectorAll('#fm-piz .pz-t button').length; o.gu = /Guardar/.test(document.getElementById('fm-piz').textContent); fmQuit(); return o; }); })();
-  chk('con un técnico de la IA: se mira y no se toca', /técnico/.test(I.t) && I.g === 1 && I.fit === 0 && I.ord === null && I.tabs === 1 && !I.gu);
+    const nx = G.calendar.find(x => !x.played); G.week = nx.week; G.day = 7; startFullMatch(true); await new Promise(r => setTimeout(r, 900)); o.ordMia = !!(FM.tac); pizAbrir(); o.tabs = document.querySelectorAll('#fm-piz .pz-t button').length; o.gu = /Guardar/.test(document.getElementById('fm-piz').textContent); fmQuit(); return o; }); })();
+  chk('con un técnico de la IA: se mira y no se toca', /técnico/.test(I.t) && I.g === 1 && I.fit === 0 && I.ordMia !== true && I.tabs === 2 && !I.gu);
   chk('entra en un celular de 390', I.ancho <= 390, I.ancho);
 
   console.log('\n═══ ¿SE NOTA EN LA CANCHA? (los mismos partidos con la orden contraria) ═══');

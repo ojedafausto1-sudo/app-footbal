@@ -38,8 +38,9 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `three.min.js` | three.js r160, **local** (el juego no pide nada por red). Se carga recién cuando hace falta 3D (Fase 71) |
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
+| `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170` |
 
 ## Formato de `players-db.js`
 
@@ -13118,6 +13119,33 @@ otro club → la FIFA, impuestos, el inversor, la obra parada). Siendo DT, adem�
 - Presidente de la liga: pelea de hinchadas en la ruta, amenaza de huelga y dos presidentes que se insultan (`LP_EV`).
 
 `tests/fase168.js`, **18 checks**.
+
+## Fase 169: siete arquitecturas de estadio
+
+`e3dEstadio` acepta `nombre` y `lg`, y `plano9(o)` decide la forma: `barrio`, `cuatro` (cuatro tribunas separadas), `olla` (la Bombonera), `anillo`, `caja`,
+`torres` (San Siro) y `arcos`. `CANCHA9` tiene los clubes conocidos; el resto sale de la capacidad. `cancha9(local)` da la cancha **del local de verdad** (color,
+capacidad y techo): antes se jugaba siempre en la propia. Sombra de las tribunas y zonas gastadas en una textura aparte (`uPiso9`: el sombreador del pasto ignora el
+mapa), banderas, trapos, alambrado y la ciudad alrededor. Todo cuelga de `FM169`; es dibujo, 0 `Math.random`. Boca pasa de 110 a 88 ms por cuadro; Bayern, de 92 a 105.
+
+`tests/fase169.js`, **11 checks**.
+
+## Fase 170: el menú, la portada y la previa
+
+El presidente pasó un video de referencia: *"te pasé ideas para el nuevo menú, lo quiero diferente, más profesional"*. No se copió: foto de nuestro estadio de fondo,
+letra grande y un jugador nuestro de cuerpo entero.
+
+- **Inicio en tres vistas** (`ini170('inicio'|'carrera'|'club')`, `data-v` de `#teamSelect`): el menú; carrera nueva (rol, dificultad y país → liga → club) y **la
+  presentación del club** (`club170(id)`: líneas, estadio, caja, técnico, figura, flechas para pasar de club). Recién «Dirigir a…» llama a `selectTeam`. Sin partida, el
+  menú muestra un club distinto por día (`hoy170`). La figura de la partida va en la ficha del guardado (`saveMetaDe`: `rol`, `fig`).
+  ⚠️ Un test que toque `#tsLigaBtn`, los roles o los países tiene que abrir antes `ini170('carrera')`.
+- **Cuerpo entero**: `cara144(p,px,'f')` (`'a'` = con la alternativa) → `caraEntera`: el mismo cuerpo de la cancha, con las manos en la cintura, cruzado de brazos o suelto.
+- **La foto de cada partido** (`foto170`): la cancha del local a la hora del partido, sacada cuando la compu está libre. Queda en memoria, nunca en `G`; sin 3D o si tarda más
+  de 2,6 s va la del menú.
+- **La previa** (`showPreMatch`, reescrita): los dos onces con energía y momento, líneas, chances (salen de `xgDeS`, la cuenta del partido; antes era otra fórmula) y desde ahí se
+  juega, se dirige, se mira o se simula. **Camiseta titular o alternativa** (`kitPoner170`): vale sólo en la cancha y sólo en ese partido.
+- ⚠️ **Antes de inventar una clase CSS, buscala**: `.pr-g` ya era de Presidencia y la rompió en el celular (lo encontró `fase161`).
+
+`tests/fase170.js`, **28 checks**.
 
 ## Deploy
 
