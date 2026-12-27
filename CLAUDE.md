@@ -28,6 +28,8 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `tools/jugada-real.js` | ¿Se JUEGA como en un partido de verdad? (Fase 148): jugada por jugada (cuánto la tiene cada uno, pases, dónde y cómo se pierde, quién llega al área) contra los mismos dos partidos reales. `node tools/jugada-real.js 4 1 [--set="FM148.on=false"]`. Para comparar versiones, 4 semillas |
 | `tools/pases-real.js` | ¿Se TOCA como en un partido de verdad? (Fase 175): pases al hueco, a la espalda, de primera, paredes, y qué hace el que queda con campo libre. `node tools/pases-real.js 4 1 [--set=] [--todo]` |
 | `tools/ritmo11.js` | ¿A qué ritmo se juega? (Fase 153): en segundos de PANTALLA, cuánto corren, a cuánto va la pelota y cuánto del rato es juego, contra los dos partidos reales. `node tools/ritmo11.js 6 1 [--set=] [--file=] [--real=<carpeta>]` |
+| `tools/cinematica.js` | ¿Se mueven como personas? (Fase 182): cuánto aceleran, frenan y giran, contra los dos partidos reales. `node tools/cinematica.js 4 1 [--set=] [--file=]` |
+| `tools/fichas11.js` | ¿Se nota la ficha de CADA uno? (Fase 182): partidos comunes, y en cada atributo el tercio de abajo contra el de arriba. `node tools/fichas11.js 12 1 [--set=] [--file=]` |
 | `tools/iconos-windows.py` | Arregla `fonts/IconosDT2.woff2` para Windows (Fase 154). Idempotente; correrla si se rehace la tipografía de íconos |
 | `tools/fusionar-base.js` | **Integrar una extracción nueva** (Fase 158): `node tools/fusionar-base.js <players_sportdb.csv o .js> <dts-db.js> [--escribir]`. Nunca pises `players-db.js` a mano. Después: `tools/hist-valores.js --escribir` (usa los valores de hoy), `tools/trayectorias.js`, `tools/prestamos.js`, `tools/dts-anios.js`, `tools/online-clubes.js` y `tools/online-historicas.js` |
 | `tools/sumar-paises.js` + `tools/nombres-clubes.js` | **Sumar a la base de hoy lo que bajó el extractor histórico** (Fase 181): `node tools/sumar-paises.js players-hist-2026.js --escribir`: países nuevos, cedidos, contratos. Correrla DESPUÉS de `fusionar-base.js`. El segundo dice cómo se llama cada club |
@@ -48,7 +50,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182` |
 
 ## Formato de `players-db.js`
 
@@ -13380,6 +13382,44 @@ faltaba en la base de hoy estaba ahí: **26.254 → 45.411 jugadores, 1.596 club
 - ⚠️ Una prueba que escribe una partida vieja en `localStorage` tiene que comprimirla (`SAVE_LZ+lzwComp(…)`): sin comprimir ya no entra.
 
 `tests/fase181.js`, **17 checks**. `fase141` no se corrió.
+
+## Fase 182 (v182): los jugadores pesan, y cada uno es distinto
+
+El presidente: *"siguen viéndose poco normales los movimientos; mejorar las mecánicas y el motor; y sigo sin ver que los atributos impacten en el partido"*. Las
+dos cosas tenían una causa medible.
+
+**Los atributos no se veían porque eran todos iguales.** Salían de la media y el puesto ±4,5: Paredes tenía VEL 85, y dos centrales de 78 eran el mismo jugador.
+- `perfil182(p)`: un tipo por puesto (`TIPO182`: el que marca, el que sale jugando, el tanque…) fijo por nombre, altura y edad, y ~180 conocidos a mano (`CONOCIDOS182`). Conserva el promedio: la media no
+  cambia. Paredes: PAS 95, VEL 67. Una partida de antes se acomoda **una vez** al cargarla (`G._tp182`). Todo el que crea atributos usa `attrsDe` / `perfilar182`.
+- **Se ve**: el duelo sale en pantalla con el número que lo decidió («Quite: X DEF 82 le gana a Y REG 71», se apaga en la ayuda, `dt_duelos`), y al final una tabla de lo que hizo cada uno al lado de su
+  atributo. `fm182Sigue` sólo anota: el partido es el mismo con y sin.
+- **También en el partido simulado** (`CRU182`): cinco cruces (velocidad arriba contra su defensa, gambeta, medio, aire, definición contra arquero) que mueven los goles esperados hasta 17%. En promedio dan 1,00 en cinco
+  ligas; se ven en la previa. ⚠️ `sl` descuenta lo que crece solo con la media: sin eso el club grande perdía por ser grande.
+
+| 24 partidos comunes, el tercio de abajo contra el de arriba | |
+|---|---|
+| punta (VEL) | 23 → 27 km/h |
+| pases que llegan (PAS) | 81 → 94% |
+| gambetas que salen (REG) | 38 → 73% |
+| quites que gana (DEF) | 24 → 52% |
+| duelos por arriba (altura y FIS) | 40 → 54% |
+
+**Se veían raros porque no pesaban**: arrancaban y frenaban tres veces más fuerte que una persona y se daban vuelta corriendo 17 veces más seguido.
+
+| | antes | ahora | real |
+|---|---|---|---|
+| aceleración, p90 (m/s²) | 6 | 3,7 | 2 |
+| frenada, p90 | 5,4 | 3,8 | 2,1 |
+| de caminar a correr (s) | 0,7 | 1,05 | 1,7 |
+| media vuelta corriendo, por minuto | 2,3 | 0,65 | 0,14 |
+
+- `fm182Peso` va **al final de cada paso y para todos**: mira cuánto cambió la velocidad y la limita (arrancar, frenar y girar, según VEL, FIS y REG). Ninguna rama de la IA se tocó. `FM182.on=false` lo apaga.
+- ⚠️ Más cerca de lo real no se pudo: 90 minutos van en 4, y con `arr` más bajo no llegan a ninguna pelota.
+- Lo que hubo que recalibrar: menos pases por partido (74 → 59) y saques un poco más largos; goles 2,6. El que viene de lejos a sacar un lateral igual la levanta y mira (`fm145LatYa`).
+- Contra los partidos reales: 6,8 posesiones por minuto (8,5 antes; real 5,8), el rival al recibir a 5,5 m (real 5,4). Sigue flojo: llegan 1,8 al área (real 2,8-3).
+- ⚠️ **Dos campos con el mismo nombre en el jugador** (`p._l182` para el límite y para la planilla) dejaron el límite en NaN, apagado y sin aviso. Antes de inventar uno, buscalo.
+
+`tests/fase182.js`, **26 checks** (~1 minuto). 🛑 Sin medir en un celular de verdad.
 
 ## Deploy
 

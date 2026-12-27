@@ -33,7 +33,7 @@ const OUT=process.argv[2], YEARS=process.argv.slice(3).map(Number);
    };
    for(const r of D){
      const p=_filaAJugador(r,r[0],r[5]);
-     p.attrs=base(p.pos,p.rat);
+     p.attrs=base(p.pos,p.rat); perfilar182(p);   // Fase 182: cada uno con su perfil
      const nm=dlsNombre(p.name), nac=y-(p.age||0), e=estima(p.name,nac), st=dlsStats(p);
      const lp=LIGA_PAIS[r[6]]||{};
      rows.push({nombre:nm.n, apellido:nm.a, completo:p.name,

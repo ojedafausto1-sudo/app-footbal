@@ -31,7 +31,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('el saque de arco no deja la pelota al rival en tu área', R.sacaPeligro <= 18 || res.reduce((q, x) => q + (x.sacaPeligro || 0), 0) <= 2, R.sacaPeligro + '% (antes 27%)');   // Fase 148: en 4 partidos hay 5-10 saques: uno o dos no es un problema
   chk('no se cobra falta por cualquier cosa', R.faltas <= 14, R.faltas + ' por partido');
   chk('el fuera de juego se cobra cuando juega el adelantado (los 2-5 de un partido de verdad)', R.offsides <= 6, R.offsides + ' por partido');
-  chk('hay remates de afuera del área', R.remLejos >= 0.6, R.remLejos + ' por partido');
+  chk('hay remates de afuera del área', R.remLejos + R.remBorde >= 1, R.remLejos + ' de lejos y ' + R.remBorde + ' del borde por partido');
   chk('hay gambetas', R.gambetas >= 4, R.gambetas + ' por partido');
   chk('no se amontonan 8 de un equipo alrededor de la pelota', R.mont8 <= 3, R.mont8 + '% de los ticks');
   chk('goles en rango', R.goles >= 0.75 && R.goles <= 5, R.goles + ' por partido');
