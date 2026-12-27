@@ -13419,7 +13419,7 @@ dos cosas tenían una causa medible.
 - Lo que hubo que recalibrar: menos pases por partido (74 → 56) y saques un poco más largos; goles 2,6. El que viene de lejos a sacar un lateral igual la levanta y mira (`fm145LatYa`).
 - Contra los partidos reales: 6,8 posesiones por minuto (8,5 antes; real 5,8), el rival al recibir a 5,5 m (real 5,4). Sigue flojo: llegan 1,8 al área (real 2,8-3).
 - ⚠️ **Lo que sólo encontró la regresión**: con peso, jugando vos no se llegaba a la pelota alta (15 de 60), el que tiraba un sombrero no la alcanzaba (0 de 12) y costaba recuperarla. El que va a
-  saltar o a buscar su sombrero tiene un empujón (`salto`, `sombrero`), leen el vuelo antes (`lee`) y el que cambian de lugar arranca con la velocidad que trae (`_xe182`). Bot jugando, 32 partidos: 1,97 a 1,10 (la 181, 1,50 a 0,59).
+  saltar o a buscar su sombrero tiene un empujón (`salto`, `sombrero`), leen el vuelo antes (`lee`) y el que cambian de lugar arranca con la velocidad que trae (`_xe182`). Bot jugando, 32 partidos: 1,47 a 0,75 (la 181, 1,50 a 0,59).
 - ⚠️ **Dos campos con el mismo nombre en el jugador** (`p._l182` para el límite y para la planilla) dejaron el límite en NaN, apagado y sin aviso. Antes de inventar uno, buscalo.
 
 `tests/fase182.js`, **26 checks** (~1 minuto). 🛑 Sin medir en un celular de verdad.

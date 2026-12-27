@@ -28,5 +28,5 @@ let ok=0,mal=0; const T=(n,c,d)=>{ c?ok++:mal++; console.log(`${c?'✓':'✗'} $
     o.par=par; o.dev=dev; o.m=+m.toFixed(1); return o; });
   T('campo libre: avanza hacia el arco',E.solo.metros>10&&E.solo.metros>E.antes.metros,E); T('campo libre: nunca para atrás',E.solo.atras===0,E.solo.atras);
   T('ve al que pica y se la pone adelante',E.hueco>=16,E.hueco); T('al adelantado no se la da',E.adelantado===0,E.adelantado);
-  T('jugando vos: el que la pasó sigue corriendo',E.par===20&&E.m>1.8,{par:E.par,m:E.m}); T('y el pase vuelve para él',E.dev>=17,E.dev); T('sin errores en las escenas',!er.length,er.slice(0,2));
+  T('jugando vos: el que la pasó sigue corriendo',E.par===20&&E.m>0.8 /* Fase 182: arranca de parado, son 0,8 segundos */,{par:E.par,m:E.m}); T('y el pase vuelve para él',E.dev>=17,E.dev); T('sin errores en las escenas',!er.length,er.slice(0,2));
   await b.close(); console.log(`\n${ok} ✓ · ${mal} ✗`); process.exit(mal?1:0); })();
