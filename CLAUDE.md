@@ -29,6 +29,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `tools/pases-real.js` | ¿Se TOCA como en un partido de verdad? (Fase 175): pases al hueco, a la espalda, de primera, paredes, y qué hace el que queda con campo libre. `node tools/pases-real.js 4 1 [--set=] [--todo]` |
 | `tools/ritmo11.js` | ¿A qué ritmo se juega? (Fase 153): en segundos de PANTALLA, cuánto corren, a cuánto va la pelota y cuánto del rato es juego, contra los dos partidos reales. `node tools/ritmo11.js 6 1 [--set=] [--file=] [--real=<carpeta>]` |
 | `tools/cinematica.js` | ¿Se mueven como personas? (Fase 182): cuánto aceleran, frenan y giran, contra los dos partidos reales. `node tools/cinematica.js 4 1 [--set=] [--file=]` |
+| `tools/llegadas.js` | ¿Con cuántos se llega al área? (Fase 183): por llegada y con su error, contra los dos partidos reales. `node tools/llegadas.js 1,5,9,13 [--set=] [--file=]` |
 | `tools/fichas11.js` | ¿Se nota la ficha de CADA uno? (Fase 182): partidos comunes, y en cada atributo el tercio de abajo contra el de arriba. `node tools/fichas11.js 12 1 [--set=] [--file=]` |
 | `tools/iconos-windows.py` | Arregla `fonts/IconosDT2.woff2` para Windows (Fase 154). Idempotente; correrla si se rehace la tipografía de íconos |
 | `tools/fusionar-base.js` | **Integrar una extracción nueva** (Fase 158): `node tools/fusionar-base.js <players_sportdb.csv o .js> <dts-db.js> [--escribir]`. Nunca pises `players-db.js` a mano. Después: `tools/hist-valores.js --escribir` (usa los valores de hoy), `tools/trayectorias.js`, `tools/prestamos.js`, `tools/dts-anios.js`, `tools/online-clubes.js` y `tools/online-historicas.js` |
@@ -50,7 +51,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183` |
 
 ## Formato de `players-db.js`
 
@@ -13423,6 +13424,40 @@ dos cosas tenían una causa medible.
 - ⚠️ **Dos campos con el mismo nombre en el jugador** (`p._l182` para el límite y para la planilla) dejaron el límite en NaN, apagado y sin aviso. Antes de inventar uno, buscalo.
 
 `tests/fase182.js`, **26 checks** (~1 minuto). 🛑 Sin medir en un celular de verdad.
+
+## Fase 183 (v183): nadie llega tarde, y se elige cuánto dura el partido
+
+El presidente, sobre lo que había quedado flojo en la 182 (aceleraban el doble que una persona, pocos pases, poca gente en el área): *"tratá de arreglar eso entonces"*.
+
+- **La causa**: comparado jugada por jugada con los partidos reales, la pelota avanzaba igual, pero cuando llegaba al área los que atacan venían 4-6 m atrasados y los que defienden también. Cada uno iba a donde le
+  tocaba según dónde ESTÁ la pelota. `fm183Ant`: se acomodan para donde va a estar en 1,6 s. Además, con la pelota asentada el equipo juega 6 m más arriba y cerca de su arco 9 más atrás (`alto`, `hunde`).
+- ⚠️ **Bajar la aceleración NO rompía el juego, lo mejoraba** (la 182 decía que no llegaban a ninguna pelota): menos pérdidas, posesiones más largas. Los que necesitan más (arquero, el que salta, el que
+  recibe, el sombrero, el que manejás, el de la pared) tienen su multiplicador en `fm182Peso`. ⚠️ Si bajás `arr`, subilos: el arquero había quedado lento y sólo se notaba en los goles.
+- **Los pases por minuto ya eran los de verdad; faltaban minutos.** 90 minutos van en 5, 7 o 10 de reloj (`DUR183`, `dt_dur`, se elige en la previa; el normal es 7). El cansancio y las lesiones van por partido
+  (`fm183K`), y el remate y el arquero se acomodan a cuántos remates hay (`fm183Gol`).
+
+| 32 partidos por lado | 182 | 183 | real |
+|---|---|---|---|
+| aceleración, p90 (m/s²) | 3,8 | **2,4** | 2 |
+| de caminar a correr (s) | 1,1 | **1,64** | 1,7 |
+| media vuelta corriendo, por minuto | 0,8 | **0,3** | 0,14 |
+| pases por partido | 60 | **81** | |
+| posesiones por minuto | 8,1 | **6,5** | 5,8 |
+| pérdidas cuerpo a cuerpo, por minuto | 1,8 | **1,1-1,3** | 1 |
+| compañeros en el área 1 s después de llegar | 1,36 ± 0,09 | **1,45-1,63 ± 0,07** (tres tandas) | 2,1-2,3 |
+| rivales en el área al llegar | 2,4 | **2,8** | 3,7-4,3 |
+| goles · remates | 2,5 · 10 | 2,6 · 18,5 | |
+| corren (más de 4 m/s) · largo del equipo | 25,5% · 40 m | 28% · 43 m | 13% · 30-34 |
+
+- 🛑 **Lo que no se pudo**: en la mitad de las llegadas la pelota ya pasó a la última línea (59% → 50%; real, 1 o 2 de cada 10). Es lo que falta para llegar con más gente. Corren un poco más.
+- ⚠️ **Probado y sacado**: perseguir el lugar que se mueve, correr para atrás apenas se viene la jugada, esperar en la puerta del área, menos pases al hueco. No llegaba nadie más y corrían un quinto más.
+- ⚠️ **«Compañeros en el área» de `jugada-real.js` no sirve para decidir**: con el mismo juego da entre 1,6 y 2,2. `tools/llegadas.js` cuenta por llegada y dice su error; el primer número son las SEMILLAS (`1,5,9,13`), no
+  los partidos. Aun así, dos tandas de 32 del mismo motor dieron 1,52 y 1,63.
+- ⚠️ Dos pestañas del mismo navegador se turnan: para medir más rápido, un proceso por semilla.
+- Jugando vos se volvió a compensar (`hum*`, `gkHum`): bot, 48 partidos, 2,3 a 2,0 (G23 E8 P17).
+- `fase148` y `fase154` comparan su fase apagada contra prendida con ésta apagada: se midieron con otro motor.
+
+`tests/fase183.js`, **17 checks** (~70 s). 🛑 Sin medir en un celular de verdad.
 
 ## Deploy
 

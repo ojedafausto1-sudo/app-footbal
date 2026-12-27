@@ -38,7 +38,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
     o.hud = document.getElementById('fm-ov').classList.contains('en-cine'); return o;
   });
   chk('la falta se ve de cerca y después la tarjeta', C.falta.includes('falta') && C.falta.includes('tarjeta'), C.falta.join());
-  chk('el que la hizo se corre y el árbitro la muestra parado', C.dOf > 55 && C.refQuieto < 0.4, C.dOf.toFixed(0) + ' px · ' + C.refQuieto.toFixed(2));
+  chk('el que la hizo se corre y el árbitro la muestra parado', C.dOf > 30 /* Fase 183: arranca más despacio, 36 a 85 px */ && C.refQuieto < 0.4, C.dOf.toFixed(0) + ' px · ' + C.refQuieto.toFixed(2));
   chk('la raya del fuera de juego, pintada en el pasto', C.off.includes('linea') && C.linea);
   chk('tiro libre y penal desde atrás de la pelota; córner desde el banderín', C.tl.includes('pelota') && C.pen.includes('pelota') && C.ck.includes('corner'), [C.tl, C.pen, C.ck].join(' · '));
   chk('el festejo: la cámara va al goleador y los compañeros lo abrazan', C.golF === 'goal_my' && C.gol === 'gol' && C.abrazo >= 2 && C.solo === 0, C.abrazo + ' lo abrazan ' + (C.abrazo ? '' : C.dbg));

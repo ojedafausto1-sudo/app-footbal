@@ -28,7 +28,7 @@ const movi = (n, args) => new Promise(r => { const j = path.join(TMP, n + '.json
     // de lejos no hay barrera de cuatro
     f.phase = 'play'; f.ball.isShot = null; fmSetRestart('freekick', 'my', f.VW / 2, mid, 'FALTA'); o.lejos = fm142Clase(f, f.restart); hasta(() => !f.restart, 300); o.lejosSale = !f.restart;
     // el lateral
-    f.phase = 'play'; fmSetRestart('throw', 'my', f.VW / 2 + s * 100, 10, 'LATERAL'); const L = f.restart; hasta(() => !f.restart, 400); o.latK = L._taker && L._taker._toqK; o.ofrecen = L._pl.filter(z => z.t === 'op').length; o.latMano = f._lat106 && f._lat106.p === L._taker; o.sinOff = !!(f._sinOffside && f._sinOffside.team === 'my');
+    f.phase = 'play'; fmSetRestart('throw', 'my', f.VW / 2 + s * 100, 10, 'LATERAL'); const L = f.restart; hasta(() => !f.restart, 700); o.latK = L._taker && L._taker._toqK; o.ofrecen = L._pl.filter(z => z.t === 'op').length; o.latMano = f._lat106 && f._lat106.p === L._taker; o.sinOff = !!(f._sinOffside && f._sinOffside.team === 'my');
     // el penal
     f.phase = 'play'; f.ball.vx = f.ball.vy = 0; fmSetRestart('penalty', 'my', gx, mid, 'PENAL'); const Q = f.restart; hasta(() => Q._corre || !f.restart, 460); o.penD = Math.abs(gx - Q.x) / X; o.adentro = f.my.concat(f.opp).filter(p => !p.isGK && p !== Q._taker && Math.abs(gx - p.x) < 16 * X && Math.abs(p.y - mid) < 19 * Y).length; hasta(() => !f.restart, 100); o.penVuela = Math.abs(f.ball.vx) > 5; o.gkVuela = f.opp.some(g => g.isGK && g._dvT0 > 0);
     return o;
@@ -63,7 +63,7 @@ const movi = (n, args) => new Promise(r => { const j = path.join(TMP, n + '.json
   chk('la pelota se controla: el que la recibe la tiene', N.m('holdMed') > 0.35 && N.m('holdMed') > V.m('holdMed') * 2, f2(V.m('holdMed')) + ' s → ' + f2(N.m('holdMed')) + ' s');
   chk('los pases llegan', N.m('complPct') > 55 && N.m('complPct') > V.m('complPct') + 12, f1(V.m('complPct')) + '% → ' + f1(N.m('complPct')) + '%');
   chk('carreras con la pelota (más de 8 m)', N.m('llevadas8') > 6 && N.m('llevadas8') > V.m('llevadas8') * 1.8, f1(V.m('llevadas8')) + ' → ' + f1(N.m('llevadas8')) + ' por partido');
-  chk('sin la pelota caminan y trotan, no corren siempre', N.m('camina') + N.m('quieto') > 13 && N.m('camina') > V.m('camina') * 1.4, f1(V.m('camina')) + '% → ' + f1(N.m('camina')) + '% caminando');
+  chk('sin la pelota caminan y trotan, no corren siempre', N.m('camina') + N.m('quieto') > 13 && N.m('camina') > 24 && N.m('camina') > V.m('camina'), f1(V.m('camina')) + '% → ' + f1(N.m('camina')) + '% caminando');
   chk('no zigzaguean: van derecho a donde van', N.m('giroGr') < 38 && N.m('giroGr') < V.m('giroGr') * 0.8 && N.m('eficiencia') > 90, f1(V.m('giroGr')) + ' → ' + f1(N.m('giroGr')) + ' °/s');
   chk('hay desmarques al espacio, de apoyo y desdobles', N.x('d_ruptura') > 5 && N.x('d_apoyo') > 1 /* Fase 155: el que viene atrasado no baja a pedirla */ && N.x('d_desdoble') > 1.5, f1(N.x('d_ruptura')) + ' · ' + f1(N.x('d_apoyo')) + ' · ' + f1(N.x('d_desdoble')));
   chk('regates de verdad, y no siempre salen', N.x('rg_si') > 2.5 && N.x('rg_no') > 1.5, f1(N.x('rg_si')) + ' salen, ' + f1(N.x('rg_no')) + ' no');

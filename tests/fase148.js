@@ -52,7 +52,8 @@ const RAIZ = path.join(__dirname, '..'), FILE = path.join(RAIZ, 'director-tecnic
   chk('en el radar los dos equipos se distinguen, y del pasto', !M.rad.length, M.rad.length ? M.rad.slice(0, 4).join(' | ') : M.radN + ' cruces de camisetas');
   chk('0 funciones en G', !M.fn.length, M.fn.join());
   console.log('\n— Dieciséis partidos de cada lado (con diez la llegada al área es ruido), con la cuenta de un partido real —');
-  const A = await partidos('FM154.on=false;FM148.on=false'), Z = await partidos('FM154.on=false'),   // lo de la 148 se mide sin el bloque de la 154, que tiene su prueba
+  const A = await partidos('FM183.on=false;FM154.on=false;FM148.on=false'), Z = await partidos('FM183.on=false;FM154.on=false'),   // y sin la 183, que tiene la suya
+       // lo de la 148 se mide sin el bloque de la 154, que tiene su prueba
     v = k => A.J[k] + ' → ' + Z.J[k];
   let k = 'pierde cuerpo a cuerpo /min'; chk('se pierden menos pelotas en el cuerpo a cuerpo (real 1,0)', Z.J[k] < A.J[k] * 1.08 /* Fase 171: el duelo no se tocó (48 partidos: 1,56 antes y 1,54 ahora); con 16 la cuenta va de 0,8 a 1 */, v(k));
   k = 'pierde el pelotazo /min'; chk('y menos pelotazos (real 0,4)', Z.J[k] < A.J[k], v(k));

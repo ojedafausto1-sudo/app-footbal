@@ -39,7 +39,7 @@ let v = 0, x = 0; const chk = (n, c, d) => { c ? v++ : x++; console.log((c ? '  
   chk('y se corre hacia el lado de la jugada', M.banda.cy < M.medio.cy - 170, Math.round(M.medio.cy - M.banda.cy) + ' px');
   chk('con la pelota en su área, la última línea no se mete en el arco', M.fondo.atras >= 4.9 /* Fase 171: es donde se para la línea en los partidos reales con la pelota en su área chica */, M.fondo.atras.toFixed(1) + ' m');
   chk('los carteles de los técnicos van en un renglón', M.barra < 50, Math.round(M.barra) + ' px'); await pg.close();
-  const { medir } = require('../tools/vara-real.js'), Z = await Promise.all([[1, ''], [2, ''], [1, 'FM154.on=false'], [2, 'FM154.on=false']].map(([seed, set]) => medir(b, { n: 4, seed, set }))), pr = (k, i) => (Z[i].v[k] + Z[i + 1].v[k]) / 2;
+  const { medir } = require('../tools/vara-real.js'), Z = await Promise.all([[1, 'FM183.on=false'], [2, 'FM183.on=false'], [1, 'FM183.on=false;FM154.on=false'], [2, 'FM183.on=false;FM154.on=false']].map(([seed, set]) => medir(b, { n: 4, seed, set }))), pr = (k, i) => (Z[i].v[k] + Z[i + 1].v[k]) / 2;
   chk('en el partido, el equipo que defiende es más corto que antes', pr('largo defendiendo', 0) < pr('largo defendiendo', 2) - 2.5, pr('largo defendiendo', 2).toFixed(1) + ' → ' + pr('largo defendiendo', 0).toFixed(1) + ' m (real 30)');
   chk('y más angosto', pr('ancho defendiendo', 0) < pr('ancho defendiendo', 2) - 1, pr('ancho defendiendo', 2).toFixed(1) + ' → ' + pr('ancho defendiendo', 0).toFixed(1) + ' m (real 37)');
   chk('0 errores de página', !errs.length, errs[0]);
