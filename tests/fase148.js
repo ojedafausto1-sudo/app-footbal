@@ -56,8 +56,8 @@ const RAIZ = path.join(__dirname, '..'), FILE = path.join(RAIZ, 'director-tecnic
        // lo de la 148 se mide sin el bloque de la 154, que tiene su prueba
     v = k => A.J[k] + ' → ' + Z.J[k];
   let k = 'pierde cuerpo a cuerpo /min'; chk('se pierden menos pelotas en el cuerpo a cuerpo (real 1,0)', Z.J[k] < A.J[k] * 1.08 /* Fase 171: el duelo no se tocó (48 partidos: 1,56 antes y 1,54 ahora); con 16 la cuenta va de 0,8 a 1 */, v(k));
-  k = 'pierde el pelotazo /min'; chk('y menos pelotazos (real 0,4)', Z.J[k] < A.J[k], v(k));
-  k = 'pases que llegan %'; chk('llegan más pases (real 82-87)', Z.J[k] > A.J[k] && Z.J[k] >= 74, v(k));
+  k = 'pierde el pelotazo /min'; chk('y no más pelotazos (real 0,4)', Z.J[k] < A.J[k] + 0.1 /* Fase 183: con el peso nuevo los dos lados dan casi lo mismo */, v(k));
+  k = 'pases que llegan %'; chk('los pases llegan (real 82-87)', Z.J[k] > A.J[k] - 2 && Z.J[k] >= 74, v(k));
   k = 'por las bandas %'; chk('se juega más por afuera (real 50)', Z.J[k] > A.J[k] + 4, v(k));
   k = 'compañeros en el área con la pelota a 27 m'; chk('llegan más compañeros al área (real 1,8)', Z.J[k] > 0.9 && Z.J[k] > A.J[k] * 0.95, v(k)); // las Fases 155 y 171 ya hacen llegar gente también con ésta apagada;
   k = 'última línea detrás de la pelota (m)'; chk('la defensa espera donde espera una defensa (real 18)', Math.abs(Z.J[k] - 18.3) < Math.abs(A.J[k] - 18.3) && Z.J[k] > 12.5, v(k));

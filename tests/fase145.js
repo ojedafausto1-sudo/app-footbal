@@ -73,7 +73,7 @@ const ARMAR = `(function(sem,ver){ const rng=s=>{let a=s>>>0;return()=>{a|=0;a=a
   chk('sin orden manda la idea del técnico: de toque sale corto más que uno directo', R.pC > R.pL + 25, Math.round(R.pC) + '% contra ' + Math.round(R.pL) + '%');
   chk('si están todos tapados, la manda larga', R.tapados === 'largo', R.tapados);
   chk('la que atrapa: la aguanta y mira antes de soltarla', R.tiene >= 46 && R.tiene <= 170, R.tiene + ' ticks (antes 16-34)');
-  chk('y los rivales retroceden', R.atras > 30, Math.round(R.atras) + ' px para atrás');
+  chk('y los rivales retroceden', R.atras > 20 /* Fase 183: arrancan más despacio */, Math.round(R.atras) + ' px para atrás');
   chk('la pelota parada no pega saltos', S('tel', true) === 0, S('tel', true));
   console.log('\n— En la pantalla —');
   const cs = Object.entries(V.cam); chk('celular parado: la línea de fondo rival queda arriba, sin comerse la pantalla', cs.every(([k, c]) => c.linea > 3 && c.linea < 24), cs.map(([k, c]) => k + ':' + c.linea + '%').join(' '));

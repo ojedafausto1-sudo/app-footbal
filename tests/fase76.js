@@ -61,7 +61,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('15 notas de 5,4 → −1', nv.malo15.d[14] === -1);
   chk('6,3 sostenido no mueve nada', nv.medio.d.every(x => x === 0) && nv.medio.quedan === 15, nv.medio.quedan + ' en la ventana');
   chk('notaAplicar sube media, valor y potencial', nv.aplica.r1 === nv.aplica.r0 + 3 && nv.aplica.sube && nv.aplica.pot, nv.aplica.r0 + ' → ' + nv.aplica.r1);
-  chk('el tope de la escala es 91', nv.tope === 91, nv.tope);
+  chk('el tope de la escala: uno de 91 puede subir, hasta 94 (Fase 184)', nv.tope > 91 && nv.tope <= 94, nv.tope);
   chk('entrenar no sube a ningún mayor de 23', nv.subieron === 0, nv.subieron);
 
   console.log('\n═══ EL ARCO DEL 11v11 ═══');
