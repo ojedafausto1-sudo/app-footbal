@@ -13564,6 +13564,7 @@ más aceptaban venir**, Zidane incluido (la única regla era 81 de media y un cl
 - La IA elige primero **quién se mueve** (`_elige187`) y después adónde. Medido: 74% en la misma liga (real 75), figuras +4,5 y recambios −3,4.
 - Los nombres que te acercan se ordenan con `afin187` (de tu liga, de tu país, de la región). Mercado → situación → **«Los que vendrían a tu club»**.
 - La figura de un club tan grande como el tuyo cuesta ×1,45 («no necesitan venderla»).
+- Entre los más grandes (88+) las figuras se escuchan siempre: Beckham no atendía al Real Madrid porque el United figuraba apenas arriba. Y un crack de 33+ va a un club chico sólo si es de ese país o ya jugó ahí (Salah aceptaba Alavés).
 - ⚠️ En un evento de leyendas no corre nada de esto (`G.dbSeason==='LEY'`). `F187.on=false` vuelve a lo de antes.
 - **«Palermo no se vende» lo ponía en venta.**
 - Sin tocar: en un año viejo la caja está en plata de hoy y los pases en la de su año, así que Boca 2000 con €28M puede comprar mucho.

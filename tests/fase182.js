@@ -44,10 +44,11 @@ const nums = s => String(s).split(' · ').map(Number);
   console.log('\n═══ EL PARTIDO SIMULADO: LOS CRUCES ═══');
   const X = await p.evaluate(() => {
     const nx = G.calendar.find(x => !x.played && !x.friendly), S = matchStrengths(nx), x0 = xgDeS(S), S1 = Object.assign({}, S, { cru: null }), x1 = xgDeS(S1);
-    const gv = G.squad.map(q => q.attrs.VEL); G.squad.forEach(q => { q.attrs.VEL = Math.min(99, q.attrs.VEL + 14); }); const Sv = matchStrengths(nx); G.squad.forEach((q, i) => { q.attrs.VEL = Math.max(30, gv[i] - 14); }); const Sl = matchStrengths(nx); G.squad.forEach((q, i) => { q.attrs.VEL = gv[i]; });
+    const gv = G.squad.map(q => q.attrs.VEL); const ri = G.calendar.filter(x => !x.played && !x.friendly).slice(0, 8), cu = () => ri.reduce((a, m) => a + matchStrengths(m).cru.my, 0) / ri.length;   // contra uno solo puede estar en el tope
+    G.squad.forEach(q => { q.attrs.VEL = Math.min(99, q.attrs.VEL + 14); }); const Sv = cu(); G.squad.forEach((q, i) => { q.attrs.VEL = Math.max(30, gv[i] - 14); }); const Sl = cu(); G.squad.forEach((q, i) => { q.attrs.VEL = gv[i]; });
     let s = 0, n = 0; for (const lg of ['Liga ARG', 'Premier', 'España', 'Italia', 'Brasil']) { const E = clubesDeLiga(lg).map(c => typeof c === 'string' ? c : c.name).filter(c => c !== G.teamName).map(c => { _cru182 = null; return cru182Rival(c); }).filter(Boolean); for (const a of E) for (const z of E) if (a !== z) { s += cru182Lado(a, z).m; n++; } } _cru182 = null;
     const t0 = performance.now(); for (let i = 0; i < 50; i++) matchStrengths(nx); const ms = (performance.now() - t0) / 50; showPreMatch(nx); const h = document.querySelectorAll('.cr182').length; closeMod();
-    return { my: S.cru && S.cru.my, op: S.cru && S.cru.op, r: [x0.my / x1.my, x0.op / x1.op], vel: Sv.cru.my / Sl.cru.my, med: s / n, ms, h, vieja: xgDeS({ avgR: 75, oppRat: 70, myS: .8, oppS: .75, homeBonus: .03, diffMod: 0 }).my > 0 };
+    return { my: S.cru && S.cru.my, op: S.cru && S.cru.op, r: [x0.my / x1.my, x0.op / x1.op], vel: Sv / Sl, med: s / n, ms, h, vieja: xgDeS({ avgR: 75, oppRat: 70, myS: .8, oppS: .75, homeBonus: .03, diffMod: 0 }).my > 0 };
   });
   chk('cuentan en los goles esperados de los dos', X.my && Math.abs(X.r[0] - X.my) < 1e-9 && Math.abs(X.r[1] - X.op) < 1e-9, X.my.toFixed(2) + ' y ' + X.op.toFixed(2));
   chk('más rápidos arriba, más goles (14 puntos menos contra 14 más)', X.vel > 1.03, '×' + X.vel.toFixed(3));
