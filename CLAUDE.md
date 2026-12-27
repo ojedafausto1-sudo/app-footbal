@@ -47,7 +47,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180` |
 
 ## Formato de `players-db.js`
 
@@ -13339,6 +13339,22 @@ liga entera quedaba con la etiqueta de abajo); dos tocayos en un plantel son dos
 ⚠️ Las estadísticas dependen de que Transfermarkt conteste esa página (Fase 152).
 
 `tests/fase179.js`, **22 checks** (~25 s).
+
+## Fase 180 (v180): la pantalla de carga y el recorrido que explica cada pantalla
+
+El presidente, con dos capturas de un juego de arqueros: *"estas pantallas de carga harían que parezca más profesional, y estas explicaciones también"*. Con nuestro estilo, no el de ese juego.
+
+- **La carga** (`window.CG`, en el `<head>`): foto del estadio, un consejo y la barra, que es **la bufanda del club** (la última, `dt_cg`); en un partido, mitad y mitad. El porcentaje es de verdad: suma cada
+  archivo que entra y, mientras llega el juego, mira cuánto llegó (`CG.llega(50,92,BYTES)`; el test avisa si `BYTES` queda viejo). No hay esperas agregadas. Se usa al abrir, al empezar o seguir una carrera
+  (`cgClub`, `cgSeguir`), al elegir una temporada, en los eventos y al entrar a un partido en 3D (`cgPartido`, `cgPasos`).
+- ⚠️ **Los datos (`players-db.js`…) se cargan al principio del `<body>` y no en el `<head>`**: sin `<body>` el navegador no dibuja nada. Primera imagen: 1,8 s → 0,9 s.
+- **El partido espera** (`fmLoop` no avanza con `_cg180.on`): antes corría en 2D mientras se armaba el 3D. Los materiales se le piden todos juntos a la placa (`R.compile`) y se cuenta cuántos van.
+- **El recorrido** (`REC180`): marca una parte de la pantalla y la explica en dos líneas. Siete pasos al empezar, según tu rol, y el de cada página la primera vez que entrás. Lo visto queda en el navegador (`dt_rec`);
+  «Saltear» el primero apaga todos; vuelven desde Oficina → Cómo se juega. Si agregás una página, sumale el suyo: el test los recorre en los tres roles, en compu y celular.
+- ⚠️ Con `navigator.webdriver` las dos cosas van apagadas (`dt_carga='1'`, `dt_rec_on='1'` las prenden) y todo queda síncrono.
+- Los consejos tienen que ser verdad: si cambia una regla, cambiá el suyo (`NOS`, `CAN`, `MIR`).
+
+`tests/fase180.js`, **25 checks** (~50 s).
 
 ## Deploy
 
