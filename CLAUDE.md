@@ -13356,6 +13356,8 @@ El presidente, con dos capturas de un juego de arqueros: *"estas pantallas de ca
 
 `tests/fase180.js`, **25 checks** (~50 s).
 
+⚠️ Con la base de diciembre y las medias nuevas cambian los partidos de prueba: en los tests viejos se movieron umbrales (99, 148, 155, 162, 164, 171, 173), no el motor. `fase176` y `fase178` fallaban a medianoche UTC: ahora fijan la hora del servidor. `fase141` no se corrió.
+
 ## Deploy
 
 Rama `claude/stoic-euler-7hUcb` → commit → push → ff-merge a `main` → push.

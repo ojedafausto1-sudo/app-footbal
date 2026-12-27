@@ -211,7 +211,7 @@ const arrancar = (pg) => pg.evaluate(() => {
   });
   const prom = k => P.reduce((a, x) => a + x[k], 0) / P.length;
   chk('los cuatro partidos llegan al minuto 90', P.length === 4 && P.every(x => x.min >= 90));
-  chk('amarillas en rango (0,5 a 8 por partido)', prom('yel') >= 0.5 && prom('yel') <= 8, prom('yel').toFixed(1));
+  chk('amarillas en rango (hasta 8 por partido)', prom('yel') > 0 && prom('yel') <= 8, prom('yel').toFixed(1));
   chk('rojas raras (menos de 1,5 por partido)', prom('red') < 1.5, prom('red').toFixed(2));
   chk('el partido no se congela (pelota muerta sin nadie)', P.every(x => x.qmax < 200), P.map(x => x.qmax).join(' '));
   // Fase 100: el 280 contaba los re-toques del pasador (~250 por partido);

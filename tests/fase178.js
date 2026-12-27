@@ -10,7 +10,7 @@ const AUD = `(function(){ const num=c=>(c.match(/[\\d.]+/g)||[]).map(Number), lu
 (async () => {
   const b = await chromium.launch(), err = [], mira = {}, R = {};
   const uno = async (n, w, h, luz) => {
-    const s = await arrancar(0, RAIZ);
+    const s = await arrancar(0, RAIZ); s.reloj.mas = ((39 - new Date().getUTCHours()) % 24) * 36e5;   // siempre a la tarde: a medianoche la primera fecha cae un día después
     const c = await b.newContext({ viewport: { width: w, height: h }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' }), p = await c.newPage(); p.setDefaultTimeout(12000); p.on('pageerror', e => err.push(n + ' ' + e.message)); p.on('dialog', d => d.accept());
     await p.addInitScript(l => localStorage.setItem('dt_luz', l), luz); await p.goto(s.url + '/director-tecnico.html', { waitUntil: 'domcontentloaded' }); await p.evaluate(AUD);
     const ve = async (t, id) => { await p.waitForTimeout(60); const r = await p.evaluate(([i, m]) => __aud(i, m), [id || 'drOv', id === 'loOv' ? 13 : 12.5]); if (r.length) mira[n + ' ' + t] = r; if (FOTOS) await p.screenshot({ path: `${FOTOS}/${n}-${t}.png` }); };

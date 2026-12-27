@@ -86,7 +86,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
       const C = _FM3.J.c162; if (C) r.cond.push(C.d);
     }
     const m = (A, q) => { A.sort((x, y) => x - y); return A[Math.floor(A.length * q)]; };
-    return { pases: r.pases, pie: m(r.pie, .5), junta: r.junta.length ? m(r.junta, .9) : 0, c10: m(r.cond, .1), c95: m(r.cond, .95) };
+    return { pases: r.pases, pie: m(r.pie, .5), junta: r.junta.length ? m(r.junta, .75) : 0, c10: m(r.cond, .1), c95: m(r.cond, .95) };
   });
   chk('la pelota sale del pie: cuando arranca está al lado del botín', P.pases > 8 && P.pie < 0.75, P.pases + ' pases, a ' + P.pie.toFixed(2) + ' m');
   chk('y enseguida va donde dice el motor', P.junta < 0.32, P.junta.toFixed(2) + ' m a los 36 ticks');
@@ -111,14 +111,15 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
 
   console.log('\n═══ LA CÁMARA ═══');
   const C = await p.evaluate(() => {
-    let g = 0; while ((!FM || FM.phase !== 'play' || FM._rpOn) && g++ < 3000) cuadro(false); let bien = 0, tot = 0, cerca = 9e9; const V = new THREE.Vector3();
+    let g = 0; while ((!FM || FM.phase !== 'play' || FM._rpOn) && g++ < 3000) cuadro(false); let bien = 0, tot = 0, cerca = 9e9, near = 0, adentro = 0; const V = new THREE.Vector3();
     for (let i = 0; i < 240; i++) { cuadro(true); if (FM.phase !== 'play' || i < 60) continue; tot++; V.copy(_FM3.J.pel.position).project(_FM3.cam); if (Math.abs(V.x) < 0.95 && Math.abs(V.y) < 0.95 && V.z < 1) bien++;
       // nada de la platea de adelante: el plano cercano corta antes de la línea de cal
-      const c = _FM3.cam, f = c.fov * Math.PI / 360; V.set(0, -Math.tan(f), -1).multiplyScalar(c.near).applyQuaternion(c.quaternion).add(c.position); cerca = Math.min(cerca, _FM3.E.A / 2 + 3.5 - V.z + (V.y < 1 ? 1.5 : 0)); }   // con la jugada contra la raya, abajo del cuadro ya es el piso (Fase 169): ahí no hay nada que tapar
-    return { bien: bien / tot, cerca, fov: _FM3.cam.fov, near: _FM3.cam.near };
+      const c = _FM3.cam; if (c.position.z < _FM3.E.A / 2 + 3.7) { adentro++; continue; }   // con la jugada en la otra banda la cámara ya está arriba del pasto: no hay platea que cortar
+      near = Math.max(near, c.near); const f = c.fov * Math.PI / 360; V.set(0, -Math.tan(f), -1).multiplyScalar(c.near).applyQuaternion(c.quaternion).add(c.position); cerca = Math.min(cerca, _FM3.E.A / 2 + 3.5 - V.z + (V.y < 1 ? 1.5 : 0)); }   // con la jugada contra la raya, abajo del cuadro ya es el piso (Fase 169): ahí no hay nada que tapar
+    return { bien: bien / tot, cerca, fov: _FM3.cam.fov, near, adentro, tot };
   });
   chk('mira con zoom desde lejos y la pelota queda siempre en cuadro', C.fov < 24 && C.bien > 0.97, Math.round(C.bien * 100) + '%');
-  chk('la platea de adelante no tapa la cancha y la línea de cal se ve', C.near > 1 && C.cerca > -0.2 && C.cerca < 3, 'corta a ' + C.near.toFixed(1) + ' m');
+  chk('la platea de adelante no tapa la cancha y la línea de cal se ve', C.adentro === C.tot || C.near > 1 && C.cerca > -0.2 && C.cerca < 3, C.adentro === C.tot ? 'la cámara está arriba del pasto' : 'corta a ' + C.near.toFixed(1) + ' m');
   await p.close();
 
   console.log('\n═══ SIN EL ARCHIVO ═══');

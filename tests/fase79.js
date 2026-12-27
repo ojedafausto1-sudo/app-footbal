@@ -45,7 +45,7 @@ const apagar = () => new Promise(r => { srv.close(() => r()); sockets.forEach(s 
     man.icons.every(i => { const [w, h] = png(i.src); return i.sizes === `${w}x${h}`; }) && man.icons.some(i => i.purpose === 'maskable'));
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   chk('el service worker no toca lo que no es suyo (POST, otros sitios, el proxy)',
-    /method !== 'GET'/.test(sw) && /url\.origin !== self\.location\.origin/.test(sw) && /\.netlify\//.test(sw));
+    /method !== 'GET'/.test(sw) && /url\.origin !== self\.location\.origin/.test(sw) && /netlify\|api/.test(sw));
   chk('el núcleo guardado existe entero', [...sw.match(/CORE_FILES = \[([\s\S]*?)\]/)[1].matchAll(/'([^']+)'/g)].every(m => fs.existsSync(path.join(ROOT, m[1]))));
 
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
