@@ -1046,6 +1046,9 @@ body.arr166,body.arr166 *{cursor:grabbing!important;user-select:none!important;-
 #fm-ov.con3d .fm-hd{position:absolute;top:0;right:0;left:auto;z-index:12;background:none!important;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 0!important;pointer-events:none}
 #fm-ov.con3d .fm-hd>div:not(.fm-btns){display:none}
 #fm-ov.con3d .fm-btns{pointer-events:auto}
+#fm-ov.clave #fm-pizbtn,#fm-ov.clave #fm-subsbtn,#fm-ov.clave #fm-tactic,#fm-ov.clave #fm-relato{display:none!important}
+#clv-c{position:absolute;left:50%;top:21%;transform:translateX(-50%);z-index:12;pointer-events:none;text-align:center;color:#fff;font-family:var(--f-data);padding:12px 26px 13px;border-radius:4px;background:rgba(8,13,24,.86);max-width:86%;transition:opacity .35s}
+#clv-c.va{opacity:0}#clv-c b{display:block;font-size:26px;font-weight:800;font-stretch:86%;line-height:1.1}#clv-c span{display:block;margin-top:3px;font-size:15px;color:#d3dbe8}
 #fm-ov.con3d .fm-btns button{background:rgba(8,13,24,.62)!important;border-color:rgba(255,255,255,.20)!important;color:#fff!important;min-width:34px;min-height:30px}
 #fm-ov.con3d .f3-mm{top:46px;bottom:auto;left:auto;right:10px;transform:none}
 #fm-ov.con3d .f3-sb{height:27px}
@@ -1075,6 +1078,7 @@ body.arr166,body.arr166 *{cursor:grabbing!important;user-select:none!important;-
 .f3-du.v{opacity:1}.f3-du.riv{border-left-color:#ef5a5a}.f3-du em{grid-column:1/3;font-style:normal;font-size:10.5px;color:#c3cddd}.f3-du b{font-size:14px;font-weight:800}.f3-du i{display:none}.f3-du u{text-decoration:none;font-size:12px;color:#aab6c8}
 @media(max-width:600px){.f3-du b{font-size:13px}.f3-du u{font-size:11px}}
 .f3h.cine .f3-du{opacity:0}
+@media(max-height:500px){#fm-ov.con3d #fm-auto{top:calc(max(6px,env(safe-area-inset-top)) + 42px)!important}}
 .cr182{display:grid;grid-template-columns:1fr 34px 14px 34px 1fr;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bdr);font-size:12.5px}.cr182 span:first-child{text-align:right}.cr182 b{text-align:center;font-variant-numeric:tabular-nums;font-size:15px}.cr182 i{width:10px;height:10px;border-radius:50%;background:var(--t3);opacity:.45;justify-self:center}.cr182.si i{background:var(--green);opacity:1}.cr182.no i{background:var(--red);opacity:1}.cr182c{min-width:0}
 .l182{overflow-x:auto;margin-top:6px}.l182 table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}.l182 th,.l182 td{padding:5px 7px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--bdr)}.l182 tr>:first-child{text-align:left;position:sticky;left:0;background:var(--card);font-weight:700}.l182 thead th{font-size:10.5px;color:var(--t2);font-weight:600}.l182 thead i{display:block;font-style:normal;color:var(--t3)}.l182 td i{display:inline-block;min-width:22px;margin-left:6px;font-style:normal;font-weight:800;color:var(--t3)}.l182d summary{padding:9px 0;cursor:pointer;font-size:12.5px;color:var(--t2)}
 .f3-chip b{display:block;text-align:center;line-height:1.15}
@@ -23870,7 +23874,7 @@ function tiemposDeGoles(misGoles,susMin,gf,ga,S){
 }
 function lmFinish(){
   if(!LM||LM.done) return;
-  LM.done=true;
+  LM.done=true; clvCierra();
   clearInterval(LM.timer);
   try{ fm157Final(LM.gf,LM.ga); }catch(e){}
   // Fase 98: el desglose por tiempo sale de los goles de ESTE partido. Antes
@@ -24419,14 +24423,16 @@ function sitEnd(outcome){
   window.removeEventListener('keyup',s.ku);
   s.ended=true;
   const type=s.type,scorer=s.scorer||null;
-  // Fase 98: la jugada es del rival (córner en contra, defensa, penal en
-  // contra) o tuya: "gk_save" en una jugada tuya es el arquero DE ELLOS.
-  const _deRival=type==='defense'||type==='cornerdef'||s.side==='opp_penalty';
   SIT=null;
   document.getElementById('lmGame').style.display='none';
   document.getElementById('lmFeed').style.display='block';
+  try{ if(LM&&!LM.done) fm157Jugada(outcome); }catch(e){}
+  lmResultado(outcome,type,s.side,scorer);
+}
+// Lo que dejó una jugada clave: marcador, relato y a seguir (del minijuego o del 11v11, Fase 186)
+function lmResultado(outcome,type,side,scorer){
+  const _deRival=type==='defense'||type==='cornerdef'||side==='opp_penalty';
   if(!LM||LM.done)return;
-  try{ fm157Jugada(outcome); }catch(e){}
   const min=Math.min(90,LM.min);
   if(outcome==='goal'){
     LM.gf++;
@@ -24459,6 +24465,7 @@ function sitEnd(outcome){
 
 function startSituation(ev){
   if(!LM||LM.done)return;
+  if(ev&&clvEmpieza(ev))return;                // Fase 186: se juega en la cancha del partido
   const cv=document.getElementById('lmCanvas');
   const W=Math.min(680,vpW()-4);
   const H=Math.min(580,Math.max(460,vpH()-225));
@@ -27742,7 +27749,7 @@ function fmBodyBall(p,b,team){
                     - (FM147.on&&f._fmScorer&&(shooter==='my'?f.my:f.opp).indexOf(f._fmScorer)>=0?(at142(f._fmScorer,'sho')-FM147.tiroC)*FM147.tiroGK:0)
                     - (FM146.on&&!FM.watch&&!FM._auto&&shooter==='my'?h155('humG'):0)
                     - (_rem131?FM131.altoAtaja*Math.max(0,_hGK131-FM131.altoDesde):0)));   // Fase 131: el ángulo de arriba cuesta
-      if(Math.random()>=llega){
+      if(Math.random()>=llega*(f._clv&&shooter==='my'&&FM186.gk[f._clv.tipo]||1)){
         b.isShot=null; b._hL=_hL131;                    // se le escapó: sigue de largo (con su altura)
         // ═══ Y NO SE LA PUEDE VOLVER A AGARRAR ═══
         // Sin esto, al tick siguiente la pelota seguía dentro de su alcance,
@@ -29903,6 +29910,7 @@ function fmLoop(ts){
   // grabado y después sigue el festejo donde estaba.
   // Fase 143: la presentación (el reloj del partido no corre)
   if(fm143Intro(FM,real)){ try{ fm143IntroDibuja(FM); }catch(e){ console.error('intro',e); fm143IntroFin(); } if(FM)FM.raf=requestAnimationFrame(fmLoop); return; }
+  if(FM._clv&&FM._clv.out&&FM._clv.fin<=0&&!FM._rpOn){ clvTermina(FM); return; }
   if(FM._rpOn){ fmRpPaso(real/PASO_MS); if(FM)FM.raf=requestAnimationFrame(fmLoop); return; }
   // ═══ EN 3D EL PARTIDO VA MÁS LENTO (Fase 73) ═══
   // Medido: con el reloj normal los jugadores corren a 5,4 m/s de mediana y
@@ -29915,11 +29923,13 @@ function fmLoop(ts){
   FM.acc-=enteros;
   const _mult=FM.watch?(FM.speed||1):1;
   let pasos=enteros*_mult;
+  if(FM._clv&&FM._clv.pre>0){ FM._clv.pre-=pasos; const k=FM.keys; if(k.z||k.x||k.c||k.up||k.dn||k.lf||k.rt||FM.joyVec) FM._clv.pre=Math.min(FM._clv.pre,12); if(FM._clv.pre<=0){ const c=document.getElementById('clv-c'); if(c) c.className='va'; } else pasos=0; }   // Fase 186: un instante para leer la jugada
   if(pasos>170)pasos=170;            // si el navegador se trabó, no recupera todo de golpe
   // Fase 106: antes de los últimos pasos de este cuadro se guarda dónde estaba
   // cada uno, para dibujar entre ese momento y el actual.
   const _iSnap=Math.max(0,pasos-_mult);
-  for(let i=0;i<pasos&&FM&&FM.phase!=='done';i++){ if(i===_iSnap) fmInterpGuardar(FM); fmTick(1); }
+  for(let i=0;i<pasos&&FM&&FM.phase!=='done';i++){ if(i===_iSnap) fmInterpGuardar(FM); fmTick(1); if(FM&&FM._clv){ clvMira(FM); if(FM._clv.out&&FM._clv.fin<=0) break; } }
+  if(FM&&FM._clv&&FM._clv.out&&FM._clv.fin<=0&&!FM._rpOn){ clvTermina(FM); return; }
   if(FM)FM._dtLast=Math.max(0.3,Math.min(4,real/PASO_MS));   // cuánto avanza la lluvia este cuadro
   if(FM){ if(FM.phase==='goal_my'||FM.phase==='goal_opp'){ if(!FM._rpHecho&&FM.phaseT>=(typeof _FM3!=='undefined'&&_FM3.on&&FM143.on&&FM143.cine&&fmCinePref()?(FM164.on&&FM164.fest?FM164.festRp:132):RP.desde)){ FM._rpHecho=true; fmRpEmpezar(); } }
           else FM._rpHecho=false; }
@@ -33182,7 +33192,7 @@ function fm146Aereo(f){
 }
 function fm146AlArco(f,p,team,gx,mid,dG,duelo){
   const b=f.ball, rivs=team==='my'?f.opp:f.my, gk=rivs.find(q=>q.isGK&&!q._sentOff), cab=fm146Cab(p), tgx=gx+(gx>f.VW/2?5:-5);
-  let aim=fmAim(f,p,cab,gk,mid,0.74,dG); aim+=(Math.random()+Math.random()+Math.random()-1.5)*2*(FM146.cabErr+(duelo?0.16:0))*(1.35-0.7*cl142((cab-55)/40,0,1))*(f.GM||86);
+  let aim=fmAim(f,p,cab,gk,mid,0.74,dG); aim+=(Math.random()+Math.random()+Math.random()-1.5)*2*(FM146.cabErr+(duelo?0.16:0)+(f._clv&&/^corner/.test(f._clv.tipo)?FM186.cab:0))*(1.35-0.7*cl142((cab-55)/40,0,1))*(f.GM||86);
   const dx=tgx-b.x, dy=mid+aim-b.y, d=Math.hypot(dx,dy)||1, v=5.0+Math.random()*1.6+Math.max(0,cab-70)/16; b.vx=dx/d*v; b.vy=dy/d*v; b.air=0; b.isShot=team;
   fmRemateAlto(f,team,fmAlturaIA(f,p,cab,dG,'cab')); fmStat(team,'shots'); fmSay('header',team,p.name); fmSndKick(0.7); fmX('r_cabeza'); _fm106Rel(f,'🗣️ ¡Cabezazo de '+p.name+'!',true); if(f.learn) f.learn.headers=(f.learn.headers||0)+1; try{ fmEstiradaArmar(f,team); }catch(e){}
 }
@@ -33335,7 +33345,7 @@ function fm142Parada(f,r,dt){
       const lado=(by<mid?-1:1), ob=Math.atan2(mid+lado*(f.GM||86)*0.62-by,gx-bx), R=9.15*X, cx=bx+Math.cos(ob)*R, cy=by+Math.sin(ob)*R;
       for(let i=0;i<n;i++){ const o=(i-(n-1)/2)*25, x=cx-Math.sin(ob)*o, y=cy+Math.cos(ob)*o, q=cerca(x,y,dc); if(q){ pon(q,x,y,0.088,'muro'); m.push(q); } }
       r._mang=ob;
-      if(k==='directo'){ const q2=cerca(bx-s*60,by+50); pon(q2,bx-s*62,by-(r._y>by?1:-1)*58,0.07); }
+      if(k==='directo'){ const q2=cerca(bx-s*60,by+50); pon(q2,bx-s*(FM186.on?66:62),by-(r._y>by?1:-1)*(FM186.on?132:58),0.07); }
       const Z=k==='directo'?[[14,-6],[14,6],[16.5,0],[20,9]]:[[9,-5],[8,4],[11,0],[13,7],[19,-3]], altos=campo.filter(p=>!us.has(p)).sort((a,b)=>(fm146Cab(b)-dist(b,gx-s*10*X,mid)*0.03)-(fm146Cab(a)-dist(a,gx-s*10*X,mid)*0.03));
       Z.forEach(([dx,dy],i)=>{ const p=altos[i]; if(!p) return; pon(p,gx-s*dx*X,mid+dy*Y,0.085,'area'); const q=cerca(gx-s*(dx-1.2)*X,mid+dy*Y,dc); if(q) pon(q,gx-s*(dx-1.1)*X,mid+(dy+(dy>0?-0.8:0.8))*Y,0.082); });
       if(k==='centro') r._cz=P.filter(z=>z.t==='area').map(z=>({p:z.p,x:z.x,y:z.y,k:'punto penal'}));
@@ -33433,9 +33443,9 @@ function fm142Penal(f,r,t,E,V,s,gx,mid,hum,listo){
   off+=n()*GM*(0.30-cal*0.18); h=Math.max(0.05,h+n()*(0.42-cal*0.22));
   let dv=R()<0.42?-1:R()<0.72?1:0; if(!f.watch&&!f._auto&&r.team==='opp'){ const K=f.keys; let iy=(K.dn||0)-(K.up||0), ix=(K.rt||0)-(K.lf||0); if(f.joyVec){ iy=f.joyVec.y; ix=f.joyVec.x; } if(typeof _FM3!=='undefined'&&_FM3.on){ const q=_FM3.cine&&_FM3.cine.k==='pelota'?[-iy*s,ix*s]:fm3DEntrada(ix,iy); if(q) iy=q[1]; } if(Math.abs(iy)>0.25) dv=Math.sign(iy); }
   const real=Math.abs(off)<GM*0.30?0:Math.sign(off), adentro=Math.abs(off)<GM-4&&h<2.40; let ataja=false;
-  if(adentro&&g){ const p=dv===real?cl142(0.60+(ref-75)/150-(pw-9)*0.05-Math.max(0,Math.abs(off)/GM-0.72)*0.9-Math.max(0,h-1.3)*0.22,0.10,0.85):0.02; ataja=R()<p; }
+  if(adentro&&g){ const p=dv===real?cl142(0.60+(ref-75)/150-(pw-9)*0.05-Math.max(0,Math.abs(off)/GM-0.72)*0.9-Math.max(0,h-1.3)*0.22,0.10,0.85):0.02; ataja=R()<p; if(FM186.on&&!real&&!dv) ataja=true; }
   const dx=gx+s*4-b.x, dy=mid+off-b.y, dd=Math.hypot(dx,dy)||1; b.vx=dx/dd*pw; b.vy=dy/dd*pw; b.air=0; b.isShot=r.team; t._solto=f.ticks; f._fmScorer=t; fmPatea(t); fmRemateAlto(f,r.team,h); fmSndKick(1); fmStat(r.team,'shots');
-  if(g){ g.x=gx-s*6; const tc=Math.abs((g.x-b.x)/(b.vx||1)); g._dvT0=f.ticks||0.001; g._dvTc=tc; g._dvV=b.vx; g._dvY=ataja?b.y+b.vy*tc:g.y+dv*GM*0.80+(dv?0:0.1); g._dvH=ataja?h:0.5+R()*0.7; g._dvR=ataja?3:4; f._gkPass={gk:g,until:f.ticks+120}; f._pen142={g,ataja,x:g.x,s,t:f.ticks,sale:R()<0.45}; if(ataja) fmStat(r.team,'sot'); }
+  if(g){ g.x=gx-s*6; const tc=Math.abs((g.x-b.x)/(b.vx||1)); g._dvT0=f.ticks||0.001; g._dvTc=tc; g._dvV=b.vx; g._dvY=ataja?b.y+b.vy*tc:g.y+dv*GM*0.80+(dv?0:0.1); g._dvH=ataja?h:0.5+R()*0.7; g._dvR=ataja?3:4; f._gkPass={gk:g,until:f.ticks+120}; f._pen142={g,ataja,x:g.x,s,t:f.ticks,sale:R()<0.45}; if(ataja) fmStat(r.team,'sot'); else if(FM186.on) b._beat=f.ticks; }   // Fase 186: si no la ataja, tampoco la saca con los pies (al medio no entraba ninguno)
   fmX('pen_'+(ataja?'atajado':adentro?'gol':'afuera')); if(!ataja&&adentro) try{ fmRelato('⚽ '+t.name+' engaña al arquero…'); }catch(e){} listo(); return true;
 }
 // lo que sigue al penal: la atajada
@@ -36480,6 +36490,7 @@ function fmSay(kind,team,name){
 // simulación de texto (xgDeS), proporcional al tiempo que queda.
 function fmSimularResto(){
   const f=FM; if(!f||f.phase==='done')return;
+  if(f._clv){ clvSaltar(); lmAutoFinish(); return; }
   const falta=Math.max(0,90-(f.minute||0));
   if(falta>2&&!confirm(`Faltan ${falta} minutos. ¿Los simulo y termino el partido?`))return;
   if(falta>0){
@@ -36577,6 +36588,7 @@ function showSimStats(m,gf,ga,st,pt,md,l182){
 }
 
 function fmQuit(){
+  if(FM&&FM._clv){ clvSaltar(); return; }      // Fase 186: la ✕ saltea la jugada, no el partido
   if(FM){cancelAnimationFrame(FM.raf);fmClean();}
   document.getElementById('fm-ov')?.remove();
 }
@@ -36596,6 +36608,129 @@ function fmClean(){
   const phB=document.getElementById('phoneBtn');
   if(phB&&window._phoneWasVisible!==undefined){phB.style.display=window._phoneWasVisible;window._phoneWasVisible=undefined;}
   FM=null;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// FASE 186 · LAS JUGADAS CLAVE SE JUEGAN EN EL PARTIDO DE VERDAD
+// ═══════════════════════════════════════════════════════════════════════
+// Las ocho jugadas clave eran un minijuego aparte: cuatro muñecos en una cancha vacía, con su propia física y sus
+// propios controles. Ahora cada una es un MOMENTO del 11v11: los 22 parados donde estarían (los lugares salen de
+// fm171Lugar, o sea de partidos reales), el mismo motor, las mismas cámaras y los mismos botones que «Jugar el
+// partido». Se juega hasta que la jugada se define y se vuelve al relato.
+//   · `f._clv` = {tipo, eq: quién ataca, t, pre, out…} mientras dura una jugada. Sin eso no cambia nada del motor.
+//   · Un solo partido 3D para todas (`_clvFM`): entre jugada y jugada queda armado y escondido.
+//   · Si no hay 3D, o con `dt_clave`='0', se juegan las de siempre (sitSetup…).
+var FM186={ on:true, pre:80, tope:1250, robo:62, manos:46, afuera:58, atras:62, ext:2, cab:0.42, gk:{mano:0.68,contra:0.80,attack:0.86},   // gk: en una jugada suelta el arquero no puede atajar 9 de cada 10, que es lo que hace falta en un partido entero de remates · cab: los once acomodados para el córner: el centro llega limpio y entraban 4 de cada 10 cabezazos
+  zoom:{mano:0.04,corner:0.08,cornerdef:0.08} };
+var _clvFM=null;
+const CLV_TX={ attack:['Ataque armado','Buscá el hueco o pateá'], contra:['Contraataque','Tres contra dos: rápido, antes de que vuelvan'], mano:['Mano a mano','Solo contra el arquero'], corner:['Córner a favor','El stick elige dónde cae'],
+  freekick:['Tiro libre','El stick apunta, A carga'], penalty:['Penal a favor','El stick elige el palo, A carga'], opp_penalty:['Penal en contra','Elegí el palo'], defense:['Ataque del rival','Cerrale el paso y quitásela'], cornerdef:['Córner en contra','Ganá la pelota de arriba'] };
+function clvPref(){ try{ const v=localStorage.getItem('dt_clave'); if(v==='0') return false; if(navigator.webdriver&&v!=='1') return false; }catch(e){} return FM186.on&&fm3DPref()&&e3dSoporta(); }
+// el resultado de una jugada, venga de donde venga
+function lmJugadaTipo(ev){ return ev.side==='opp_penalty'?'opp_penalty':ev.type; }
+function clvEmpieza(ev){
+  if(!LM||LM.done||!clvPref()) return false;
+  const nueva=!(FM&&FM===_clvFM&&document.getElementById('fm-ov'));
+  if(nueva){ startFullMatch(false); if(!document.getElementById('fm-ov')) return false; }
+  const va=()=>{ if(!FM||!LM||LM.done) return; _clvFM=FM; const ov=document.getElementById('fm-ov'); ov.style.display='flex'; ov.classList.add('clave');
+    if(nueva){ const h=document.getElementById('fm-help'); if(h) h.style.display='none'; try{ fmSndInit(); }catch(e){} FM._pausedBy=null; try{ fm143IntroFin(); }catch(e){} }
+    clvArma(FM,ev); clvCartel(FM); cancelAnimationFrame(FM.raf); FM.lastTs=0; FM.acc=0; FM.raf=requestAnimationFrame(fmLoop); };
+  if(nueva) requestAnimationFrame(()=>requestAnimationFrame(va)); else va();
+  return true;
+}
+// Los 22 en su lugar para esa situación
+function clvArma(f,ev){
+  const R=Math.random, tipo=lmJugadaTipo(ev), eq=['defense','cornerdef','opp_penalty'].includes(tipo)?'opp':'my', M=fmPxM, Y=23.5, mid=f.VH/2;
+  f.minute=Math.max(1,Math.min(89,LM.min)); f._minT=0; f.myG=LM.gf; f.oppG=LM.ga; if(LM.min>45&&f.half===1){ f.half=2; fmFlip(); }
+  // nada de lo que quedó colgado de la jugada anterior: los relojes viejos vencen solos
+  f.ticks+=4000; f.restart=null; f.phaseT=0; f._due142=null; f._pase109=null; f._par175=null; f._offPend=null; f._vent=null; f._var=null; f._varG=null; f._gkHold=null; f._idleT=0; f._auto=false; f._buf=null; f.charging=false; f.power=0; f.chargeA=f.chargeC=f.xHold=0; f.slide=null; f.slideRec=0; f._rpCorte=f._rp?f._rp.tot:0; f._lam164=null; f._tir164=null; f._festT=0;
+  Object.keys(f.keys).forEach(k=>f.keys[k]=0); f.joyVec=null; f._bloqA=f._bloqB=f._bloqC=0;
+  for(const E of [f.my,f.opp]) for(const p of E){ p._cb=null; p._rg=null; p._run=null; p._fu154=0; p._tiradoT=0; p._slideT=0; p._diveT=0; p._mv142=0; p._recvTick=0; if(!p.isGK&&p.stam!==undefined) p.stam=Math.max(55,Math.min(p.stam,100-f.minute*0.38)); }
+  const aR=(eq==='my')===f.myAttRight, s=aR?1:-1, gx=aR?f.rightGL:f.leftGL, A=eq==='my'?f.my:f.opp, D=eq==='my'?f.opp:f.my, vivoA=A.filter(p=>!p.isGK&&!p._sentOff), vivoD=D.filter(p=>!p.isGK&&!p._sentOff);
+  const at=(p,k)=>at142(p,k), de=(d,y)=>[gx-s*d*M,mid+y*Y], lado=R()<.5?-1:1;
+  // dónde está la pelota: metros al arco y al costado
+  let d0=30, y0=0, bA=null; const PR=(q,t)=>(t==='my'?(f.myProfEff||f.myProf):(f.oppProfEff||f.oppProf))||{};
+  if(tipo==='attack'||tipo==='defense'){ const banda=R()<.42; d0=banda?24+R()*8:27+R()*7; y0=banda?lado*(20+R()*7):lado*R()*13; }
+  else if(tipo==='contra'){ d0=47+R()*7; y0=lado*R()*12; }
+  else if(tipo==='mano'){ d0=22+R()*5; y0=lado*(2+R()*7); }
+  else if(tipo==='freekick'){ d0=19+R()*8; y0=lado*(3+R()*12); }
+  const [bx,by]=de(d0,y0), B={x:bx,y:by}; f.ball=Object.assign(f.ball,{x:bx,y:by,vx:0,vy:0,air:0,_hL:null,_bote:null,_hB:0,_spin:0,_d3:null}); f.ball.isShot=null;
+  // la mano de los que atacan y defienden: el lugar que les toca con la pelota ahí
+  f._ps171={my:eq==='my'?0.92:0.08,opp:eq==='my'?0.08:0.92,myA:eq==='my'?0.92:0.3,oppA:eq==='my'?0.3:0.92,t:f.ticks}; f._or171={}; f.possSide=eq;
+  for(const [E,t] of [[f.my,'my'],[f.opp,'opp']]){ const r=(t==='my')===f.myAttRight, def=t!==eq;
+    for(const p of E){ if(p._sentOff) continue; let q; if(p.isGK){ const og=r?f.leftGL:f.rightGL, ds=Math.abs(B.x-og)/M; q=[og+(r?1:-1)*(ds<40?2.2:12)*M,mid+(B.y-mid)*0.13]; } else q=fm171Lugar(f,p,t,E,r,B,def,PR(p,t)); p.x=q[0]+(R()-.5)*1.6*M; p.y=q[1]+(R()-.5)*1.6*Y; p.vx=def?-s*0.0+(R()-.5)*.4:s*(0.5+R()*.5); p.vy=(R()-.5)*.4; if(p.isGK){ p.vx=p.vy=0; } } }
+  let car=null;
+  if(tipo==='attack'||tipo==='contra'||tipo==='mano'||tipo==='defense'){
+    car=vivoA.slice().sort((a,b)=>(at(b,'dri')+at(b,'sho')+at(b,'pac')*(tipo==='mano'?1:.4))-(at(a,'dri')+at(a,'sho')+at(a,'pac')*(tipo==='mano'?1:.4)))[~~(R()*3)]||vivoA[0];
+    car.x=bx-s*0.9*M; car.y=by; const v0=tipo==='mano'?2.45:tipo==='contra'?2.1:tipo==='attack'?0.8:1.2; car.vx=s*v0; car.vy=0; f.ball.vx=s*v0; f.ball.vy=0;
+    const pon=(p,d,y,v)=>{ const q=de(d,y); p.x=q[0]; p.y=q[1]; p.vx=v*s; p.vy=0; }, cer=(L,d,y)=>L.slice().sort((a,b)=>{ const q=de(d,y); return Math.hypot(a.x-q[0],a.y-q[1])-Math.hypot(b.x-q[0],b.y-q[1]); })[0];
+    const Lib=vivoA.filter(p=>p!==car), Def=vivoD.slice().sort((a,b)=>Math.abs(gx-a.x)-Math.abs(gx-b.x));
+    if(tipo==='contra'){
+      // dos centrales que retroceden, los demás del rival quedaron del otro lado de la pelota
+      const c1=Def[0], c2=Def[1]; pon(c1,d0-15,y0*.45-4,1.5); pon(c2,d0-18,y0*.45+6,1.5);
+      Def.slice(2).forEach((p,i)=>pon(p,d0+5+i*4.2+R()*4,(i%2?1:-1)*(4+R()*20),1.6));
+      const u=cer(Lib.filter(p=>p.hy<mid),d0-3,-14)||Lib[0], w=cer(Lib.filter(p=>p.hy>=mid&&p!==u),d0-3,14)||Lib.find(p=>p!==u); pon(u,d0-4-R()*3,-13-R()*4,2.2); pon(w,d0-3-R()*3,13+R()*4,2.2);
+      Lib.filter(p=>p!==u&&p!==w).forEach((p,i)=>pon(p,d0+9+i*5+R()*4,(i%2?1:-1)*(3+R()*18),1.5));
+    } else if(tipo==='mano'){
+      const c1=Def[0], c2=Def[1]; pon(c1,d0+3.4,y0+lado*2.2,2.1); pon(c2,d0+4.5,y0-lado*9,2.2); Def.slice(2).forEach((p,i)=>pon(p,d0+9+i*3.6+R()*3,(i%2?1:-1)*(5+R()*16),1.7));
+      Lib.forEach((p,i)=>pon(p,d0+(i?10+i*4.4:7)+R()*3,(i%2?1:-1)*(8+R()*14),1.7));
+      const gk=D.find(p=>p.isGK); if(gk){ const q=de(4.5,y0*.25); gk.x=q[0]; gk.y=q[1]; }
+    } else {
+      // nadie encima cuando la recibe, y uno que ya sale a taparlo
+      const lib=tipo==='defense'?7.2:5.5; Def.forEach(p=>{ const dx=p.x-bx, dy=p.y-by, q=Math.hypot(dx/M,dy/Y); if(q<lib){ const k=lib/Math.max(.5,q); p.x=bx+dx*k; p.y=by+dy*k; } });
+      const t=cer(Def,d0-6,y0*.85); const q=de(d0-lib-.7,y0*.85); t.x=q[0]; t.y=q[1];
+    }
+    // nadie adelantado al arrancar: el tope es la última línea o la pelota
+    const L=vivoD.map(p=>(gx-p.x)*s/M).concat([D.some(p=>p.isGK)?1:99]).sort((a,b)=>a-b)[1], tope=Math.min(L,d0); Lib.forEach(p=>{ const d=(gx-p.x)*s/M; if(d<tope+.6) p.x=gx-s*(tope+.6+R()*1.2)*M; });
+    // y que no haya dos en el mismo metro
+    const T=A.concat(D).filter(p=>!p._sentOff); for(let k=0;k<6;k++) for(let i=0;i<T.length;i++) for(let j=i+1;j<T.length;j++){ const a=T[i], c=T[j], dx=(c.x-a.x)/M, dy=(c.y-a.y)/Y, q=Math.hypot(dx,dy)||.01; if(q>=1.7) continue; const e=(1.7-q)/2/q; if(a!==car&&!a.isGK){ a.x-=dx*e*M; a.y-=dy*e*Y; } if(c!==car&&!c.isGK){ c.x+=dx*e*M; c.y+=dy*e*Y; } }
+    T.forEach(p=>{ p.x=cl142(p.x,f.leftGL+8,f.rightGL-8); p.y=cl142(p.y,20,f.VH-20); });
+    f.phase='play'; f.poss=car; f._due142=car; f._lastTouch=eq; car._recvTick=f.ticks;
+    if(eq==='my') f.ctrl=f.my.indexOf(car); else { let b=0, bd=1e9; f.my.forEach((p,i)=>{ if(p.isGK||p._sentOff) return; const d=Math.hypot(p.x-bx,p.y-by); if(d<bd){ bd=d; b=i; } }); f.ctrl=b; }
+  } else if(tipo==='corner'||tipo==='cornerdef') fmSetRestart('corner',eq,gx-s*0.6*M,lado<0?18:f.VH-18,'');
+  else if(tipo==='freekick') fmSetRestart('freekick',eq,bx,by,'');
+  else fmSetRestart('penalty',eq,gx-s*11*M,mid,'');
+  if(f.restart) clvPlanta(f);
+  f._clv={tipo,eq,ev,t:0,ext:0,pre:FM186.pre,out:null,fin:0,robo:0,g0:[f.myG,f.oppG],r0:f.restart};
+  try{ fmHUD(); }catch(e){}
+}
+// Pelota parada: cada uno ya está en su puesto cuando empieza (se los deja llegar sin que se vea)
+function clvPlanta(f){
+  const r=f.restart, b=f.ball, T=f.my.concat(f.opp).filter(p=>!p._sentOff); b.x=r.x; b.y=r.y; b.vx=b.vy=b.air=0; const m0=typeof f.muted==='undefined'?null:f.muted;
+  for(let i=0;i<170&&f.restart===r;i++){ const am=i<125?2.4:0; f.phaseT=Math.min(f.phaseT,11); r._corre=0; const X=T.map(p=>[p.x,p.y]); fmTick(1); T.forEach((p,k)=>{ const dx=p.x-X[k][0], dy=p.y-X[k][1], q=Math.hypot(dx,dy); if(q>0.5&&q<9&&am){ p.x=cl142(p.x+dx*am,f.leftGL+6,f.rightGL-6); p.y=cl142(p.y+dy*am,10,f.VH-10); } }); }
+  T.forEach(p=>{ p.vx=p.vy=0; }); f.phaseT=r.type==='freekick'?C143.falta-4:14; f._cinF=null; f._minT=0; if(m0!==null) f.muted=m0;
+}
+// ¿Ya se definió? Se mira después de cada paso del motor
+function clvMira(f){
+  const C=f._clv; if(!C||C.out&&C.fin<=0) return; f._minT=0; const def=C.eq==='my'?'opp':'my', yo=C.eq==='my', K=FM186;
+  if(C.out){ C.fin--; return; }
+  const sale=(o,n)=>{ C.out=C.pen&&/^(lost|back|out|tackle_ok|def_clear)$/.test(o)?(yo?'save':'gk_save'):C.tipo==='penalty'&&o==='back'?'miss':C.tipo==='opp_penalty'&&o==='def_clear'?'opp_miss':o; C.fin=n||0; };
+  if(f.phase==='goal_my'||f.phase==='goal_opp'){ C.gol=f.phase; C.quien=f._fmScorer; return; }
+  if(C.gol){ if(f.phase==='kickoff'||f.phase==='play') sale(C.gol===(yo?'goal_my':'goal_opp')?(yo?'goal':'def_goal'):(yo?'lost':'tackle_ok'),0); return; }   // festejo y repetición enteros
+  if(f._var||f._rpOn) return;
+  if(f.phase==='restart'){ const r=f.restart; if(!r||r===C.r0) return; if(r===C.r1) return; C.r1=r;
+    // la pelota parada que sigue siendo peligro es parte de la jugada
+    if(r.team===C.eq&&(r.type==='penalty'||r.type==='corner'||(r.type==='freekick'&&Math.abs(((C.eq==='my')===f.myAttRight?f.rightGL:f.leftGL)-r.x)<38*fmPxM))&&C.ext<K.ext){ C.ext++; C.t=0; C.robo=0; return; }
+    if(r.type==='goalkick') return sale(yo?'miss':'opp_miss',K.afuera); if(r.team===C.eq) return sale(yo?'out':'def_clear',30); return sale(yo?'lost':'tackle_ok',30); }
+  if(f.phase!=='play') return; C.t++;
+  if(C.r0&&!f.restart){ C.r0=null; C.t=0; }
+  const H=f._gkHold; if(H&&H.gk&&(def==='my'?f.my:f.opp).includes(H.gk)){ return sale(f._clvTiro?(yo?'save':'gk_save'):(yo?'gk_claim':'gk_save'),K.manos); }
+  if(f.ball.isShot===C.eq) f._clvTiro=true; if(f._pen142&&f._pen142.ataja) C.pen=1;
+  if(f.possSide===def&&f.poss){ if(++C.robo>K.robo) return sale(yo?'lost':'tackle_ok',0); } else C.robo=Math.max(0,C.robo-2);
+  const aR=(C.eq==='my')===f.myAttRight, gx=aR?f.rightGL:f.leftGL; if(Math.abs(gx-f.ball.x)>K.atras*fmPxM&&C.t>200) return sale(yo?'back':'def_clear',0);
+  if(C.t>K.tope) sale(yo?'back':'def_clear',0);
+}
+function clvTermina(f){
+  const C=f._clv; if(!C) return; let sc=null; if(C.out==='goal'){ const q=C.quien||f._fmScorer, id=q&&q._srcId; sc=(LM&&LM.xi.find(p=>p.id===id))||(G.squad||[]).find(p=>p.id===id)||null; }
+  f._clv=null; f._clvTiro=false; cancelAnimationFrame(f.raf); f.phase='paused'; f._clvVel=0; try{ fmRpFin(); }catch(e){} const ov=document.getElementById('fm-ov'); if(ov) ov.style.display='none'; clvCartel(null);
+  lmResultado(C.out||'back',C.ev.type,C.ev.side,sc);
+}
+function clvSaltar(){ const f=FM; if(!f||!f._clv) return; if(!f._clv.out) f._clv.out=f._clv.eq==='my'?'back':'def_clear'; clvTermina(f); }
+// El partido terminó (o se simula el resto): se desarma la cancha
+function clvCierra(){ if(_clvFM&&FM===_clvFM){ try{ cancelAnimationFrame(FM.raf); fmClean(); }catch(e){ console.error('clave',e); } document.getElementById('fm-ov')?.remove(); } _clvFM=null; }
+function clvCartel(f){
+  let d=document.getElementById('clv-c'); if(!f){ if(d) d.remove(); return; } const h=document.getElementById('fm-game'); if(!h) return; if(!d){ d=document.createElement('div'); d.id='clv-c'; h.appendChild(d); }
+  const C=f._clv, T=CLV_TX[C.tipo]||['Jugada','']; d.className=''; d.innerHTML=`<b>${T[0]}</b><span>${f.minute}', ${T[1].charAt(0).toLowerCase()+T[1].slice(1)}</span>`;
 }
 
 // backward compat
@@ -41403,7 +41538,7 @@ function _e3dCarteles(T,S,o,L,A,col){
   const nom=String(o.nombre||'').toUpperCase().slice(0,22)||'DIRECTOR TÉCNICO';
   const liga=String(o.liga||'').toUpperCase().slice(0,24)||'FÚTBOL';
   const colC='#'+col.getHexString(), lum=col.r*0.3+col.g*0.59+col.b*0.11;
-  const pan=[[nom,colC,lum>0.45?'#111111':'#ffffff'],['DIRECTOR TÉCNICO','#0b1424','#f5c242'],[liga,'#f2f2f2','#0b1424'],[o.temporada?'TEMPORADA '+o.temporada:nom,'#14213d','#ffffff']];
+  const pan=[[nom,colC,lum>0.45?'#111111':'#ffffff'],['DIRECTOR TÉCNICO','#0b1424','#f5c242'],[liga,FM186G.on?'#c3c9d1':'#f2f2f2','#0b1424'],[o.temporada?'TEMPORADA '+o.temporada:nom,'#14213d','#ffffff']];
   x.textAlign='center'; x.textBaseline='middle';
   pan.forEach(([t,f,c],i)=>{ x.fillStyle=f; x.fillRect(i*512,0,512,96);
     let fs=58; x.font=`800 ${fs}px Rajdhani, sans-serif`; while(x.measureText(t).width>470&&fs>26){ fs-=4; x.font=`800 ${fs}px Rajdhani, sans-serif`; }
@@ -41464,11 +41599,11 @@ float fb(vec2 p){ return vn(p)*0.55+vn(p*2.13+7.7)*0.29+vn(p*4.41+3.1)*0.16; }
 `;
 // El pasto: la textura trae las líneas (canal claro) y el resto sale de acá.
 function e3dPasto143(T,mat,o){
-  const U={uBarro:{value:o.clima==='barro'?1:0},uAgua:{value:o.clima==='lluvia'?1:0},uSomb:{value:o.hora==='tarde'&&o.cap>15000?1:0},uLite:{value:0}}, S9=!!o.piso9; if(S9) U.uPiso9={value:o.piso9};
+  const U={uBarro:{value:o.clima==='barro'?1:0},uAgua:{value:o.clima==='lluvia'?1:0},uSomb:{value:o.hora==='tarde'&&o.cap>15000?1:0},uLite:{value:0},uTin:{value:new T.Color().setRGB(...(FM186G.on&&o.hora==='atardecer'?[0.98,1.20,1.34]:[1,1,1]))}}, S9=!!o.piso9; if(S9) U.uPiso9={value:o.piso9};
   mat.onBeforeCompile=s=>{ Object.assign(s.uniforms,U);
     s.vertexShader='varying vec3 vWp;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vWp=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    s.fragmentShader='varying vec3 vWp; uniform float uBarro,uAgua,uSomb,uLite;'+(U.uHor?' uniform sampler2D uHor;':'')+(S9?' uniform sampler2D uPiso9;':'')+'\n'+_G3_RUIDO+s.fragmentShader.replace('#include <map_fragment>',`
-     if(uLite>0.5){ vec4 t0=texture2D(map,vMapUv); float f0=smoothstep(-0.10,0.10,sin((vWp.x+52.5)*3.14159/5.833)); vec3 c0=mix(vec3(0.060,0.170,0.033),vec3(0.092,0.236,0.044),f0); if(uBarro>0.5) c0=mix(c0,vec3(0.120,0.074,0.036),0.45); c0=mix(c0,vec3(0.80,0.81,0.77),smoothstep(0.40,0.70,min(t0.r,t0.b)*1.15)*0.9); ${S9?'vec3 s0=texture2D(uPiso9,vMapUv).rgb; c0=mix(c0,vec3(0.215,0.185,0.085),s0.g*0.6); c0*=mix(vec3(1.0),vec3(0.50,0.55,0.64),s0.r);':''} diffuseColor.rgb=c0; } else {
+    s.fragmentShader='varying vec3 vWp; uniform float uBarro,uAgua,uSomb,uLite; uniform vec3 uTin;'+(U.uHor?' uniform sampler2D uHor;':'')+(S9?' uniform sampler2D uPiso9;':'')+'\n'+_G3_RUIDO+s.fragmentShader.replace('#include <map_fragment>',`
+     if(uLite>0.5){ vec4 t0=texture2D(map,vMapUv); float f0=smoothstep(-0.10,0.10,sin((vWp.x+52.5)*3.14159/5.833)); vec3 c0=mix(${FM186G.on?'vec3(0.064,0.128,0.032),vec3(0.083,0.160,0.039)':'vec3(0.060,0.170,0.033),vec3(0.092,0.236,0.044)'},f0); if(uBarro>0.5) c0=mix(c0,vec3(0.120,0.074,0.036),0.45); c0=mix(c0,vec3(0.80,0.81,0.77),smoothstep(0.40,0.70,min(t0.r,t0.b)*1.15)*0.9); ${S9?'vec3 s0=texture2D(uPiso9,vMapUv).rgb; c0=mix(c0,vec3(0.215,0.185,0.085),s0.g*0.6); c0*=mix(vec3(1.0),vec3(0.50,0.55,0.64),s0.r);':''} diffuseColor.rgb=c0*uTin; } else {
       vec4 tx=texture2D(map,vMapUv); vec2 p=vWp.xz; float dist=length(vWp-cameraPosition), cerca=1.0-smoothstep(9.0,46.0,dist), medio=1.0-smoothstep(40.0,130.0,dist);
       float lej=smoothstep(18.0,60.0,dist), linea=smoothstep(mix(0.62,0.36,lej),mix(0.92,0.62,lej),min(tx.r,tx.b)*1.15);   // de lejos la cal se afina: se la rescata
       // el corte: franjas a lo ancho, con el brillo dado vuelta según desde dónde se mira
@@ -41477,25 +41612,30 @@ function e3dPasto143(T,mat,o){
 ${FM147G.on?`
       // Fase 147: el corte bien marcado, parejo y vivo; las manchas quedan apenas
       // insinuadas y las hojas sólo se ven de cerca.
-      vec3 osc=vec3(0.052,0.158,0.030), cla=vec3(0.098,0.250,0.046);
+      vec3 osc=${FM186G.on?'vec3(0.060,0.124,0.031), cla=vec3(0.086,0.166,0.040)':'vec3(0.052,0.158,0.030), cla=vec3(0.098,0.250,0.046)'};
       vec2 hor=${U.uHor?'texture2D(uHor,p/vec2(120.0,82.0)+0.5).rg':'vec2(fb(p*0.55),fb(p*0.085+11.0))'};
       float mata=hor.x, hoja=medio>0.02?vn(p*vec2(9.0,7.0)):0.5, fina=cerca>0.02?vn(p*vec2(46.0,38.0)+hoja*3.0):0.5, man=hor.y;
       float fz=sin((p.y+34.0)*3.14159/5.667), cz=smoothstep(-0.10,0.10,fz)*2.0-1.0;
-      vec3 c=mix(osc,cla,0.5+0.40*corte*(0.80+0.20*sign(vd.z))+0.10*cz); c*=0.93+0.14*mata; c=mix(c,c*vec3(1.12,1.03,0.80),smoothstep(0.55,0.85,man)*0.30);
+${FM186G.on?`      // Fase 186: como se ve por la tele. El corte es la misma hoja acostada para un lado o para el otro: borde
+      // torcido, más marcado a contraluz que con la luz atrás, y encima el pasto nunca es del mismo verde
+      float bor=(mata-0.5)*0.55+(hoja-0.5)*0.35*medio; corte=smoothstep(-0.26,0.26,fr+bor*0.42)*2.0-1.0; cz=smoothstep(-0.3,0.3,fz+bor*0.42)*2.0-1.0;
+      vec3 c=mix(osc,cla,0.5+0.52*corte*(0.60+0.55*abs(vd.z))+0.13*cz); c*=0.86+0.28*mata; c=mix(c,c*vec3(1.26,1.04,0.86),smoothstep(0.42,0.80,man)*0.36); c=mix(c,c*vec3(0.82,0.93,0.96),smoothstep(0.55,0.25,man)*0.42);
+      c*=1.0+(hoja-0.5)*0.34*medio+(fina-0.5)*0.80*cerca;
+`:`      vec3 c=mix(osc,cla,0.5+0.40*corte*(0.80+0.20*sign(vd.z))+0.10*cz); c*=0.93+0.14*mata; c=mix(c,c*vec3(1.12,1.03,0.80),smoothstep(0.55,0.85,man)*0.30);
       c*=1.0+(hoja-0.5)*0.20*medio+(fina-0.5)*0.62*cerca;
-`:`      vec3 osc=vec3(0.066,0.138,0.036), cla=vec3(0.116,0.206,0.054);
+`}`:`      vec3 osc=vec3(0.066,0.138,0.036), cla=vec3(0.116,0.206,0.054);
       float mata=fb(p*0.55), hoja=medio>0.02?vn(p*vec2(9.0,7.0)):0.5, fina=cerca>0.02?vn(p*vec2(46.0,38.0)+hoja*3.0):0.5, man=fb(p*0.085+11.0);
       vec3 c=mix(osc,cla,0.50+0.20*lado); c*=0.80+0.40*mata; c=mix(c,c*vec3(1.22,1.05,0.70),smoothstep(0.50,0.82,man)*0.42);
       c*=1.0+(hoja-0.5)*0.34*medio+(fina-0.5)*0.75*cerca;
 `}      // gastado frente a los arcos, en el medio y donde corre el asistente
-      vec2 q=abs(p); float g=exp(-pow((q.x-50.2)/2.6,2.0)-pow(q.y/4.6,2.0))+0.45*exp(-pow((q.x-41.5)/1.0,2.0)-pow(q.y/1.0,2.0))+0.35*exp(-dot(p,p)/18.0)+0.30*exp(-pow((q.y-35.1)/0.55,2.0))*step(q.x,52.5);
-      if(g>0.02){ g=clamp(g*(0.35+1.1*fb(p*1.6)),0.0,1.0); c=mix(c,vec3(0.215,0.185,0.085)*(0.75+0.5*hoja),g*0.60); }
-${S9?`      vec3 s9=texture2D(uPiso9,vMapUv).rgb; c=mix(c,vec3(0.225,0.190,0.090)*(0.75+0.5*hoja),smoothstep(0.10,0.62,s9.g*(0.45+1.1*mata))*0.72);
+      vec2 q=abs(p); float g=exp(-pow((q.x-50.2)/2.6,2.0)-pow(q.y/4.6,2.0))+0.45*exp(-pow((q.x-41.5)/1.0,2.0)-pow(q.y/1.0,2.0))+${FM186G.on?'0.16':'0.35'}*exp(-dot(p,p)/18.0)+0.30*exp(-pow((q.y-35.1)/0.55,2.0))*step(q.x,52.5);
+      if(g>0.02){ g=clamp(g*(0.35+1.1*fb(p*1.6)),0.0,1.0); c=mix(c,${FM186G.on?'vec3(0.150,0.146,0.068)':'vec3(0.215,0.185,0.085)'}*(0.75+0.5*hoja),g*${FM186G.on?'0.46':'0.60'}); }
+${S9?`      vec3 s9=texture2D(uPiso9,vMapUv).rgb; c=mix(c,${FM186G.on?'vec3(0.158,0.150,0.070)':'vec3(0.225,0.190,0.090)'}*(0.75+0.5*hoja),smoothstep(${FM186G.on?'0.16,0.90':'0.10,0.62'},s9.g*(0.45+1.1*mata))*${FM186G.on?'0.50':'0.72'});
 `:''}      if(uBarro>0.5){ float z=exp(-pow((q.x-47.0)/8.0,2.0)-pow(q.y/11.0,2.0))+0.85*exp(-dot(p,p)/120.0)+0.22, b=smoothstep(0.52,0.80,fb(p*0.42+3.0)*0.62+z*0.42+(fina-0.5)*0.12*cerca); c=mix(c,vec3(0.120,0.074,0.036)*(0.65+0.7*fb(p*3.0)),b*0.88); }
       if(uAgua>0.5){ float a=smoothstep(0.55,0.75,fb(p*0.30+20.0)); c*=0.80; float f=pow(1.0-max(vd.y,0.0),4.0); c=mix(c,vec3(0.40,0.46,0.52),a*(0.10+0.45*f)); }
-      c=mix(c,vec3(0.86,0.87,0.83)*(0.90+0.16*fina),linea*(0.90-0.18*hoja*cerca));${S9?' c*=mix(vec3(1.0),vec3(0.50,0.55,0.64),s9.r);':''}
-      diffuseColor.rgb=c; }`); };
-  mat.customProgramCacheKey=()=>'pasto143'+(FM147G.on?'g':'')+(U.uHor?'h':'')+(S9?'s':''); return U;
+      c=mix(c,vec3(0.86,0.87,0.83)*(${FM186G.on?'0.74+0.16*fina':'0.90+0.16*fina'}),linea*(${FM186G.on?'0.88-0.34*hoja*medio*(0.45+0.55*mata)':'0.90-0.18*hoja*cerca'}));${S9?' c*=mix(vec3(1.0),'+(FM186G.on?'vec3(0.56,0.63,0.74)':'vec3(0.50,0.55,0.64)')+',s9.r);':''}
+      diffuseColor.rgb=c*uTin; }`); };
+  mat.customProgramCacheKey=()=>'pasto143'+(FM147G.on?'g':'')+(FM186G.on?'6':'')+(U.uHor?'h':'')+(S9?'s':''); return U;
 }
 // La gente: una tira parada en cada fila; el sombreador decide, butaca por
 // butaca, si hay alguien, cómo es y cómo se mueve.
@@ -41524,7 +41664,9 @@ function e3dGente143(T,S,meta,o,col,hU,dims){
         vec3 rop=r2<0.50?uC1:r2<0.66?uC2:r2<0.76?vec3(0.05,0.05,0.07):r2<0.86?vec3(0.62,0.62,0.64):r2<0.93?vec3(0.13,0.17,0.30):vec3(0.42,0.10,0.09); rop*=0.72+0.5*r3;
         if(r2<0.50&&r3>0.55&&abs(yy-0.50)<0.055) rop=uC2; if(uMos>0.5) rop=mix(uC1,uC2,step(0.5,fract(vU.x/uMos/2.0)))*(0.8+0.3*r3); else if(uPop>0.5&&r2<0.82) rop=mix(uC1,uC2,step(0.72,r3))*(0.7+0.5*r3); vec3 pie=mix(vec3(0.62,0.40,0.28),vec3(0.26,0.15,0.09),r1*r1);
         c=cab>0.5?(pelo>0.5&&dc>0.055?vec3(0.05,0.035,0.03):pie):bra>0.5&&tor<0.5?mix(rop,pie,0.6):rop*(0.55+0.55*smoothstep(0.0,0.7,yy)); if(cu<0.5) c=prom*0.7;
-        c=mix(c,prom*(0.78+0.44*vn(vec2(vU.x*0.35,fila*0.9))),smoothstep(0.32,1.15,px)*0.88);
+${FM186G.on?`        // Fase 186: la tribuna es fondo. Abrigos de todos los colores apagados, la fila de adelante tapa a la de atrás y de lejos se mezcla antes
+        if(cu>0.5){ float gr=dot(c,vec3(0.30,0.59,0.11)); c=mix(vec3(gr),c,0.74)*(0.50+0.50*smoothstep(0.10,0.95,yy))*(0.80+0.34*vn(vec2(vU.x*0.22,fila*0.31))); }
+        c=mix(c,prom*(0.60+0.62*vn(vec2(vU.x*0.30,fila*0.7))),smoothstep(0.16,0.95,px)*0.92);`:`        c=mix(c,prom*(0.78+0.44*vn(vec2(vU.x*0.35,fila*0.9))),smoothstep(0.32,1.15,px)*0.88);`}
         float fl=uFl*step(0.9985,h21(s+floor(uT*2.3+r1*7.0)))*cab; gl_FragColor=vec4(c*uLuz+fl*vec3(2.2),1.0); }
       gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,vF));
       #include <tonemapping_fragment>
@@ -41669,6 +41811,18 @@ function e3dResplandor156(E,o){
 // que se borra apenas el pie se levanta: así se ve quién pisa y quién va en el
 // aire. Son 50 manchas en UN dibujo. Sale de dónde quedó cada pie (el hueso) ya
 // posado, así que sirve para todo lo que hace el jugador.
+// ── FASE 186 · LA IMAGEN ── ver CLAUDE.md. Pasto y tribuna van en sus sombreadores; acá, las sombras de noche.
+// De noche cada torre tira su sombra: una fuerte (la de siempre) y tres más suaves, abiertas en cruz.
+const FM186G={on:true, noche:0.40, largo:1.55, cruz:true};
+function e3dCruz186(E){
+  const T=THREE, N=26*3, g=new T.InstancedBufferGeometry(), a=new Float32Array(N*4), f=new Float32Array(N*2); g.setAttribute('position',new T.Float32BufferAttribute([-1,0,0, 1,0,0, 1,0,1, -1,0,1],3)); g.setIndex([0,2,1,0,3,2]);
+  const A=new T.InstancedBufferAttribute(a,4), F=new T.InstancedBufferAttribute(f,2); A.setUsage(T.DynamicDrawUsage); F.setUsage(T.DynamicDrawUsage); g.setAttribute('iP',A); g.setAttribute('iF',F); g.instanceCount=0;
+  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,vertexShader:'attribute vec4 iP; attribute vec2 iF; varying vec2 vC; varying float vF; void main(){ vC=position.xz; vF=iF.x; vec2 d=iP.zw; float L=iF.y; vec2 q=vec2(position.x*0.30,position.z*(L+0.12)-0.12); gl_Position=projectionMatrix*viewMatrix*vec4(iP.x-q.x*d.y+q.y*d.x,0.0165,iP.y+q.x*d.x+q.y*d.y,1.0); }',
+    // de los pies a la cabeza: angosta abajo, ancha en los hombros, y se borra hacia la punta
+    fragmentShader:'varying vec2 vC; varying float vF; void main(){ float t=vC.y, w=mix(0.40,0.78,smoothstep(0.10,0.62,t))*(1.0-0.55*smoothstep(0.74,0.95,t)), k=(1.0-smoothstep(w*0.45,w,abs(vC.x)))*smoothstep(0.0,0.07,t)*(1.0-smoothstep(0.55,1.0,t)*0.85); if(k<0.01) discard; gl_FragColor=vec4(0.004,0.016,0.008,vF*k); }'});
+  const me=new T.Mesh(g,m); me.name='cruz186'; me.frustumCulled=false; me.renderOrder=1; E.S.add(me);
+  return {me,pinta(L){ let n=0; const X=E.L/2+14, Z=E.A/2+14; for(const J of L){ if(!J.B||!J.raiz.visible||n>N-3) continue; const p=J.raiz.position; for(const [sx,sz] of [[1,1],[-1,1],[1,-1]]){ const dx=p.x-sx*X, dz=p.z-sz*Z, d=Math.hypot(dx,dz)||1; a[n*4]=p.x; a[n*4+1]=p.z; a[n*4+2]=dx/d; a[n*4+3]=dz/d; f[n*2]=FM186G.noche*(1-Math.min(0.55,d/210)); f[n*2+1]=FM186G.largo*(0.55+d/95); n++; } } g.instanceCount=n; A.needsUpdate=true; F.needsUpdate=true; }};
+}
 function e3dContacto156(E){
   const T=THREE, N=60, g=new T.InstancedBufferGeometry(), a=new Float32Array(N*4), f=new Float32Array(N); g.setAttribute('position',new T.Float32BufferAttribute([-1,0,-1, 1,0,-1, 1,0,1, -1,0,1],3)); g.setIndex([0,2,1,0,3,2]);
   const A=new T.InstancedBufferAttribute(a,4), F=new T.InstancedBufferAttribute(f,1); A.setUsage(T.DynamicDrawUsage); F.setUsage(T.DynamicDrawUsage); g.setAttribute('iP',A); g.setAttribute('iF',F); g.instanceCount=0;
@@ -41680,6 +41834,7 @@ function e3dContacto156(E){
     g.instanceCount=n; A.needsUpdate=true; F.needsUpdate=true; }};
 }
 function fm3DGraf156(){ const E=_FM3.E, R=E.resp156, C=E.cont156; if(C){ const v=fmGrafVa('contacto'); C.me.visible=v; E.S.matrixWorldAutoUpdate=!v; if(v){ E.S.updateMatrixWorld(); C.pinta(_FM3.J.jugs.concat(_FM3.J.oficiales||[])); } }   // las matrices se calculan una vez: acá en vez de al dibujar
+  if(FM186G.on&&FM186G.cruz&&E.noche186){ const q=E.cruz186||(E.cruz186=_e3dSinAzar(()=>e3dCruz186(E))); q.pinta(_FM3.J.jugs.concat(_FM3.J.oficiales||[])); }
   if(R){ const v=fmGrafVa('resplandor'); if(R.v!==v){ R.v=v; R.ver(v); } } }
 // Una sola malla con todo lo quieto y opaco. El color viaja en cada vértice.
 function e3dJuntar156(E){
@@ -41754,7 +41909,7 @@ function piso9(T,pl,o,L,A,M){
   if(FM169.sombra&&!o.noche&&o.clima!=='lluvia'&&o.clima!=='barro'){ const m=o.hora==='atardecer'?1.9:0.85+Q.h*0.75, s=[m*0.72,-m*0.70], pr=(q,h)=>[X(q[0]+s[0]*h),Y(q[1]+s[1]*h)]; g.fillStyle=g.strokeStyle='#f00'; g.lineWidth=1; try{ g.filter='blur(1.4px)'; }catch(e){}
     const cara=(P,a,R,b)=>{ for(let i=1;i<P.length;i++){ g.beginPath(); [pr(P[i-1],a),pr(P[i],a),pr(R[i],b),pr(R[i-1],b)].forEach((z,n)=>n?g.lineTo(z[0],z[1]):g.moveTo(z[0],z[1])); g.closePath(); g.fill(); g.stroke(); } };
     pl.forEach(f=>{ cara(f.p(0),0,f.p(f.oT),f.hT); if(f.techo) cara(f.p(f.tA),f.tH-0.6,f.p(f.oT+1),f.tH); }); if(pl.palcos) cara([[-50,42],[50,42]],0,[[-50,42],[50,42]],28); }
-  const ga=Q.chica?0.9:Q.lat?0.35:0; if(ga){ const rn=_e3dRng(97+Math.floor(Q.h*9999)); g.globalCompositeOperation='lighter'; for(let i=0;i<220*ga;i++){ const a=rn(), sg=a<0.35?-1:1, x=a<0.7?sg*(L/2-rn()*rn()*17):(rn()-0.5)*54, y=(rn()+rn()-1)*(a<0.7?13:25), q=(0.8+rn()*3.2)*k; g.fillStyle=`rgba(0,${120+rn()*120|0},0,${0.10+rn()*0.20})`; g.beginPath(); g.ellipse(X(x),Y(y),q,q*(0.5+rn()*0.5),rn()*3,0,7); g.fill(); } }
+  const ga=(Q.chica?0.9:Q.lat?0.35:0)*(FM186G.on?0.45:1); if(ga){ const rn=_e3dRng(97+Math.floor(Q.h*9999)); g.globalCompositeOperation='lighter'; for(let i=0;i<220*ga;i++){ const a=rn(), sg=a<0.35?-1:1, x=a<0.7?sg*(L/2-rn()*rn()*(FM186G.on?12:17)):(rn()-0.5)*(FM186G.on?22:54), y=(rn()+rn()-1)*(a<0.7?(FM186G.on?9:13):(FM186G.on?9:25)), q=(0.8+rn()*3.2)*k; g.fillStyle=`rgba(0,${120+rn()*120|0},0,${0.10+rn()*0.20})`; g.beginPath(); g.ellipse(X(x),Y(y),q,q*(0.5+rn()*0.5),rn()*3,0,7); g.fill(); } }
   const t=new T.CanvasTexture(c); t.anisotropy=4; return t;
 }
 // ── LAS GRADAS ──
@@ -44983,7 +45138,7 @@ function fm3DEncender(){
     cgPasos([[52,'Armando la cancha',()=>_e3dSinAzar(()=>{
       _FM3.E=e3dEstadio({color2:local?((FM.myKit||{}).c2):((FM.oppKit||{}).c2),...cancha9(m&&m.home),gente:3500,asist:0.88,hora:fmHora143(m),..._e3dRotulosPub(m&&m.home),
         clima:window.matchWeather});
-      if(FM156.on) try{ e3dOrden156(_FM3.E,_FM3.R); _FM3.E.resp156=e3dResplandor156(_FM3.E,{clima:window.matchWeather}); if(e3dJug3D()) _FM3.E.cont156=e3dContacto156(_FM3.E); }catch(e){ console.error('orden',e); }
+      if(FM156.on) try{ e3dOrden156(_FM3.E,_FM3.R); _FM3.E.resp156=e3dResplandor156(_FM3.E,{clima:window.matchWeather}); _FM3.E.noche186=fmHora143(m)==='noche'&&!!e3dJug3D(); if(e3dJug3D()) _FM3.E.cont156=e3dContacto156(_FM3.E); }catch(e){ console.error('orden',e); }
     })],[72,'Vistiendo a los jugadores',()=>_e3dSinAzar(()=>{
       _FM3.J=e3dJugadores(_FM3.E);
       _FM3.lluvia=window.matchWeather==='lluvia'?fm3DLluvia(_FM3.E.S):null;
@@ -45047,7 +45202,8 @@ function fm143Cine(f,E,cam,b){
   { const q=fm164Cine(f,W,ale); if(q) return q; }
   { const P=fm146ProtOn(f), C=f._cinF; if(P&&f.ref&&!(C&&C.r===r&&(f.phaseT<C143.falta||C.tarj&&f.phaseT<118))){ const [x,z]=W(f.ref.x,f.ref.y), [qx,qz]=W(P.L[0].x,P.L[0].y), a=Math.atan2(qx-x,qz-z)+1.25+f.phaseT*0.0016; return {k:'protesta',p:[x+Math.sin(a)*5.6*ale,1.85,z+Math.cos(a)*5.6*ale],l:[(x*2+qx)/3,1.35,(z*2+qz)/3],fov:38}; } }
   if(f.phase==='half'){ const a=f.phaseT*0.004+1; return {k:'dron',p:[Math.cos(a)*88,40,Math.sin(a)*78],l:[0,2,0],fov:46}; }
-  if(f.phase==='goal_my'||f.phase==='goal_opp'){ const g=J._golDe, L=f.my.concat(f.opp), j=g&&J.jugs[L.indexOf(g)]; if(!j||f.phaseT<20) return null; const x=j.raiz.position.x, z=j.raiz.position.z, K=_FM3._gc||(_FM3._gc={}); if(K.g!==g||K.n!==f.myG+f.oppG){ K.g=g; K.n=f.myG+f.oppG; K.a=j.yaw+0.5; K.x=x; K.z=z; } { let d=j.yaw+0.55-K.a; d=Math.atan2(Math.sin(d),Math.cos(d)); K.a+=d*0.035; } K.x+=(x-K.x)*0.16; K.z+=(z-K.z)*0.16; return {k:'gol',p:[K.x+Math.sin(K.a)*6.4*ale,1.75,K.z+Math.cos(K.a)*6.4*ale],l:[K.x,1.45,K.z],fov:38}; }
+  if(f.phase==='goal_my'||f.phase==='goal_opp'){ const g=J._golDe, L=f.my.concat(f.opp), j=g&&J.jugs[L.indexOf(g)]; if(!j||f.phaseT<20) return null; const x=j.raiz.position.x, z=j.raiz.position.z, K=_FM3._gc||(_FM3._gc={}); if(K.g!==g||K.n!==f.myG+f.oppG){ K.g=g; K.n=f.myG+f.oppG; K.a=j.yaw+0.5; K.x=x; K.z=z; } { let d=j.yaw+0.55-K.a; d=Math.atan2(Math.sin(d),Math.cos(d)); K.a+=d*0.035; } K.x+=(x-K.x)*0.16; K.z+=(z-K.z)*0.16; const qx=K.x+Math.sin(K.a)*6.4*ale, qz=K.z+Math.cos(K.a)*6.4*ale; let tapa=0; if(FM186G.on) J.jugs.forEach(o=>{ if(o!==j) tapa=Math.max(tapa,2.1-Math.hypot(o.raiz.position.x-qx,o.raiz.position.z-qz)); }); K.y=(K.y||0)+(Math.min(1.7,tapa*1.3)-(K.y||0))*0.25;   // uno adelante de la cámara: pantalla negra
+    return {k:'gol',p:[qx,1.75+K.y,qz],l:[K.x,1.45,K.z],fov:38}; }
   if(f.phase==='restart'&&r){
     const F=f._cinF; if(F&&r.type==='freekick'&&F.r===r){ const v=F.v, R=f.ref, tj=R&&R.card&&R.card.t>0&&F.tarj;
       if(tj&&f.phaseT>34&&f.phaseT<118){ const [x,z]=W(R.x,R.y), [ox,oz]=W(F.o&&!F.o._sentOff?F.o.x:v.x,F.o&&!F.o._sentOff?F.o.y:v.y), a=Math.atan2(ox-x,oz-z)+0.45; return {k:'tarjeta',p:[x+Math.sin(a)*4.6*ale,1.95,z+Math.cos(a)*4.6*ale],l:[x,1.75,z],fov:36}; }
@@ -45055,13 +45211,13 @@ function fm143Cine(f,E,cam,b){
       if(FM165.on&&R&&!tj&&!hum&&f.phaseT>=C143.falta&&f.phaseT<FM165.T1&&fm165Senal(f,0,R)){ const [x,z]=W(R.x,R.y), s=(r.team==='my')===f.myAttRight?1:-1; return {k:'arbitro',p:[x+s*1.3,1.72,z+3.5*ale],l:[x+s*0.35,1.45,z],fov:36}; } }
     if(fm165FotoOn(f)){ const O=f._offLin, [x]=W(O.lx,0), [qx,qz]=W(O.qx,O.qy); return {k:'linea',corte:1,p:[(x+qx)/2+(f.phaseT-60)*0.012,6.2,Math.min(E.A/2+7,qz+13.5*ale)],l:[(x+qx)/2,0.5,qz-1.5],fov:38}; }
     const O=f._offLin; if(O&&r.type==='freekick'&&f.ticks-O.t<3&&f.phaseT<C143.linea&&!(FM165.on&&r._toco)){ const [x]=W(O.x,0), [,qz]=W(O.quien.x,O.quien.y); return {k:'linea',p:[x+(f.phaseT-30)*0.02,7.5,Math.min(E.A/2+7,qz+19*ale)],l:[x,0.4,qz-3],fov:40}; }
-    if(r.type==='penalty'||(r.type==='freekick'&&r._cl==='directo'&&f.phaseT>C143.falta-6)){ const [x,z]=W(r.x,r.y), aR=(r.team==='my')===f.myAttRight, gx=aR?E.L/2:-E.L/2, L=Math.hypot(gx-x,z)||1, d=(r.type==='penalty'?7.4:8.2)*ale; _FM3._cp={t:0,gx,x,z}; return {k:'pelota',p:[x-(gx-x)/L*d+(-z/L)*0.9,2.35+(ver?0.7:0),z+z/L*d+0.9*((gx-x)/L)],l:[gx,1.15,z*0.06],fov:ver?52:36}; }
+    if(r.type==='penalty'||(r.type==='freekick'&&r._cl==='directo'&&f.phaseT>C143.falta-6)){ const [x,z]=W(r.x,r.y), aR=(r.team==='my')===f.myAttRight, gx=aR?E.L/2:-E.L/2, L=Math.hypot(gx-x,z)||1, d=(r.type==='penalty'?7.4:8.2)*ale; _FM3._cp={t:0,gx,x,z}; if(FM186.on){ const ux=(gx-x)/L, uz=-z/L, [kx,kz]=W(r._x===undefined?r.x:r._x,r._y===undefined?r.y:r._y), n=(kx-x)*-uz+(kz-z)*ux>0?-1:1, c=(r.type==='penalty'?2.2:1.7)*n*(ver?0.7:1), q=d+(r.type==='penalty'?1.0:1.8); return {k:'pelota',p:[x-ux*q-uz*c,(r.type==='penalty'?3.0:2.9)+(ver?0.7:0),z-uz*q+ux*c],l:[gx-ux*2,0.95,z*0.10],fov:ver?52:35}; } return {k:'pelota',p:[x-(gx-x)/L*d+(-z/L)*0.9,2.35+(ver?0.7:0),z+z/L*d+0.9*((gx-x)/L)],l:[gx,1.15,z*0.06],fov:ver?52:36}; }
     // Fase 145: el arquero la acomoda (de frente, bajo) y el lateral la levanta
     if(r._gs!==undefined&&r._gk&&r._gs>=1&&r._gs<=(hum?(r.team==='my'?0:3):5)){ const [x,z]=W(r._gk.x,r._gk.y), [sx]=W(r.x,r.y), q=Math.sign(-sx)||1, n=r._lado||1, u=Math.min(1,f.phaseT/260); return {k:'saque',p:[sx+q*(5.4-1.2*u)*ale,1.75+0.25*u,z+n*(3.0-1.4*u)*ale],l:[(x+sx)/2,0.95,z],fov:ver?46:38}; }
     if(r.type==='throw'&&FM145.on&&r._taker&&r._ag!==undefined){ const a=f.phaseT-r._ag, [x,z]=W(r._taker.x,r._taker.y), n=Math.sign(z)||1, at=((r.team==='my')===f.myAttRight)?1:-1;
       if(a<r._agD+(hum?0:16)) return {k:'lateral',p:[x+at*3.4*ale,1.65,z-n*4.4*ale],l:[x,1.0,z],fov:ver?48:38};
       if(!hum) return {k:'lateral2',p:[x-at*2.6,2.75,z+n*3.0],l:[x+at*4.5,0.6,z-n*9],fov:ver?66:50}; }
-    if(r.type==='corner'&&!(hum&&r.team==='my')&&f.phaseT>40){ const [x,z]=W(r.x,r.y), s=Math.sign(x), t=Math.sign(z); _FM3._ck={x,z,s,t,n:0}; return {k:'corner',p:[x+s*1.3,2.5,z+t*2.3],l:[x-s*8,1.2,z*0.20],fov:ver?62:50}; }
+    if(r.type==='corner'&&!(hum&&(r.team==='my'||FM186.on))&&f.phaseT>40){ const [x,z]=W(r.x,r.y), s=Math.sign(x), t=Math.sign(z); _FM3._ck={x,z,s,t,n:0}; return {k:'corner',p:[x+s*1.3,2.5,z+t*2.3],l:[x-s*8,1.2,z*0.20],fov:ver?62:50}; }
   }
   // el tiro libre y el penal se siguen desde atrás hasta que llega
   if(f.phase==='play'&&_FM3._cp&&f.ball.isShot&&_FM3.cine&&_FM3.cine.k==='pelota'&&_FM3._cp.t<70){ _FM3._cp.t++; const c=_FM3.cine; return {k:'pelota',p:c.p,l:[c.l[0],c.l[1],c.l[2]+(b[1]-c.l[2])*0.03],fov:c.fov}; } if(f.phase==='play') _FM3._cp=null;
@@ -45384,10 +45540,12 @@ function fm3DFrame(){
   // Fase 153: en TU pelota parada se ve a dónde la vas a mandar: el blanco del
   // córner, o lo que tiene adelante el que saca.
   let _ab=0; { const Q=juego&&!FM._rpOn&&FM._blanco153&&FM.ticks-FM._blanco153.t<3?FM._blanco153:null;
-    if(Q&&Q.x!=null){ const [mx,mz]=_FM3.J.toW(Q); tx=b[0]*0.36+mx*0.64; tz=b[1]*0.42+mz*0.58; _ab=1; }
+    if(Q&&Q.x!=null){ const [mx,mz]=_FM3.J.toW(Q); const vq=FM186.on&&_fm3Vertical(); tx=b[0]*0.36+mx*0.64; tz=vq?b[1]*0.18+mz*0.82:b[1]*0.42+mz*0.58; _ab=1; }
     else if(Q){ const [mx,mz]=_FM3.J.toW({x:FM.ball.x+(Q.dx||0)*26.4*17,y:FM.ball.y+(Q.dy||0)*23.5*10}); tx=mx; tz=mz; _ab=0.85; }
-    else if(juego&&FM.phase==='restart'&&FM.restart&&FM.restart.type==='throw'&&FM.restart.team==='my') _ab=0.45; }
+    else if(juego&&FM.phase==='restart'&&FM.restart&&FM.restart.type==='throw'&&FM.restart.team==='my') _ab=0.45;
+    else if(FM186.on&&juego&&FM.phase==='restart'&&FM.restart&&FM.restart.type==='corner'){ const gx=b[0]>0?E.L/2:-E.L/2; tx=b[0]*0.3+(gx-Math.sign(gx)*9)*0.7; tz=b[1]*(_fm3Vertical()?0.16:0.36); _ab=0.55; } }   // Fase 186: el córner del rival, con el área en cuadro
   _FM3.ab=(_FM3.ab||0)+(_ab-(_FM3.ab||0))*0.07;
+  if(FM._clv&&!FM._clv.cam){ FM._clv.cam=1; _FM3.cx=tx; _FM3.cz=tz; _FM3.ab=_ab; _FM3.zk=0.6; }   // la jugada clave arranca con la cámara ya puesta
   const _sig=Math.hypot(tx-_FM3.cx,tz-_FM3.cz)>18?0.22:0.08;
   _FM3.cx+=(tx-_FM3.cx)*_sig; _FM3.cz+=(tz-_FM3.cz)*_sig;
   const cx=_FM3.cx, cz=Math.max(-A/2+4,Math.min(A/2-4,_FM3.cz));
@@ -45404,7 +45562,7 @@ function fm3DFrame(){
   // 13%, suave: para definir y centrar se ve mejor. Sólo dibujo.
   { const B=FM.ball, xm=(FM.rightGL-FM.leftGL)/105*FM130.zoomM, en=FM.phase==='play'&&!FM._rpOn&&(B.x<FM.leftGL+xm||B.x>FM.rightGL-xm);
     const mm=FM143.on&&FM143.zoomReg&&FM.phase==='play'&&!FM._rpOn&&FM.poss&&(FM.poss._cb&&FM.poss._cb.mm?1.1:FM.poss._rg?0.6:0)||0; _FM3.zk=(_FM3.zk||0)+(Math.max(en?1:0,mm+(en?0.6:0))-(_FM3.zk||0))*0.05; }
-  const _zoom=(lx,ly,lz)=>{ const k=FM130.zoom*(_FM3.zk||0)*(1-(_FM3.ab||0))-0.62*(_FM3.ab||0); if(Math.abs(k)<0.002)return;
+  const _zoom=(lx,ly,lz)=>{ const k=(FM130.zoom*(_FM3.zk||0)+(FM._clv?FM186.zoom[FM._clv.tipo]||0:0))*(1-(_FM3.ab||0))-0.62*(_FM3.ab||0); if(Math.abs(k)<0.002)return;
     cam.position.set(lx+(cam.position.x-lx)*(1-k),ly+(cam.position.y-ly)*(1-k),lz+(cam.position.z-lz)*(1-k)); cam.lookAt(lx,ly,lz); };
   // ═══ Fase 145: LA CÁMARA PARADA ENCUADRA LA CANCHA, NO LA TRIBUNA ═══
   // Con el celular parado la inclinación era siempre la misma: cerca de un arco
@@ -45571,7 +45729,7 @@ function fm3DHudPintar(b){
   const H=_FM3.hud, f=FM; if(!H||!f)return;
   const set=(k,el,txt)=>{ if(H.ult[k]!==txt){ H.ult[k]=txt; el.textContent=txt; } };
   set('t',H.t,`${f.minute}'`); set('sc',H.sc,`${f.myG} - ${f.oppG}`);
-  const parado=f.phase!=='play'&&f.phase!=='kickoff'&&f.phase!=='restart';
+  const parado=FM186G.on?f.phase==='paused'||f.phase==='help':f.phase!=='play'&&f.phase!=='kickoff'&&f.phase!=='restart';   // Fase 186: el festejo se veía detrás de un velo negro
   if(H.ult.dim!==parado){ H.ult.dim=parado; H.dim.style.opacity=parado?1:0; }
   const c=f.my[f.ctrl], juego=c&&!f.watch&&f.phase==='play'&&!f._rpOn;
   // Fase 105: el nombre va arriba de la cabeza del que manejás, con su energía
