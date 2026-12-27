@@ -13455,6 +13455,7 @@ El presidente, sobre lo que había quedado flojo en la 182 (aceleraban el doble 
 - ⚠️ **«Compañeros en el área» de `jugada-real.js` no sirve para decidir**: con el mismo juego da entre 1,6 y 2,2. `tools/llegadas.js` cuenta por llegada y dice su error; el primer número son las SEMILLAS (`1,5,9,13`), no
   los partidos. Aun así, dos tandas de 32 del mismo motor dieron 1,52 y 1,63.
 - ⚠️ Dos pestañas del mismo navegador se turnan: para medir más rápido, un proceso por semilla.
+- «Hacer tiempo / apurar» se mide sin los córners (ahí siempre se espera a que suban): 235 contra 142 pasos por saque.
 - Jugando vos se volvió a compensar (`hum*`, `gkHum`): bot, 48 partidos, 2,3 a 2,0 (G23 E8 P17).
 - `fase148` y `fase154` comparan su fase apagada contra prendida con ésta apagada: se midieron con otro motor.
 
