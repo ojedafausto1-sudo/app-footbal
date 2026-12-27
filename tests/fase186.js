@@ -22,7 +22,7 @@ const partidos = (set, seed, n) => chromium.launch().then(async b => { let P; co
       window._rng = s => { let a = s >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }; Math.random = _rng(77);
       document.getElementById('teamSelect').style.display = 'none'; startGame('boca'); autoFill(); try { preseasonSaltear(); closeMod(); } catch (e) { } G.calendar.forEach(x => { if (x.friendly || /Amistoso/.test(x.comp || '')) x.played = true; });
       const nx = G.calendar.find(x => !x.played); G.week = nx.week; G.day = 7; window._par = nx; window.matchWeather = 'soleado'; window.weatherPick = () => 'soleado'; playMatch(); clearInterval(LM.timer); window.lmRun = () => { }; window._fin = []; const o = window.lmResultado; window.lmResultado = function (r) { _fin.push(r); return o.apply(this, arguments); };
-      window.sale = t => { LM.done = false; startSituation(t === 'opp_penalty' ? { type: 'penalty', side: 'opp_penalty', min: LM.min } : { type: t, side: 'my', min: LM.min }); };
+      window.sale = t => { LM.done = false; startSituation(window._ev = t === 'opp_penalty' ? { type: 'penalty', side: 'opp_penalty', min: LM.min } : { type: t, side: 'my', min: LM.min }); };
       // juega la jugada entera sin esperar el reloj; `bot` encara y patea
       window.juega = (bot, quieta) => { const f = FM; let n = 0; const k = f.keys, on3 = _FM3.on; _FM3.on = false; f._clv.pre = 0; while (f._clv && !(f._clv.out && f._clv.fin <= 0) && n++ < 9000) {
         Object.keys(k).forEach(q => k[q] = 0); f.joyVec = null;
@@ -32,9 +32,8 @@ const partidos = (set, seed, n) => chromium.launch().then(async b => { let P; co
         fmTick(1); clvMira(f); } const o = f._clv && f._clv.out; clvTermina(f); _FM3.on = on3; return o; };
     }); return p;
   };
-  const lista = p => p.waitForFunction(() => FM && FM._clv && _FM3.on && _FM3.J && !_cg180.on, null, { timeout: 40000 });
+  const lista = p => p.waitForFunction(() => FM && FM._clv && _FM3.on && _FM3.J && !_cg180.on, null, { timeout: 90000 });
   const frena = p => p.evaluate(() => { cancelAnimationFrame(FM.raf); if (!window.__buc) window.__buc = fmLoop; window.fmLoop = () => { }; });
-  const mot = Promise.all([['', 3], ['', 9], ['FM186M.on=false', 3], ['FM186M.on=false', 9]].map(([s, q]) => partidos(s, q, 4)));
 
   console.log('\n═══ LAS JUGADAS CLAVE, EN LA CANCHA ═══');
   const p = await abre(900, 520, '1');
@@ -68,7 +67,7 @@ const partidos = (set, seed, n) => chromium.launch().then(async b => { let P; co
     const q = await abre(w, h, '1', m), r = {};
     for (const t of ['penalty', 'freekick', 'cornerdef']) {
       await q.evaluate(t => { Math.random = _rng(31); LM.min = 30; if (window.__buc) window.fmLoop = __buc; sale(t); }, t); await lista(q); await frena(q);
-      r[t] = await q.evaluate(() => { const f = FM; Math.random = _rng(31); clvArma(f, f._clv.ev); let T = performance.now(); const p0 = performance.now.bind(performance); performance.now = () => T; f.lastTs = T; f.acc = 0; for (let i = 0; i < 45; i++) { T += 33; _FM3.gaps = []; _FM3.prev = 0; __buc(T); } performance.now = p0; cancelAnimationFrame(f.raf); const V = new THREE.Vector3(), cam = _FM3.cam, en = (x, y, z) => { V.set(x, y, z).project(cam); return Math.abs(V.x) < 1 && Math.abs(V.y) < 1 && V.z < 1; }, s = (f._clv.eq === 'my') === f.myAttRight ? 1 : -1, J = _FM3.J.jugs, L = f.my.concat(f.opp), D = f._clv.eq === 'my' ? f.opp : f.my, gi = L.indexOf(D.find(x => x.isGK)), g = J[gi].raiz.position, b = _FM3.J.bola ? _FM3.J.bola.position : { x: (f.ball.x - f.VW / 2) / 26.4, y: .1, z: (f.ball.y - f.VH / 2) / 23.5 };
+      r[t] = await q.evaluate(() => { const f = FM; Math.random = _rng(31); clvArma(f, window._ev); let T = performance.now(); const p0 = performance.now.bind(performance); performance.now = () => T; f.lastTs = T; f.acc = 0; for (let i = 0; i < 45; i++) { T += 33; _FM3.gaps = []; _FM3.prev = 0; __buc(T); } performance.now = p0; cancelAnimationFrame(f.raf); const V = new THREE.Vector3(), cam = _FM3.cam, en = (x, y, z) => { V.set(x, y, z).project(cam); return Math.abs(V.x) < 1 && Math.abs(V.y) < 1 && V.z < 1; }, s = (f._clv.eq === 'my') === f.myAttRight ? 1 : -1, J = _FM3.J.jugs, L = f.my.concat(f.opp), D = f._clv.eq === 'my' ? f.opp : f.my, gi = L.indexOf(D.find(x => x.isGK)), g = J[gi].raiz.position, b = _FM3.J.bola ? _FM3.J.bola.position : { x: (f.ball.x - f.VW / 2) / 26.4, y: .1, z: (f.ball.y - f.VH / 2) / 23.5 };
         // ¿alguien le tapa el arquero a la cámara?
         const c = cam.position, gg = { x: g.x, y: 1.1, z: g.z }; let tapa = 0; J.forEach((j, i) => { if (i === gi || !L[i] || L[i]._sentOff) return; const p = j.raiz.position, dx = gg.x - c.x, dz = gg.z - c.z, q = dx * dx + dz * dz, k = ((p.x - c.x) * dx + (p.z - c.z) * dz) / q; if (k <= 0 || k >= .97) return; const e = Math.hypot(c.x + dx * k - p.x, c.z + dz * k - p.z), y = c.y + (gg.y - c.y) * k; if (e < .22 && y < 1.75) tapa++; });
         return { arq: en(g.x, 1, g.z), pal: en(s * 52.5, 2.44, -3.66) && en(s * 52.5, 2.44, 3.66), bola: en(b.x, .1, b.z), tapa }; });
@@ -82,6 +81,7 @@ const partidos = (set, seed, n) => chromium.launch().then(async b => { let P; co
   }
 
   console.log('\n═══ EL EQUIPO SUBE ENTERO (16 partidos) ═══');
+  const mot = Promise.all([['', 3], ['', 9], ['FM186M.on=false', 3], ['FM186M.on=false', 9]].map(([s, q]) => partidos(s, q, 4)));
   const M = await mot; M.forEach(r => errs.push(...r.errs)); const con = avance(M[0].S.concat(M[1].S)), sin = avance(M[2].S.concat(M[3].S));
   chk('diez segundos después de ganarla no está ya en el otro arco', con.diez < 25 && con.diez < sin.diez, `${con.diez.toFixed(0)} m, sin la espera ${sin.diez.toFixed(0)} (real 6-12)`);
   chk('la pelota va menos al galope', con.neto < sin.neto - 12, `${con.neto.toFixed(0)} m por minuto contra ${sin.neto.toFixed(0)} (real 83-110)`);
