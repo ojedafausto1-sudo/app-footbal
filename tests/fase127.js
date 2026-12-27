@@ -35,32 +35,34 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     // juega hasta cerrar la temporada sin que lo echen (no es lo que se prueba acá)
     window.__temp = () => { const t = LP.temp; let g = 0, res = null; const o = window.drModal; window.drModal = (x) => { res = x; };
       try { while (LP.temp === t && g++ < 200 && !LP.fin) { __res(); LP.m.sosp = 0; LP.m.cred = 90; LP.m.caja = Math.max(LP.m.caja, 30); lpJugar(); } } finally { window.drModal = o; } return res; };
-    window.__nuevo = (lg, seed, R) => { LP = null; lpEmpezar(lg, seed); Object.assign(LP.reglas, R || {}); LP.clubs.forEach(c => c.afi = 80); lpNuevaTemporada(); LP.turno--; LP.pend = []; lpNuevaFecha(); };
+    // sólo las fechas de la liga: desde la Fase 185 también hay copa y las rondas del playoff
+    window.__L = () => LP.fix.filter((f, i) => LP.fd[i].k === 'L');
+    window.__nuevo = (lg, seed, R) => { LP = null; lpEmpezar(lg, seed); Object.assign(LP.reglas, { playoff: 0, vueltas: 2, doble: false, promedios: false, var: false }, R || {}); LP.clubs.forEach(c => c.afi = 80); lpNuevaTemporada(); LP.turno--; LP.pend = []; lpNuevaFecha(); };
     ligaPresAbrir();
   });
 
   console.log('\n═══ EL FORMATO DE ARRANQUE ═══');
   const A = await pg.evaluate(() => {
-    LP = null; lpEmpezar('Liga ARG', 3); const arg = { f: LP.reglas.formato, po: LP.reglas.playoff, n: LP.fix.length };
-    LP = null; lpEmpezar('Premier', 3); const pre = { f: LP.reglas.formato, n: LP.fix.length };
+    LP = null; lpEmpezar('Liga ARG', 3); const arg = { f: LP.reglas.formato, po: LP.reglas.playoff, n: __L().length, z: LP.zonas.length };
+    LP = null; lpEmpezar('Premier', 3); const pre = { f: LP.reglas.formato, n: __L().length };
     return { arg, pre };
   });
-  chk('la Liga ARG (30) arranca en una rueda, sin playoff (el número, no un booleano)', A.arg.f === 'rueda' && A.arg.po === 0 && A.arg.n === 29);
+  chk('la Liga ARG arranca con su formato de verdad: dos torneos con zonas y playoff desde octavos (Fase 185)', A.arg.f === 'argz' && A.arg.po === 16 && A.arg.n === 32 && A.arg.z === 2, JSON.stringify(A.arg));
   chk('la Premier (20) arranca ida y vuelta', A.pre.f === 'ida' && A.pre.n === 38);
 
   console.log('\n═══ LOS FIXTURES ═══');
   const X = await pg.evaluate(() => {
-    const cuenta = () => { const v = {}; LP.fix.forEach(f => f.forEach(([h, a]) => { const k = Math.min(h, a) + '-' + Math.max(h, a); v[k] = (v[k] || 0) + 1; })); return v; };
+    const cuenta = () => { const v = {}; __L().forEach(f => f.forEach(([h, a]) => { const k = Math.min(h, a) + '-' + Math.max(h, a); v[k] = (v[k] || 0) + 1; })); return v; };
     const out = {};
-    __nuevo('Liga ARG', 11, { formato: 'ida' }); let v = cuenta(); out.ida = { n: LP.fix.length, pares: Object.keys(v).length, dos: Object.values(v).every(x => x === 2) };
+    __nuevo('Liga ARG', 11, { formato: 'ida' }); let v = cuenta(); out.ida = { n: __L().length, pares: Object.keys(v).length, dos: Object.values(v).every(x => x === 2) };
     __nuevo('Liga ARG', 11, { formato: 'apcl' }); v = cuenta();
-    const espejo = LP.fix.slice(0, LP.mitad).every((f, k) => f.every(([h, a], j) => { const g = LP.fix[k + LP.mitad][j]; return g && g[0] === a && g[1] === h; }));
-    out.apcl = { n: LP.fix.length, mitad: LP.mitad, dos: Object.values(v).every(x => x === 2), espejo };
+    const espejo = __L().slice(0, 29).every((f, k) => f.every(([h, a], j) => { const g = __L()[k + 29][j]; return g && g[0] === a && g[1] === h; }));
+    out.apcl = { n: __L().length, mitad: LP.fd.slice(0, LP.mitad).filter(d => d.k === 'L').length, dos: Object.values(v).every(x => x === 2), espejo };
     __nuevo('Liga ARG', 11, { formato: 'zonas' }); v = cuenta();
     const Z = LP.zonas, zde = {}; Z.forEach((z, q) => z.forEach(i => zde[i] = q));
     const cruzan = Object.keys(v).some(k => { const [a, b] = k.split('-').map(Number); return zde[a] !== zde[b]; });
     const pw = z => z.reduce((s, i) => s + LP.clubs[i].pw, 0) / z.length;
-    out.zonas = { n: LP.fix.length, za: Z[0].length, zb: Z[1].length, cruzan, dos: Object.values(v).every(x => x === 2), pares: Object.keys(v).length, dpw: Math.abs(pw(Z[0]) - pw(Z[1])), grandes: Z.map(z => z.filter(i => lpGrande(i)).length) };
+    out.zonas = { n: __L().length, za: Z[0].length, zb: Z[1].length, cruzan, dos: Object.values(v).every(x => x === 2), pares: Object.keys(v).length, dpw: Math.abs(pw(Z[0]) - pw(Z[1])), grandes: Z.map(z => z.filter(i => lpGrande(i)).length) };
     return out;
   });
   chk('ida y vuelta: 58 fechas, cada pareja dos veces', X.ida.n === 58 && X.ida.pares === 435 && X.ida.dos);
@@ -71,16 +73,16 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   console.log('\n═══ APERTURA Y CLAUSURA ═══');
   const C = await pg.evaluate(() => {
     __nuevo('Liga ARG', 21, { formato: 'apcl', playoff: 0 });
-    let g = 0; while (LP.fecha < LP.mitad && g++ < 60) { __res(); LP.m.sosp = 0; LP.m.cred = 90; lpJugar(); }
+    let g = 0; while (LP.fecha < LP.mitad && g++ < 120) { __res(); LP.m.sosp = 0; LP.m.cred = 90; lpJugar(); }
     const T = lpTablaFase(), lider = T[0], campA = LP.campA, cero = lpEnClausura() && LP.clubs.every((c, i) => lpFila(i, LP.snapA).pts === 0 && lpFila(i, LP.snapA).pj === 0);
     // el campeón del Apertura sin playoff es el primero de esa tabla (la anual hasta ahí)
     const primero = lpTablaDe(LP.clubs.map((c, i) => i), null)[0];
     const res = __temp(); const h = LP.hist[LP.hist.length - 1];
-    return { campA, primero, cero, res, h: h.camp, nuevo: LP.campA === null && LP.snapA === null && LP.fix.length === 58 };
+    return { campA, primero, cero, res, h: h.camp, nuevo: LP.campA === null && LP.snapA === null && __L().length === 58 };
   });
   chk('a la mitad se corona el Apertura', C.campA != null && C.campA === C.primero);
   chk('el Clausura arranca de cero', C.cero);
-  chk('al final, dos campeones en el resumen y en la historia', /Apertura/.test(C.h) && /Clausura/.test(C.h) && /campeones/.test(C.res || ''), C.h);
+  chk('al final, dos campeones en el resumen y en la historia', /Apertura/.test(C.h) && /Clausura/.test(C.h) && /Terminó la temporada/.test(C.res || ''), C.h);
   chk('la temporada siguiente vuelve a empezar el Apertura', C.nuevo);
 
   console.log('\n═══ PLAYOFF Y ZONAS ═══');
@@ -88,11 +90,14 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const out = {};
     for (const [F, k] of [['rueda', 4], ['rueda', 8], ['zonas', 8], ['zonas', 4], ['zonas', 0]]) {
       __nuevo('Liga ARG', 31 + k, { formato: F, playoff: k });
-      let g = 0; while (LP.fecha < LP.fix.length - 1 && g++ < 80) { __res(); LP.m.sosp = 0; LP.m.cred = 90; lpJugar(); }
-      const sem = lpLlaveSembrar(), T = lpTabla();
-      const D = lpDefinir(lpRng('x'));
-      const top = F === 'zonas' ? LP.zonas.map(z => lpTablaDe(z).slice(0, Math.max(1, k / 2))).flat() : T.slice(0, k);
-      out[F + k] = { cruces: sem ? sem.length : 0, rondas: D.rondas.length, enTop: top.includes(D.camp), mezcla: F === 'zonas' ? sem.every(([a, b]) => LP.zonas[0].includes(a) !== LP.zonas[0].includes(b)) : true };
+      const ulL = LP.fd.map(d => d.k).lastIndexOf('L');
+      let g = 0; while (LP.fecha <= ulL && g++ < 120) { __res(); LP.m.sosp = 0; LP.m.cred = 90; lpJugar(); }
+      const T = lpTabla(), Z = LP.zonas, top2 = F === 'zonas' ? Z.map(z => lpTablaDe(z).slice(0, Math.max(1, k / 2))).flat() : T.slice(0, k);
+      // el playoff se juega fecha por fecha; el cuadro queda en LP.ll
+      const ll = LP.ll; while (LP.ll === ll && !(ll.u && ll.u.ch != null) && g++ < 160) { __res(); LP.m.sosp = 0; LP.m.cred = 90; lpJugar(); }
+      const sem = ll.u.r[0].map(t => [t.a, t.b]), D = { rondas: ll.u.r, camp: ll.u.ch };
+      const top = top2;
+      out[F + k] = { cruces: sem ? sem.length : 0, rondas: D.rondas.length, enTop: top.includes(D.camp), mezcla: F === 'zonas' ? sem.every(([a, b]) => Z[0].includes(a) !== Z[0].includes(b)) : true };
     }
     return out;
   });
@@ -135,7 +140,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     __nuevo('Liga ARG', 51); LP.clubs.forEach(c => c.afi = 95);
     lpProponer('formato'); lpAsSet('v', 'zonas'); lpVotar('formato');
     out.cola = { prox: JSON.stringify(LP.prox), ahora: LP.reglas.formato, enLista: lpPropOk('formato') };
-    __temp(); out.cola.despues = LP.reglas.formato; out.cola.zonas = !!LP.zonas && LP.fix.length === 30; out.cola.vacia = LP.prox.length === 0;
+    __temp(); out.cola.despues = LP.reglas.formato; out.cola.zonas = !!LP.zonas && __L().length === 30; out.cola.vacia = LP.prox.length === 0;
     // transición: el VAR entra recién la temporada que viene
     LP.prop = null; LP.clubs.forEach(c => c.afi = 95);
     lpProponer('var'); lpAsSet('trans'); lpVotar('var'); out.trans = { ahora: LP.reglas.var, cola: LP.prox.length === 1 && LP.prox[0].temp === LP.temp + 1 };
@@ -167,7 +172,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     out.po = { def: lpPropDef('playoff') }; LP.reglas.playoff = 4; out.po.opts = lpPropOpts('playoff').map(o => o.v).join(','); out.po.def4 = lpPropDef('playoff');
     return out;
   });
-  chk('el formato aprobado queda en cola y no cambia el torneo en marcha', S.cola.ahora === 'rueda' && /zonas/.test(S.cola.prox) && !S.cola.enLista, S.cola.prox);
+  chk('el formato aprobado queda en cola y no cambia el torneo en marcha', S.cola.ahora === 'argz' && /zonas/.test(S.cola.prox) && !S.cola.enLista, S.cola.prox);
   chk('al arrancar la temporada siguiente se juega con zonas', S.cola.despues === 'zonas' && S.cola.zonas && S.cola.vacia);
   chk('con transición, el VAR entra la temporada que viene', !S.trans.ahora && S.trans.cola && S.trans.despues === true);
   chk('con el VAR puesto, la asamblea vota sacarlo', S.derogar.nombre === 'Sacar el VAR' && S.derogar.var === false);
@@ -177,13 +182,13 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('al votar se gasta la reunión y se pagan las compensaciones', S.gasta.reu === 1 && S.gasta.sale && S.gasta.comp < 0 && S.gasta.caja > 0, `compensaciones ${S.gasta.comp}`);
   chk('voto secreto: al querido le conviene a mano alzada, al odiado el secreto', S.sec.qPub >= S.sec.qSec && S.sec.oSec >= S.sec.oPub && (S.sec.qPub > S.sec.qSec || S.sec.oSec > S.sec.oPub), `querido ${S.sec.qPub}/${S.sec.qSec} · odiado ${S.sec.oPub}/${S.sec.oSec}`);
   chk('sin tocar nada, la predicción es la de antes', S.igual);
-  chk('el playoff: se propone el de 4; con el de 4, el de 8 o sacarlo', S.po.def === 4 && S.po.opts === '0,8' && S.po.def4 === 0);
+  chk('el playoff: se propone el de 4; con el de 4, otro más largo o sacarlo', S.po.def === 4 && S.po.opts === '0,8,16' && S.po.def4 === 0, JSON.stringify(S.po));
 
   console.log('\n═══ ÁRBITROS DE AFUERA ═══');
   const E = await pg.evaluate(() => {
     __nuevo('Liga ARG', 61, { arbExt: true });
     let ext = 0, extOk = 0, otros = 0, g = 0;
-    while (LP.fecha < 12 && g++ < 30) { __res(); lpDesignar(); LP.des.m.forEach(d => d.o = 1); LP.arb.forEach(a => a.hon = 5); LP.m.sosp = 0; LP.m.cred = 90; lpJugar();
+    while (LP.fecha < 12 && g++ < 120) { __res(); lpDesignar(); LP.des.m.forEach(d => d.o = 1); LP.arb.forEach(a => a.hon = 5); LP.m.sosp = 0; LP.m.cred = 90; lpJugar();
       LP.ult.forEach(r => { const gg = lpGrande(r[1]) && lpGrande(r[2]); if (gg) { ext += r[6] === 'un árbitro extranjero' ? 1 : 0; extOk += r[5]; } else otros += r[5]; }); }
     return { ext, extOk, otros, arb: LP.cta.cur.arb };
   });
@@ -191,14 +196,16 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
 
   console.log('\n═══ UNA GESTIÓN ANTERIOR ═══');
   const V = await pg.evaluate(() => {
-    LP = null; lpEmpezar('Liga ARG', 71);
+    __nuevo('Liga ARG', 71, { formato: 'rueda' });
     const L = JSON.parse(JSON.stringify(LP)); L.reglas.playoff = true; delete L.reglas.formato; delete L.reglas.promedios; delete L.reglas.juveniles; delete L.reglas.arbExt; delete L.prox; delete L.promH;
+    // como la guardaba la 184: sólo las fechas de la liga, sin ficha ni cuadros
+    L.fix = L.fix.filter((f, i) => L.fd[i].k === 'L'); ['fd', 'fases', 'll', 'res', 'camps', 'int', 'asc', 'clasif', 'campeones', 'char', 'prom'].forEach(k => delete L[k]);
     localStorage.setItem('dt_liga_pres', JSON.stringify(L)); LP = null; LP = lpNormalizar(lpLeer());
     const r = { po: LP.reglas.playoff, f: LP.reglas.formato, prox: Array.isArray(LP.prox), ph: typeof LP.promH };
     __temp(); r.temp = LP.temp; r.fin = LP.fin;
     return r;
   });
-  chk('el playoff booleano pasa a 4, sin formato queda «una rueda», y se juega', V.po === 4 && V.f === 'rueda' && V.prox && V.ph === 'object' && V.temp === 2 && !V.fin);
+  chk('el playoff booleano pasa a 4, sin formato queda «una rueda», y se juega', V.po === 4 && V.f === 'rueda' && V.prox && V.ph === 'object' && V.temp === 2 && !V.fin, JSON.stringify(V));
 
   console.log('\n═══ LA SEMILLA ═══');
   const R = await pg.evaluate(() => {
@@ -212,15 +219,16 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
 
   console.log('\n═══ LA PANTALLA ═══');
   const U = await pg.evaluate(() => {
-    __nuevo('Liga ARG', 91, { formato: 'zonas', playoff: 8 }); _lpTab = 'torn'; lpRender();
-    const z = { tablas: document.querySelectorAll('#lpOv .lp-tab').length, filas: document.querySelectorAll('#lpOv .lp-tab tr').length, desc: !!document.querySelector('#lpOv .lp-tabd'), txt: document.querySelector('#lpOv .dr-h1').textContent };
-    __nuevo('Liga ARG', 92, { formato: 'apcl' }); _lpTab = 'torn'; lpRender();
-    const a = { h: document.querySelector('#lpOv .lp-tab').closest('.dr-panel').querySelector('h4').textContent, mando: document.querySelector('#lpOv .lp-fecha b').textContent };
+    const T = z => { _lpTab = 'fech'; _lpCo.v = 'liga'; _lpCo.z = z; lpRender(); return document.querySelectorAll('#lpOv .lp-tab .t7-r').length; };
+    __nuevo('Liga ARG', 91, { formato: 'zonas', playoff: 8 });
+    const z = { a: T('A'), b: T('B'), an: T('an') };
+    __nuevo('Liga ARG', 92, { formato: 'apcl' }); _lpCo.z = ''; T('');
+    const a = { txt: document.getElementById('lpOv').innerText, fe: lpFdTx(LP.fecha) };
     _lpTab = 'asam'; lpRender(); const grupos = document.querySelectorAll('#lpOv .lp-pg').length;
     return { z, a, grupos };
   });
-  chk('Torneo con zonas: dos tablas de 15 y la del descenso', U.z.tablas === 2 && U.z.filas === 32 && U.z.desc, U.z.txt);
-  chk('Apertura y Clausura: el mando dice en qué torneo y fecha', /Apertura/.test(U.a.h) && /Apertura · fecha 1 de 29/.test(U.a.mando));
+  chk('Torneo con zonas: dos tablas de 15 y la del año', U.z.a === 15 && U.z.b === 15 && U.z.an === 30);
+  chk('Apertura y Clausura: el mando dice en qué torneo y fecha', /Apertura/.test(U.a.txt) && /Apertura/.test(U.a.fe) && /1/.test(U.a.fe), U.a.fe);
   chk('la asamblea agrupa las propuestas (torneo, plata, juego)', U.grupos === 3);
   await pg.setViewportSize({ width: 360, height: 760 });
   const M = await pg.evaluate(() => {

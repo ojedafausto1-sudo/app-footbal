@@ -40,30 +40,30 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     window.confirm = () => true;
     ligaPresAbrir(); LP = null; lpEmpezar('Liga ARG', 2024);
     const o = { v: LP.v, arb: LP.arb.length, pend: LP.pend.length, fecha: LP.fecha };
-    o.nav = document.querySelectorAll('#lpOv .lp-nb').length;
-    o.badge = (document.querySelector('#lpOv .lp-nb .lp-bd') || {}).textContent;
+    o.nav = document.querySelectorAll('#lpOv .lo-nav button').length;
+    o.badge = (document.querySelector('#lpOv .lo-nav em') || {}).textContent;
     lpTab('fech'); lpContinuar();
-    o.frena = LP.fecha === 0 && _lpTab === 'desp' && /resolvé los expedientes/.test(LP.msg);
+    o.frena = LP.fecha === 0 && _lpTab === 'desp' && /esperando tu respuesta/.test(LP.msg);
     eval(resolver);
     o.contTxt = document.querySelector('#lpOv .lp-cont').textContent;
     lpContinuar(); drCerrarOfer();
-    o.jugo = LP.fecha === 1 && LP.ult.length === 15 && LP.clubs.every(c => c.pj === 1);
+    o.jugo = LP.fecha === 1 && LP.ult.length === 14 && LP.clubs.filter(c => c.pj === 1).length === 28;
     o.tabs = {};
-    for (const [k] of LP_TABS) { lpTab(k); o.tabs[k] = document.querySelector('#lpOv .dr-wrap').innerText.length; }
+    for (const [k] of LP_TABS) { lpTab(k); o.tabs[k] = document.querySelector('#lpOv main').innerText.length; }
     return o;
   }, resolver);
   chk('arranca como v2 con un plantel de árbitros', A.v === 2 && A.arb === 20, `${A.arb} árbitros para 15 partidos`);
-  chk('ocho secciones (Finanzas desde la Fase 126), con el aviso de expedientes', A.nav === 8 && A.badge === '2');
+  chk('las cinco secciones de la carrera (Fase 185), con el aviso de lo que espera', A.nav === 5 && A.badge === '2');
   chk('Continuar con expedientes pendientes te manda a resolverlos', A.frena);
-  chk('resueltos, Continuar juega UNA fecha', /jugar la fecha 1/.test(A.contTxt) && A.jugo);
-  chk('cada sección tiene contenido', Object.values(A.tabs).every(n => n > 300), JSON.stringify(A.tabs));
+  chk('resueltos, Continuar juega UNA fecha', /Continuar/.test(A.contTxt) && !/respuesta/.test(A.contTxt) && A.jugo);
+  chk('cada sección tiene contenido', Object.keys(A.tabs).length === 16 && Object.values(A.tabs).every(n => n > 180), JSON.stringify(A.tabs));
 
   console.log('\n═══ EL COMITÉ DE ÁRBITROS ═══');
   const R = await pg.evaluate((resolver) => {
     const o = {};
     LP = null; lpEmpezar('Liga ARG', 77); eval(resolver);
     lpDesignar(true); const M = LP.des.m;
-    o.una = M.length === 15 && new Set(M.map(x => x.r)).size === 15 && M.every(x => LP.arb[x.r] && LP.arb[x.r].est <= 0);
+    o.una = M.length === lpPartidosFecha().length && M.length === 14 && new Set(M.map(x => x.r)).size === 14 && M.every(x => LP.arb[x.r] && LP.arb[x.r].est <= 0);
     // los mejores a los partidos grandes
     lpRef('merito'); const P = lpPartidosFecha();
     const imp = P.map((p, i) => i).sort((a, b) => (LP.clubs[P[b][0]].pw + LP.clubs[P[b][1]].pw) - (LP.clubs[P[a][0]].pw + LP.clubs[P[a][1]].pw));
@@ -91,7 +91,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const rs = LP.des.m[0].r; lpArbAccion('sus', rs); o.sus = LP.arb[rs].est === 3 && !lpArbLibres().includes(rs) && !LP.des.m.some(x => x.r === rs);
     const h0 = LP.arb[2].hon, s0 = LP.m.sosp; lpArbAccion('com', 2); o.com = LP.arb[2].hon === Math.max(5, h0 - 40) && LP.m.sosp > s0;
     // tabla del plantel en la pantalla
-    lpTab('arb'); o.filas = document.querySelectorAll('#lpOv .lp-arbt .lp-ar').length - 1 === LP.arb.length && document.querySelectorAll('#lpOv .lp-desr').length === 15;
+    lpTab('arp'); o.filas = document.querySelectorAll('#lpOv .lp-arbt .lp-ar').length - 1 === LP.arb.length; lpTab('arb'); o.filas = o.filas && document.querySelectorAll('#lpOv .lp-desr').length === 14;
     return o;
   }, resolver);
   chk('una designación por partido, sin repetir ni suspendidos', R.una);
@@ -104,12 +104,12 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('escuela: tres árbitros nuevos y honestos', R.esc);
   chk('suspender lo saca de las designaciones', R.sus);
   chk('«acercarte» le baja la honestidad y sube la sospecha', R.com);
-  chk('la pantalla muestra los 15 partidos y el plantel entero', R.filas);
+  chk('la pantalla muestra los partidos y el plantel entero', R.filas);
 
   console.log('\n═══ PREMIOS, TELE, SPONSORS Y CLUBES ═══');
   const C = await pg.evaluate((resolver) => {
     const o = {};
-    const temporada = () => { let g = 0; const t = LP.temp; while (LP.temp === t && !LP.fin && g++ < 80) { eval(resolver); lpJugar(); drCerrarOfer(); } };
+    const temporada = () => { let g = 0; const t = LP.temp; while (LP.temp === t && !LP.fin && g++ < 120) { eval(resolver); lpJugar(); drCerrarOfer(); } };
     // premios: fondo del 10%, al podio
     LP = null; lpEmpezar('Premier', 31); eval(resolver);
     lpPremios(0.10, 'top'); o.prem = LP.prem.f === 0.10 && LP.prem.rep === 'top';
@@ -151,10 +151,10 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   const P = await pg.evaluate((resolver) => {
     LP = null; lpEmpezar('Liga ARG', 5); eval(resolver);
     LP.prem.f = 0.15; LP.m.caja = 1; const F = lpPremFondo();
-    const cr = LP.m.cred; let g = 0; while (LP.temp === 1 && g++ < 40) { eval(resolver); lpJugar(); drCerrarOfer(); }
+    const cr = LP.m.cred; let g = 0; while (LP.temp === 1 && g++ < 120) { eval(resolver); lpJugar(); drCerrarOfer(); }
     const noAlcanzo = LP.noti.some(n => /No alcanzó la caja para los premios/.test(n.x));
     LP = null; lpEmpezar('Liga ARG', 5); eval(resolver); LP.prem.f = 0.10; LP.m.caja = 5000;
-    g = 0; let antes = 0; while (LP.temp === 1 && g++ < 40) { eval(resolver); if (LP.fecha === LP.fix.length - 1) antes = LP.m.caja; lpJugar(); drCerrarOfer(); }
+    g = 0; let antes = 0; while (LP.temp === 1 && g++ < 120) { eval(resolver); if (LP.fecha === LP.fix.length - 1) antes = LP.m.caja; lpJugar(); drCerrarOfer(); }
     return { noAlcanzo, F, pago: antes - LP.m.caja, F2: lpR1(LP.tvBase * 0.10) };
   }, resolver);
   chk('sin caja, los premios se pagan a medias y lo dice', P.noAlcanzo);
@@ -197,15 +197,15 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     return o;
   });
   chk('«Presidente de la liga» está en «Tu rol» (sin tocar los otros tres)', S.rol && S.noModo && S.roles === 3);
-  chk('«Seguir tu gestión» aparece con una gestión en curso', S.seguir && /AFA · temporada 1 · fecha/.test(S.lbl), S.lbl);
+  chk('«Seguir tu gestión» aparece con una gestión en curso', S.seguir && /AFA, temporada 1, fecha/.test(S.lbl), S.lbl);
   chk('… y se va cuando no hay', S.oculto);
-  await pg.evaluate(() => ini170('carrera')); await pg.click('#tsLigaBtn'); await pg.waitForTimeout(150);
+  await pg.evaluate(() => { LP = null; ligaPresAbrir(); }); await pg.waitForTimeout(150);
   await pg.evaluate(() => { const bt = [...document.querySelectorAll('#lpOv .lp-liga')].find(x => /Liga Profesional/.test(x.textContent)); bt.click(); });
   await pg.waitForFunction(() => LP && LP.clubs && document.querySelector('#lpOv .lp-cont'), null, { timeout: 8000 });
   await pg.setViewportSize({ width: 360, height: 760 }); await pg.waitForTimeout(100);
   const cel = await pg.evaluate(() => { const r = {}; for (const [k] of LP_TABS) { lpTab(k); const ov = document.getElementById('lpOv'); r[k] = ov.scrollWidth <= innerWidth + 1; } return r; });
   chk('todas las secciones entran en un celular', Object.values(cel).every(Boolean), JSON.stringify(cel));
-  const vidrio = await pg.evaluate(() => [...document.querySelectorAll('#lpOv .lp-desr,#lpOv .lp-club,#lpOv .lp-nb,#lpOv tr,#lpOv .lp-mando')].every(e => { const f = getComputedStyle(e).backdropFilter; return !f || f === 'none'; }));
+  const vidrio = await pg.evaluate(() => [...document.querySelectorAll('#lpOv .lp-desr,#lpOv .lp-club,#lpOv .lo-nav button,#lpOv .t7-r,#lpOv .li7>*')].every(e => { const f = getComputedStyle(e).backdropFilter; return !f || f === 'none'; }));
   chk('sin backdrop-filter en filas', vidrio);
   chk('sin errores de página', errs.length === 0, errs.slice(0, 3).join(' | '));
   chk('no sale a internet', red.length === 0, red.slice(0, 3).join(' '));

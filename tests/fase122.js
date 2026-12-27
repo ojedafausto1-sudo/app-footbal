@@ -38,20 +38,20 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     window.confirm = () => true;
     const g0 = typeof G === 'undefined' ? 'u' : JSON.stringify(G);
     ligaPresAbrir(); LP = null; lpEmpezar('Liga ARG', 101);
-    const arg = { n: LP.clubs.length, fechas: LP.fix.length, porFecha: LP.fix[0].length, boca: LP.clubs.some(c => c.n === 'Boca Juniors'),
+    const arg = { n: LP.clubs.length, fechas: LP.fd.filter(d => d.k === 'L').length, fmt: LP.reglas.formato, boca: LP.clubs.some(c => c.n === 'Boca Juniors'),
       pwBoca: (LP.clubs.find(c => c.n === 'Boca Juniors') || {}).pw, pwMin: Math.min(...LP.clubs.map(c => c.pw)), pool: LP.pool.length, desc: LP.reglas.desc };
-    // cada club juega contra cada uno una vez
-    const vs = {}; LP.fix.forEach(f => f.forEach(([h, a]) => { const k = Math.min(h, a) + '-' + Math.max(h, a); vs[k] = (vs[k] || 0) + 1; }));
-    arg.pares = Object.keys(vs).length; arg.unaVez = Object.values(vs).every(v => v === 1);
+    // el formato de la Liga Profesional (Fase 185): dos zonas de 15, dos torneos de 16 fechas con la de los clásicos
+    const pj = LP.clubs.map(() => 0); LP.fix.forEach((f, i) => { if (LP.fd[i].k === 'L') f.forEach(([h, a]) => { pj[h]++; pj[a]++; }); });
+    arg.pj = Math.min(...pj) === 30 && Math.max(...pj) === 30; arg.z = LP.zonas.map(z => z.length).join(); arg.copa = LP.fd.filter(d => d.k === 'C').length;
     LP = null; lpEmpezar('Premier', 101);
-    const vs2 = {}; LP.fix.forEach(f => f.forEach(([h, a]) => { vs2[h + '-' + a] = (vs2[h + '-' + a] || 0) + 1; }));
-    const pre = { n: LP.clubs.length, fechas: LP.fix.length, idaVuelta: Object.keys(vs2).length === LP.clubs.length * (LP.clubs.length - 1) && Object.values(vs2).every(v => v === 1),
+    const vs2 = {}; LP.fix.filter((f, i) => LP.fd[i].k === 'L').forEach(f => f.forEach(([h, a]) => { vs2[h + '-' + a] = (vs2[h + '-' + a] || 0) + 1; }));
+    const pre = { n: LP.clubs.length, fechas: LP.fd.filter(d => d.k === 'L').length, idaVuelta: Object.keys(vs2).length === LP.clubs.length * (LP.clubs.length - 1) && Object.values(vs2).every(v => v === 1),
       fed: lpFed(), desc: LP.reglas.desc, tv: LP.tvBase };
     const g1 = typeof G === 'undefined' ? 'u' : JSON.stringify(G);
     return { arg, pre, gIgual: g0 === g1, fedArg: lpFed('Liga ARG') };
   });
   chk('Liga ARG: los 30 de Primera, Boca adentro', A.arg.n === 30 && A.arg.boca, `${A.arg.n} clubes`);
-  chk('30 clubes: una rueda, 29 fechas de 15 partidos', A.arg.fechas === 29 && A.arg.porFecha === 15 && A.arg.pares === 435 && A.arg.unaVez);
+  chk('la Liga Profesional: dos zonas de 15, Apertura y Clausura, 30 partidos cada uno y la Copa Argentina', A.arg.fmt === 'argz' && A.arg.fechas === 32 && A.arg.pj && A.arg.z === '15,15' && A.arg.copa === 5, `${A.arg.fechas} fechas de liga, ${A.arg.copa} de copa`);
   chk('la fuerza sale del plantel (Boca arriba del más flojo)', A.arg.pwBoca > A.arg.pwMin + 4, `Boca ${A.arg.pwBoca} · el más flojo ${A.arg.pwMin}`);
   chk('hay ascenso de dónde sacar (la Nacional)', A.arg.pool >= 4 && A.arg.desc === 2);
   chk('Premier: 20 clubes, ida y vuelta, 38 fechas', A.pre.n === 20 && A.pre.fechas === 38 && A.pre.idaVuelta);
@@ -73,12 +73,12 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
       } finally { Math.random = o; }
       return { h: JSON.stringify([LP.clubs.map(c => [c.n, c.pts, c.gf, c.gc, Math.round(c.afi)]), LP.m, LP.temp, LP.fecha, LP.noti.map(x => x.x)]), mr, temp: LP.temp };
     };
-    const a = jugar(77, 40), b2 = jugar(77, 40), c = jugar(78, 40);
+    const a = jugar(77, 52), b2 = jugar(77, 52), c = jugar(78, 52);
     return { igual: a.h === b2.h, distinto: a.h !== c.h, mr: a.mr + b2.mr, temp: a.temp };
   });
   chk('misma semilla y mismas decisiones: lo mismo', S.igual);
   chk('otra semilla: otra temporada', S.distinto);
-  chk('jugar no usa Math.random', S.mr === 0, `${S.mr} llamadas en 28 fechas`);
+  chk('jugar no usa Math.random', S.mr === 0, `${S.mr} llamadas`);
   chk('pasa de temporada', S.temp >= 2, `temporada ${S.temp}`);
 
   console.log('\n═══ LOS ÁRBITROS ═══');
@@ -113,7 +113,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
 
   console.log('\n═══ LA ASAMBLEA ═══');
   const V = await pg.evaluate(() => {
-    LP = null; lpEmpezar('Liga ARG', 9);
+    LP = null; lpEmpezar('Liga ARG', 9); LP.reglas.var = LP.reglas.clasicos = false;   // (hoy arrancan puestos)
     while (LP.pend.length) LP.pend.shift();
     // todos te quieren: pasa; todos te odian: no
     LP.clubs.forEach(c => c.afi = 90); const pr1 = lpPrediccion('var'); lpVotar('var'); const pasa = LP.reglas.var, una = LP.prop === 'var';
@@ -121,7 +121,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     LP.prop = null; LP.clubs.forEach(c => c.afi = 5); lpVotar('clasicos'); const noPasa = !LP.reglas.clasicos;
     // dos tercios: con 60% a favor no alcanza
     LP.prop = null; LP.clubs.forEach((c, i) => c.afi = i < 18 ? 95 : 0);
-    const pr = lpPrediccion('playoff'); lpVotar('playoff'); const dosTercios = !LP.reglas.playoff;
+    const pr = lpPrediccion('playoff'); lpVotar('playoff'); const dosTercios = !LP.prox.length;
     // comprar votos: sube los sí, baja la caja, sube la sospecha
     LP.prop = null; LP.m.caja = 50; LP.clubs.forEach((c, i) => c.afi = i < 12 ? 95 : 48);
     const si0 = lpPrediccion('tope').filter(x => x.v === 'si').length, s0 = LP.m.sosp, c0 = LP.m.caja;
@@ -199,27 +199,28 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   const enRol = await pg.evaluate(() => { const b = document.getElementById('tsLigaBtn'); const sec = b && b.closest('.ts-grupo'); return !!sec && /Tu rol/.test(sec.querySelector('h3').textContent) && !b.classList.contains('modo-btn'); });
   chk('el botón está en "Tu rol" (Fase 124)', !!boton && enRol);
   await pg.evaluate(() => ini170('carrera')); await pg.click('#tsLigaBtn');
+  chk('el rol queda elegido y se sigue por país, como en la carrera', await pg.evaluate(() => _rolLiga && document.getElementById('tsLigaBtn').classList.contains('diff-sel') && !!document.querySelector('#tsWizard .ts-card, #tsWizard button')));
+  await pg.evaluate(() => { LP = null; ligaPresAbrir(); });
   await pg.waitForTimeout(200);
   const ligas = await pg.$$eval('#lpOv .lp-liga', a => a.map(x => x.textContent));
   chk('se elige la liga', ligas.length >= 20 && ligas.some(t => /AFA/.test(t)) && ligas.some(t => /Premier/.test(t)), `${ligas.length} ligas`);
   await pg.evaluate(() => { const bt = [...document.querySelectorAll('#lpOv .lp-liga')].find(x => /Liga Profesional/.test(x.textContent)); bt.click(); });
-  await pg.waitForFunction(() => LP && LP.clubs && document.querySelector('#lpOv .lp-ev'), null, { timeout: 8000 });
-  const P1 = await pg.evaluate(() => ({ ev: document.querySelectorAll('#lpOv .lp-ev').length, cont: document.querySelector('#lpOv .lp-cont').textContent, tit: document.querySelector('#lpOv .dr-tit').textContent }));
+  await pg.waitForFunction(() => LP && LP.clubs && (lpTab('desp'), document.querySelector('#lpOv .lp-ev')), null, { timeout: 8000 });
+  const P1 = await pg.evaluate(() => ({ ev: document.querySelectorAll('#lpOv .lp-ev').length, cont: document.querySelector('#lpOv .lp-cont').textContent, tit: document.querySelector('#lpOv .fp-n').textContent }));
   // la tele y el sponsor siempre; la licencia de un club chico (Fase 126) sale la mitad de las veces
-  chk('arranca con los expedientes de la tele y el sponsor', (P1.ev === 2 || P1.ev === 3) && new RegExp('resolver ' + P1.ev + ' expedientes').test(P1.cont), P1.tit + ' · ' + P1.ev);
-  await pg.evaluate(() => lpTab('torn'));
-  const filas = await pg.evaluate(() => document.querySelectorAll('#lpOv .lp-tab tr').length);
-  chk('la tabla con los 30 y lo que piensa cada uno', filas === 31);
+  chk('arranca con los expedientes de la tele y el sponsor', (P1.ev === 2 || P1.ev === 3) && new RegExp(P1.ev + ' esperan respuesta').test(P1.cont), P1.tit + ' · ' + P1.ev);
+  const filas = await pg.evaluate(() => { lpTab('fech'); _lpCo.v = 'liga'; const o = {}; ['A', 'an'].forEach(z => { _lpCo.z = z; lpRender(); o[z] = document.querySelectorAll('#lpOv .lp-tab .t7-r').length; }); _lpCo.z = ''; return o; });
+  chk('la tabla de la zona (15) y la del año (30)', filas.A === 15 && filas.an === 30, JSON.stringify(filas));
   await pg.evaluate(() => lpTab('desp'));
   // resolver tocando y jugar
   for (let k = 0; k < 4; k++) { const b2 = await pg.$('#lpOv .lp-op:not([disabled])'); if (!b2) break; await b2.click(); await pg.waitForTimeout(60); }
-  const jugarOn = await pg.$eval('#lpOv .lp-cont', x => /jugar la fecha 1/.test(x.textContent));
+  const jugarOn = await pg.$eval('#lpOv .lp-cont', x => /Continuar/.test(x.textContent) && !/respuesta/.test(x.textContent));
   chk('resueltos los expedientes, Continuar juega la fecha', jugarOn);
   await pg.click('#lpOv .lp-cont');
   await pg.waitForTimeout(150);
-  const P2 = await pg.evaluate(() => ({ fecha: LP.fecha, res: document.querySelectorAll('#lpOv .md-cr').length }));
-  chk('jugar: se ven los resultados de la fecha', P2.fecha === 1 && P2.res === 15, `${P2.res} partidos`);
-  const sinVidrio = await pg.evaluate(() => [...document.querySelectorAll('#lpOv .lp-ev,#lpOv .lp-op,#lpOv .md-cr,#lpOv .lp-vt,#lpOv tr,#lpOv .dr-panel')].every(e => { const f = getComputedStyle(e).backdropFilter; return !f || f === 'none'; }));
+  const P2 = await pg.evaluate(() => ({ fecha: LP.fecha, res: LP.ult.length, vis: document.getElementById('lpOv').innerText }));
+  chk('jugar: se ven los resultados de la fecha', P2.fecha === 1 && P2.res === 14 && /Se jugó la fecha 1/.test(P2.vis), `${P2.res} partidos`);
+  const sinVidrio = await pg.evaluate(() => [...document.querySelectorAll('#lpOv .lp-ev,#lpOv .lp-op,#lpOv .t7-r,#lpOv .lp-vt,#lpOv .ge-op,#lpOv .li7>*')].every(e => { const f = getComputedStyle(e).backdropFilter; return !f || f === 'none'; }));
   chk('sin backdrop-filter en filas ni paneles', sinVidrio);
   // recargar: sigue igual
   const antes = await pg.evaluate(() => JSON.stringify([LP.fecha, LP.m, LP.clubs.map(c => c.pts)]));

@@ -10,7 +10,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 |---|---|
 | `director-tecnico.html` | **El juego entero** (~14.000 líneas, HTML+CSS+JS inline) |
 | `players-db.js` | Base de jugadores generada por el extractor |
-| `liga-online.js` | Las pantallas de la liga online (Fase 176). Se baja recién al entrar |
+| `liga-online.js` | Las pantallas de la liga online (Fase 176). Se baja recién al entrar. Sus estilos están en el html (los comparte con Presidente de la liga) |
 | `online/` + `netlify/functions/liga.mjs` | El servidor de la liga online (Fase 176): `liga.mjs` las reglas, `servidor.mjs` cuentas y salas, `blobs.mjs` el guardado de Netlify (copia de `@netlify/blobs`), `clubes.mjs` los 64 clubes, **generado** por `tools/online-clubes.js` |
 | `online/historicas.mjs`, `online/anios/AÑO.json` + `tools/online-historicas.js` | Los equipos de las ligas online históricas y de cada país por temporada (Fase 177), **generados** (~20 s). **Correrla de nuevo si cambia una base** |
 | `tools/online-local.js` | El juego y el servidor online en la compu, con el guardado en memoria: `node tools/online-local.js 8888` |
@@ -52,7 +52,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184`, `fase185` |
 
 ## Formato de `players-db.js`
 
@@ -13488,6 +13488,30 @@ La media nueva (`nivCrudo` → `nivEscala`, bloque «FASE 184» arriba de todo) 
 - Los umbrales de «figura» bajaron con la escala (84 → 82, 82 → 80, 87 → 85). El Draft: cartas desde 78, `v:5` (un draft o un código de antes se descarta) y rivales medio punto menos.
 
 `tests/fase184.js`, **11 checks** (~20 s).
+
+## Fase 185 (v185): Presidente de la liga, un modo como los otros
+
+El presidente: *"mejorar el modo de presidente de la liga, que vaya de la mano de lo que son los otros modos, misma interfaz, mismos formatos, todo"*. Seguía siendo
+un juego aparte: su pantalla, una rueda para todos, el playoff resuelto de un saque, el ascenso sorteado y ninguna copa.
+
+- **Los formatos salen de las tablas de la carrera** (`lpFormatoDe` lee `formatoARG`, `FORMATO_LIGA`, `VUELTAS`, `COPA_NAC`, `cuposCont`): la Liga Profesional con zonas, clásicos y octavos;
+  la Liga MX con liguilla; un año viejo, con el de su época. Si se le agrega un formato a la carrera, tiene que tener el suyo en `LP_FORMATOS` y `lpFasesDe`.
+- ⚠️ **La temporada es una lista de fechas y no todas son de liga**: `LP.fix[f]` los cruces y `LP.fd[f].k` = `L` liga, `P` playoff, `C` copa nacional, `S` supercopa. Las de cuadro nacen vacías y se
+  arman cuando se sabe quién pasó (`lpArmarFecha`; el cuadro en `LP.ll`). Para contar las de liga, filtrá por `L`. Un id de 1000 para arriba es un club del ascenso (`lpC(i)`, `lpNom(i)`; nunca `LP.clubs[i]` a secas).
+- El ascenso juega su torneo al lado y suben los primeros de verdad; las copas de afuera se juegan solas con los que clasificaron; premios del mes y del año, gala y entrega de la copa.
+- **Las piezas son las de la carrera** (tabla, cuadros, planilla, gala, ceremonia): leen `G`, así que `lpConG(fn)` les pone una `G` de mentira armada desde `LP` y la devuelve. ⚠️ Vacía `_mktClub` antes y después, y su
+  `league.season` tiene que ser la de la temporada: sin eso los premios salían con goles negativos.
+- **La interfaz es la misma**: el marco de la partida (`lpMarco`, `LP_SEC`, cinco secciones), los colores del país, el recorrido y la carga. El rol se elige en «Tu rol» y sigue por país y liga hasta su presentación (`liga185`).
+  Si agregás una página, va en `LP_SEC` y en el mapa de `lpRender`: `tests/fase185.js` las recorre todas.
+- **Charlas con los presidentes de los clubes** (`lpCh*`, `LP.char`, `LP.prom`): seis temperamentos, dicen qué cambio les conviene (`lpPedido`, sale de lo que votarían) y le podés prometer: cumplirla suma 14, romperla
+  resta 16 y cuesta credibilidad. También escriben ellos. Se escribe o se toca un botón.
+- Una gestión de antes se completa al leer (`lpFillV3`) y termina su temporada con el formato que tenía. El balance de las Fases 122-126 no se movió (bots: limpio 8 temporadas, sucio 0).
+- ⚠️ `ligaPresAbrir()` con una gestión de otro año baja esa base y la devuelve al cerrar (`_lpBase`). Para empezar una nueva va `ligaPresAbrirVacio()`.
+- Los octavos de la Liga Profesional habían quedado en cuartos por un tope mal puesto; lo encontró el test viejo del formato, no una captura.
+
+Probado: las 85 ligas dos temporadas cada una, y las de 2005 y 2017, sin un club repetido ni un texto roto.
+
+`tests/fase185.js`, **31 checks** (~10 s).
 
 ## Deploy
 

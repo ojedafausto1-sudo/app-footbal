@@ -72,7 +72,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     LP.arb.forEach(a => ed0[a.n] = a.ed);
     const viejo = LP.arb[0]; viejo.ed = 46;
     let sube = 0, baja = 0, g = 0;
-    while (LP.temp === 1 && g++ < 40) { __res(); const before = LP.arb.map(a => a.niv); lpJugar(); drCerrarOfer(); if (LP.temp === 1) LP.arb.forEach((a, i) => { if (a.niv > before[i]) sube++; if (a.niv < before[i]) baja++; }); }
+    while (LP.temp === 1 && g++ < 120) { __res(); const before = LP.arb.map(a => a.niv); lpJugar(); drCerrarOfer(); if (LP.temp === 1) LP.arb.forEach((a, i) => { if (a.niv > before[i]) sube++; if (a.niv < before[i]) baja++; }); }
     const med1 = LP.arb.reduce((s, a) => s + a.niv, 0) / LP.arb.length;
     return { sube, baja, med0, med1, n: LP.arb.length, base: Math.ceil(LP.clubs.length / 2) + 5, mejor: LP.hist[0].arb, retiro: !LP.arb.some(a => a.n === viejo.n),
       cumple: LP.arb.filter(a => ed0[a.n] != null).every(a => a.ed === ed0[a.n] + 1), resetT: LP.arb.every(a => a.tP === 0 && a.tN === 0),
@@ -88,9 +88,9 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const r = LP.des.m[0].r, a = LP.arb[r];
     lpArbAccion('baja', r);
     const o = { est: a.est === LP.fix.length - LP.fecha, fuera: !LP.des.m.some(x => x.r === r) };
-    lpTab('arb'); o.dice = /en el ascenso/.test(document.querySelector('#lpOv .lp-arbt').textContent);
+    lpTab('arp'); o.dice = /en el ascenso/.test(document.querySelector('#lpOv .lp-arbt').textContent);
     lpArbFicha(r); const m = document.getElementById('drOfer'); o.ficha = m.style.display === 'flex' && /valoración/.test(m.textContent) && /lo que se espera/.test(m.textContent); drCerrarOfer();
-    let g = 0; while (LP.temp === 1 && g++ < 40) { __res(); lpJugar(); drCerrarOfer(); }
+    let g = 0; while (LP.temp === 1 && g++ < 120) { __res(); lpJugar(); drCerrarOfer(); }
     const a2 = LP.arb.find(x => x.n === a.n); o.vuelve = !a2 || a2.est === 0;
     return o;
   });
@@ -115,9 +115,9 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     // el sueldo crece con el aumento
     o.sueldo = lpArbSueldoFecha(LP.des.m) > 0;
     // cierra con la temporada
-    let g = 0; while (LP.temp === 1 && g++ < 40) { __res(); lpJugar(); drCerrarOfer(); }
+    let g = 0; while (LP.temp === 1 && g++ < 120) { __res(); lpJugar(); drCerrarOfer(); }
     o.prev = LP.cta.prev && LP.cta.prev.t === 1 && LP.cta.prev.prem < 0 && Object.keys(LP.cta.cur).length <= 4;
-    lpTab('fin'); o.tab = document.querySelectorAll('#lpOv .lp-cr').length >= 8 && /Temporada 1/.test(document.querySelector('#lpOv .lp-cta').textContent);
+    lpTab('fin'); o.tab = document.querySelectorAll('#lpOv .lp-cr').length >= 8 && /La pasada/.test(document.querySelector('#lpOv .lp-cta').textContent);
     return o;
   });
   chk('toda la plata de la caja pasa por los rubros', C.cuadra, `caja ${C.d.toFixed(1)} · rubros ${C.s.toFixed(1)} (${C.rub.join(', ')})`);
@@ -164,13 +164,13 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   console.log('\n═══ LA PANTALLA ═══');
   const P = await pg.evaluate(() => {
     for (let k = 0; k < 3; k++) { __res(); lpJugar(); drCerrarOfer(); }
-    lpTab('arb'); const filas = document.querySelectorAll('#lpOv .lp-arbt .lp-ar').length - 1, rk = !!document.querySelector('#lpOv .lp-rk');
-    lpTab('fech'); const notas = document.querySelectorAll('#lpOv .lp-arbl .lp-nota').length;
-    return { filas, n: LP.arb.length, rk, notas, nav: document.querySelectorAll('#lpOv .lp-nb').length };
+    lpTab('arp'); const filas = document.querySelectorAll('#lpOv .lp-arbt .lp-ar').length - 1, rk = /Los mejores/.test(document.getElementById('lpOv').innerText);
+    lpTab('fech'); const notas = document.querySelectorAll('#lpOv .l5-ar .lp-nota').length, van = LP.ult.length;
+    return { filas, n: LP.arb.length, rk, notas, van, fin: LP_TABS.some(t => t[0] === 'fin') };
   });
   chk('el plantel de árbitros con su forma y el ranking', P.filas === P.n && P.rk);
-  chk('los resultados muestran la nota de cada árbitro', P.notas === 15);
-  chk('ocho secciones (Finanzas nueva)', P.nav === 8);
+  chk('los resultados muestran la nota de cada árbitro', P.notas === P.van && P.van > 10, `${P.notas} de ${P.van}`);
+  chk('Finanzas está en la Oficina', P.fin);
   await pg.setViewportSize({ width: 360, height: 760 }); await pg.waitForTimeout(100);
   const cel = await pg.evaluate(() => { const r = {}, mal = []; for (const [k] of LP_TABS) { lpTab(k); r[k] = document.getElementById('lpOv').scrollWidth <= innerWidth + 1;
     if (!r[k]) mal.push('sw=' + document.getElementById('lpOv').scrollWidth + ' ' + [...document.querySelectorAll('#lpOv *')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'visible').slice(0, 4).map(e => e.tagName + '.' + e.className + ':' + e.scrollWidth + '/' + e.clientWidth).join(',')), [...document.querySelectorAll('#lpOv *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.lp-nb')).slice(0, 3).forEach(e => mal.push(k + ':' + e.tagName + '.' + e.className + ' ' + e.textContent.slice(0, 30))); } return { r, mal }; });
