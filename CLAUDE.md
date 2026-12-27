@@ -31,6 +31,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `tools/cinematica.js` | ¿Se mueven como personas? (Fase 182): cuánto aceleran, frenan y giran, contra los dos partidos reales. `node tools/cinematica.js 4 1 [--set=] [--file=]` |
 | `tools/llegadas.js` | ¿Con cuántos se llega al área? (Fase 183): por llegada y con su error, contra los dos partidos reales. `node tools/llegadas.js 1,5,9,13 [--set=] [--file=]` |
 | `tools/trayectoria-nivel.js` | La trayectoria de cada jugador (Fase 184): escribe r[23] en `players-hist-*.js` y `players-db.js`. `node --max-old-space-size=6000 tools/trayectoria-nivel.js --escribir`. **Correrla después de cualquier cambio de base** (detrás de `hist-valores.js`) y, después, `draft-cartas.js`, `online-clubes.js` y `online-historicas.js` |
+| `tools/traspasos-reales.js` | ¿Cómo son los pases de verdad? (Fase 187): cruza las temporadas de la carpeta de a dos y dice cuánto sube o baja de nivel el que cambia de club, según qué era y su edad. De ahí salen los números de `F187`. `node --max-old-space-size=7000 tools/traspasos-reales.js 2005 2024` |
 | `tools/fichas11.js` | ¿Se nota la ficha de CADA uno? (Fase 182): partidos comunes, y en cada atributo el tercio de abajo contra el de arriba. `node tools/fichas11.js 12 1 [--set=] [--file=]` |
 | `tools/iconos-windows.py` | Arregla `fonts/IconosDT2.woff2` para Windows (Fase 154). Idempotente; correrla si se rehace la tipografía de íconos |
 | `tools/fusionar-base.js` | **Integrar una extracción nueva** (Fase 158): `node tools/fusionar-base.js <players_sportdb.csv o .js> <dts-db.js> [--escribir]`. Nunca pises `players-db.js` a mano. Después: `tools/hist-valores.js --escribir` (usa los valores de hoy), `tools/trayectorias.js`, `tools/prestamos.js`, `tools/dts-anios.js`, `tools/online-clubes.js` y `tools/online-historicas.js` |
@@ -52,7 +53,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184`, `fase185`, `fase186` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184`, `fase185`, `fase186`, `fase187` |
 
 ## Formato de `players-db.js`
 
@@ -13540,6 +13541,33 @@ El presidente: *"seguí mejorando la simulación de 11 contra 11, movimientos y 
   contrario al que patea, así se ve al arquero. El festejo se veía detrás de un velo negro. No cuesta cuadros (medido sin placa de video).
 
 `tests/fase186.js`, **17 checks** (~3 minutos). 🛑 Sin medir en un celular de verdad.
+
+## Fase 187 (v187): los pases, como en la realidad
+
+El presidente, con una captura de Boca 2000 donde el presidente del club le ofrecía a Raúl: *"que los fichajes sean más realistas, no puede ser que me ofrezcan a Raúl"*. Era peor: **los 2.146 jugadores de 74 o
+más aceptaban venir**, Zidane incluido (la única regla era 81 de media y un club de menos de 75), y sólo el 26-37% de los pases ajenos era dentro de una liga.
+
+- **Los números salen de 55.000 pases reales** (`tools/traspasos-reales.js`). Lo que manda es **qué es el jugador en SU club** (por valor: figura los 3 primeros, titular, recambio, suplente) y la edad:
+
+| | cuánto cambia el nivel de su club (la mitad de los casos) | lo más que resigna (5%) |
+|---|---|---|
+| figura de 23 a 27 | +5 | −2,5 |
+| titular de 23 a 27 | 0 | −8,5 |
+| recambio | −5 | −14 |
+| suplente de 21 para abajo | −13 | −25 |
+
+  De las figuras de menos de 30 en clubes de 84+, el 95% siguió en uno así. El 96% de los que vinieron de Europa a Sudamérica era sudamericano (y 9 de cada 10, del país). De Brasil a la Argentina, ningún brasileño.
+- **`puedeIr(p,club)`** es la única pregunta: `{ok, k:'cont'|'nivel', x}` (`x`: cuánto del límite usa; arriba de 0,55 «lo tienen que convencer» y pide más sueldo). `jugadorTeAtiende(p)` la usa y devuelve `por`, la razón en palabras
+  (`porNo187`): la dicen el presidente, el representante y la ficha. Suman haber jugado en el club, que se le termine el contrato y que quiera irse. Un club fundado se presenta con el nivel de su liga.
+- **`compradorDe(p,{sube|prestamo|liga})`** reemplaza a `pickBuyer(rat)` en todos lados: sortea cuánto sube o baja con esos números y busca un club de ese nivel, tres de cada cuatro veces en su liga. ⚠️ `pickBuyer` queda sólo de red.
+- La IA elige primero **quién se mueve** (`_elige187`) y después adónde. Medido: 74% en la misma liga (real 75), figuras +4,5 y recambios −3,4.
+- Los nombres que te acercan se ordenan con `afin187` (de tu liga, de tu país, de la región). Mercado → situación → **«Los que vendrían a tu club»**.
+- La figura de un club tan grande como el tuyo cuesta ×1,45 («no necesitan venderla»).
+- ⚠️ En un evento de leyendas no corre nada de esto (`G.dbSeason==='LEY'`). `F187.on=false` vuelve a lo de antes.
+- **«Palermo no se vende» lo ponía en venta.**
+- Sin tocar: en un año viejo la caja está en plata de hoy y los pases en la de su año, así que Boca 2000 con €28M puede comprar mucho.
+
+`tests/fase187.js`, **21 checks** (~50 s).
 
 ## Deploy
 
