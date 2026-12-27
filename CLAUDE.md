@@ -52,7 +52,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184`, `fase185` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184`, `fase185`, `fase186` |
 
 ## Formato de `players-db.js`
 
@@ -13512,6 +13512,34 @@ un juego aparte: su pantalla, una rueda para todos, el playoff resuelto de un sa
 Probado: las 85 ligas dos temporadas cada una, y las de 2005 y 2017, sin un club repetido ni un texto roto.
 
 `tests/fase185.js`, **31 checks** (~10 s).
+
+## Fase 186 (v186): las jugadas clave en la cancha de verdad, y el equipo sube entero
+
+El presidente: *"seguí mejorando la simulación de 11 contra 11, movimientos y motor gráfico más real, lo mismo que el modo jugable y las jugadas clave"*. Tres banderas: `FM186` (jugadas clave y cámaras), `FM186G`
+(imagen), `FM186M` (motor). Con `FM186M` y `FM186` apagadas el partido es el de la 185, hash por hash.
+
+- **Lo peor del partido era el apuro**: diez segundos después de ganarla, la pelota ya estaba 25-29 m más adelante (real 6-12). `fm186Espera(f,team,…)` compara dónde vienen los de atrás con dónde tendrían que estar; si vienen lejos, se
+  la toca atrás o al costado, sin pelotazo ni pase al hueco, y el arquero sale corto. ⚠️ Contra una persona el rival **no** espera (`lagRiv` 60): si espera, no llega nunca.
+
+| 24 partidos o más por lado | 185 | 186 | real |
+|---|---|---|---|
+| metros netos hacia el arco, por minuto | 184 | **~140** | 83-110 |
+| avance a los 10 s de ganarla | 28 m | **~20** | 6-12 |
+| corren (más de 4 m/s) · caminan | 24,5 · 27% | **18,6 · 32%** | 13 · 42% |
+| última línea, detrás de la pelota | | **19 m** | 18-19 |
+| por las bandas | | **52%** | 48-52 |
+| goles · remates mirando | 2,25 · 19,3 | 2,17 · 15,8 | |
+| bot jugando | 2,0 a 2,0 | 2,0 a 2,0 | |
+
+- 🛑 Sigue mal: el equipo es largo (41 m atacando y 40 defendiendo; real 34 y 30) y ancho cuando defiende (46; real 37). **Probado y sacado**: suavizar la velocidad pedida (los defensores no llegaban y el que juega ganaba 3 a 1), menos toques de primera, mover el bloque a mano.
+- **Jugadas clave** (`clv*`): cada una arma los 22 en su lugar (`clvArma`; las de pelota parada los dejan llegar sin que se vea, `clvPlanta`) y se juega con el motor, los controles y las cámaras del 11v11. `clvMira` traduce lo que pasó al
+  resultado de siempre (`lmResultado`). Un solo partido 3D para todas (`_clvFM`), que se esconde entre jugada y jugada y se desarma en `clvCierra`. Sin 3D o con `dt_clave`='0', las de antes (`sitSetup…`). ⚠️ Con `navigator.webdriver` van apagadas salvo `'1'`.
+  Medido con un bot: penal 65-75%, mano a mano ~30%, contra ~28%, córner ~23%, tiro libre 13%, ataque armado 12%; el rival hace 22% de los ataques. Si no tocás nada la juega la máquina.
+- ⚠️ **Un penal al medio lo sacaba siempre el arquero con los pies**, desde la Fase 142: vencido y todo, la pelota le pasaba cerca y la despejaba (`b._beat`).
+- **Imagen**: césped menos chillón con el corte desparejo, cal apagada, tribuna más oscura que la cancha, cuatro sombras de noche (`e3dCruz186`), la camiseta ya no se ve mordida por el short, y en el penal y el tiro libre la cámara va del lado
+  contrario al que patea, así se ve al arquero. El festejo se veía detrás de un velo negro. No cuesta cuadros (medido sin placa de video).
+
+`tests/fase186.js`, **17 checks** (~3 minutos). 🛑 Sin medir en un celular de verdad.
 
 ## Deploy
 
