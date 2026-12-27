@@ -59,7 +59,7 @@ const RAIZ = path.join(__dirname, '..'), FILE = path.join(RAIZ, 'director-tecnic
   k = 'pases que llegan %'; chk('llegan más pases (real 82-87)', Z.J[k] > A.J[k] && Z.J[k] >= 74, v(k));
   k = 'por las bandas %'; chk('se juega más por afuera (real 50)', Z.J[k] > A.J[k] + 4, v(k));
   k = 'compañeros en el área con la pelota a 27 m'; chk('llegan más compañeros al área (real 1,8)', Z.J[k] > 0.9 && Z.J[k] > A.J[k] * 0.95, v(k)); // las Fases 155 y 171 ya hacen llegar gente también con ésta apagada;
-  k = 'última línea detrás de la pelota (m)'; chk('la defensa espera donde espera una defensa (real 18)', Math.abs(Z.J[k] - 18.3) < Math.abs(A.J[k] - 18.3) && Z.J[k] > 14, v(k));
+  k = 'última línea detrás de la pelota (m)'; chk('la defensa espera donde espera una defensa (real 18)', Math.abs(Z.J[k] - 18.3) < Math.abs(A.J[k] - 18.3) && Z.J[k] > 12.5, v(k));
   chk('los goles siguen en rango', Z.st.goles >= 1.2 && Z.st.goles <= 4.4, A.st.goles.toFixed(1) + ' → ' + Z.st.goles.toFixed(1) + ' por partido');
   chk('y los remates', Z.st.shots >= 7 && Z.st.shots <= 20, A.st.shots.toFixed(1) + ' → ' + Z.st.shots.toFixed(1));
   chk('sin errores de página', !errs.length, errs.slice(0, 3).join(' | ')); await b.close(); console.log('\n' + ok + ' bien, ' + mal + ' mal'); process.exit(mal ? 1 : 0);

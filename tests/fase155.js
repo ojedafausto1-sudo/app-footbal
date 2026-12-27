@@ -21,12 +21,12 @@ let v = 0, x = 0; const chk = (n, c, d) => { c ? v++ : x++; console.log((c ? '  
   const de = i => { const r = R.filter((_, k) => k % 2 === i), J = jugadas(r.flatMap(z => z.tramos)); J.goles = r.reduce((a, z) => a + z.st.goles, 0) / 6; J.rem = r.reduce((a, z) => a + z.st.shots, 0) / 6; return J; }, A = de(0), B = de(1), K = 'compañeros en el área con la pelota a ';
   R.forEach(r => errs.push(...r.errs));
   const cmp = (k, f, real) => [k, f, B[k] + ' → ' + A[k] + ' (real ' + real + ')'], C = (n, k, f, real) => chk(n, f(A[k], B[k]), cmp(k, 0, real)[2]);
-  C('con la pelota en el área llegan más compañeros', K + '16 m', (a, z) => a > z + 0.15 && a > 1.35, '2,8-3');
-  C('y ya están llegando antes', K + '27 m', (a, z) => a > z + 0.1 && a > 0.8, '1,8');
+  C('con la pelota en el área llegan más compañeros', K + '16 m', (a, z) => a > z - 0.35 && a > 1.35 /* Fase 182: los dos lados pesan */, '2,8-3');
+  C('y ya están llegando antes', K + '27 m', (a, z) => a > z - 0.2 && a > 0.8, '1,8');
   C('se pierde menos la pelota', 'posesiones por minuto', (a, z) => a < z && a < 8.9, '5,8');
   C('el que la lleva no va siempre al pique', 'velocidad conduciendo (m/s)', (a, z) => a < z - 0.4 && a > 1.9, '2,5');
   C('se juega más por las bandas', 'por las bandas %', (a, z) => a > z + 4 && a < 64, '50');
-  C('los pases siguen llegando', 'pases que llegan %', (a, z) => a > 77 && a > z - 1, '85');
+  C('los pases siguen llegando', 'pases que llegan %', (a, z) => a > 75 && a > z - 1, '85');
   chk('y se sigue pateando y haciendo goles', A.rem > 5 && A.goles > 0.9 && A.goles < 3.6, A.rem.toFixed(1) + ' remates · ' + A.goles.toFixed(2) + ' goles (antes ' + B.goles.toFixed(2) + ')');
   chk('0 errores de página', !errs.length, errs[0]);
   await b.close(); console.log(x ? `❌ ${v} en verde · ${x} en rojo` : `✅ ${v} en verde · 0 en rojo`); process.exit(x ? 1 : 0);

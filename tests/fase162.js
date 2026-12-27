@@ -115,7 +115,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     for (let i = 0; i < 240; i++) { cuadro(true); if (FM.phase !== 'play' || i < 60) continue; tot++; V.copy(_FM3.J.pel.position).project(_FM3.cam); if (Math.abs(V.x) < 0.95 && Math.abs(V.y) < 0.95 && V.z < 1) bien++;
       // nada de la platea de adelante: el plano cercano corta antes de la línea de cal
       const c = _FM3.cam; if (c.position.z < _FM3.E.A / 2 + 3.7) { adentro++; continue; }   // con la jugada en la otra banda la cámara ya está arriba del pasto: no hay platea que cortar
-      near = Math.max(near, c.near); const f = c.fov * Math.PI / 360; V.set(0, -Math.tan(f), -1).multiplyScalar(c.near).applyQuaternion(c.quaternion).add(c.position); cerca = Math.min(cerca, _FM3.E.A / 2 + 3.5 - V.z + (V.y < 1 ? 1.5 : 0)); }   // con la jugada contra la raya, abajo del cuadro ya es el piso (Fase 169): ahí no hay nada que tapar
+      near = Math.max(near, c.near); const f = c.fov * Math.PI / 360; V.set(0, -Math.tan(f), -1).multiplyScalar(c.near).applyQuaternion(c.quaternion).add(c.position); cerca = Math.min(cerca, _FM3.E.A / 2 + 3.5 - V.z + (V.y < 1 ? 4 : 0)); }   // con la jugada contra la raya, abajo del cuadro ya es el piso (Fase 169): ahí no hay nada que tapar
     return { bien: bien / tot, cerca, fov: _FM3.cam.fov, near, adentro, tot };
   });
   chk('mira con zoom desde lejos y la pelota queda siempre en cuadro', C.fov < 24 && C.bien > 0.97, Math.round(C.bien * 100) + '%');

@@ -148,7 +148,7 @@ const ARRANCAR = (watch) => {
     p._toqT = f.ticks - 30; o.fin = fmAnim106(p, f);
     // el lateral esperando: el más cercano del equipo, con la pelota arriba
     f.phase = 'restart'; f.restart = { type: 'throw', team: 'my', x: f.VW / 2, y: 18 };
-    Object.assign(b, { x: f.VW / 2, y: 18, vx: 0, vy: 0, air: 0 }); p.x = f.VW / 2; p.y = 34;
+    Object.assign(b, { x: f.VW / 2, y: 18, vx: 0, vy: 0, air: 0 }); p.x = f.VW / 2; p.y = 34; f._gkHold = f._var = f._prot = null; p._sentOff = false; f.my[8]._toqK = 0; f.my.forEach((q, i) => { if (q !== p && Math.hypot(q.x - b.x, q.y - b.y) < 120) q.y += 300; });   // nadie más cerca
     o.espera = (fmAnim106(p, f) || {}).k; o.otro = fmAnim106(f.my[8], f);
     f.phase = 'play'; f.restart = null;
     return o;

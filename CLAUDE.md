@@ -13398,11 +13398,12 @@ dos cosas tenían una causa medible.
 
 | 24 partidos comunes, el tercio de abajo contra el de arriba | |
 |---|---|
-| punta (VEL) | 23 → 27 km/h |
-| pases que llegan (PAS) | 81 → 94% |
-| gambetas que salen (REG) | 38 → 73% |
-| quites que gana (DEF) | 24 → 52% |
-| duelos por arriba (altura y FIS) | 40 → 54% |
+| punta (VEL) | 22,6 → 26,5 km/h |
+| pases que llegan (PAS) | 80 → 91% |
+| gambetas que salen (REG) | 32 → 74% |
+| quites que gana (DEF) | 16 → 49% |
+| duelos por arriba (altura y FIS) | 38 → 57% |
+| goles cada 100 remates, todo el equipo en TIR 55 contra 92 (18 partidos) | 26 → 39 |
 
 **Se veían raros porque no pesaban**: arrancaban y frenaban tres veces más fuerte que una persona y se daban vuelta corriendo 17 veces más seguido.
 
@@ -13415,8 +13416,10 @@ dos cosas tenían una causa medible.
 
 - `fm182Peso` va **al final de cada paso y para todos**: mira cuánto cambió la velocidad y la limita (arrancar, frenar y girar, según VEL, FIS y REG). Ninguna rama de la IA se tocó. `FM182.on=false` lo apaga.
 - ⚠️ Más cerca de lo real no se pudo: 90 minutos van en 4, y con `arr` más bajo no llegan a ninguna pelota.
-- Lo que hubo que recalibrar: menos pases por partido (74 → 59) y saques un poco más largos; goles 2,6. El que viene de lejos a sacar un lateral igual la levanta y mira (`fm145LatYa`).
+- Lo que hubo que recalibrar: menos pases por partido (74 → 56) y saques un poco más largos; goles 2,6. El que viene de lejos a sacar un lateral igual la levanta y mira (`fm145LatYa`).
 - Contra los partidos reales: 6,8 posesiones por minuto (8,5 antes; real 5,8), el rival al recibir a 5,5 m (real 5,4). Sigue flojo: llegan 1,8 al área (real 2,8-3).
+- ⚠️ **Lo que sólo encontró la regresión**: con peso, jugando vos no se llegaba a la pelota alta (15 de 60), el que tiraba un sombrero no la alcanzaba (0 de 12) y costaba recuperarla. El que va a
+  saltar o a buscar su sombrero tiene un empujón (`salto`, `sombrero`), leen el vuelo antes (`lee`) y el que cambian de lugar arranca con la velocidad que trae (`_xe182`). Bot jugando, 32 partidos: 1,97 a 1,10 (la 181, 1,50 a 0,59).
 - ⚠️ **Dos campos con el mismo nombre en el jugador** (`p._l182` para el límite y para la planilla) dejaron el límite en NaN, apagado y sin aviso. Antes de inventar uno, buscalo.
 
 `tests/fase182.js`, **26 checks** (~1 minuto). 🛑 Sin medir en un celular de verdad.

@@ -34,7 +34,7 @@ let v = 0, x = 0; const chk = (n, c, d) => { c ? v++ : x++; console.log((c ? '  
     o.medio = L({ x: f.VW / 2, y: 800 }, true); o.banda = L({ x: f.VW / 2, y: 200 }, true); o.fondo = L({ x: f.myAttRight ? f.leftGL + 60 : f.rightGL - 60, y: 800 }, true);
     const w = document.getElementById('fm-watchbar').getBoundingClientRect(); o.barra = w.height; return o; });
   chk('el que falló el quite no se la queda por estar al lado', M.con.filter(z => z.suya === 0).length >= 11, M.con.map(z => z.suya).join(' '));
-  chk('y queda atrás de la pelota', M.con.filter(z => z.d > 40).length >= 10, M.con.map(z => Math.round(z.d)).join(' '));
+  chk('y queda atrás de la pelota', M.con.filter(z => z.d > 28).length >= 10 /* Fase 182: frena de a poco, no clava */, M.con.map(z => Math.round(z.d)).join(' '));
   chk('defendiendo, el equipo ocupa unos 28 por 38 metros (real 30 × 37)', Math.abs(M.medio.largo - 28) /* Fase 155: eran 32; 171: sale de los partidos reales */ < 2 && M.medio.ancho < 41 && M.medio.ancho > 30, M.medio.largo.toFixed(1) + ' × ' + M.medio.ancho.toFixed(1));
   chk('y se corre hacia el lado de la jugada', M.banda.cy < M.medio.cy - 170, Math.round(M.medio.cy - M.banda.cy) + ' px');
   chk('con la pelota en su área, la última línea no se mete en el arco', M.fondo.atras >= 4.9 /* Fase 171: es donde se para la línea en los partidos reales con la pelota en su área chica */, M.fondo.atras.toFixed(1) + ' m');
