@@ -13053,7 +13053,7 @@ El presidente mandó 19 videos de referencia: *"mejorar la jugabilidad, las cine
 - 🛑 **Todos los tiros libres directos morían en la barrera** (40 de 40, desde la Fase 142): con la pelota a 2,5 m de altura los
   defensores se la sacaban "con el pie", porque el motor miraba `b.air`, que en un remate es 0. `fm164Alta(b)`: un remate a más de
   0,9 m no lo tiene nadie (el cuerpo lo sigue tapando, `fmBodyBall`). Valía para todo remate alto. Ahora, tirando vos desde 20-24 m:
-  ~20% de goles y un tercio en la barrera; de muy cerca (15 m) la barrera tapa casi todo. ⚠️ Mirando casi no hay directos (0,01 por partido).
+  ~20% de goles y un tercio en la barrera (medido de nuevo en la 185, con las medias de la 184: 3-10% según el club, 120 tiros; en la realidad, 6-9%); de muy cerca (15 m) la barrera tapa casi todo. ⚠️ Mirando casi no hay directos (0,01 por partido).
 - **La guía** (`fm164Guia`): en tu tiro libre y tu penal se ve por dónde va, con la comba y la altura según lo que cargás; el aro es
   el error del que patea, y se pone rojo si se va por arriba. Es la misma cuenta del remate: la pelota va por ahí.
 - **Regates**: elástica, sombrero y lambreta (`RG142`), los dos últimos con lugar atrás del rival (`fm164Lugar`); el que la tira la
