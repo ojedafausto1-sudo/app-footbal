@@ -199,7 +199,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     saveGame();
     const s = JSON.parse(leerSave());
     delete s.merch; delete s.tvDeal; delete s.reunion;
-    localStorage.setItem('dtg_v7', JSON.stringify(s));
+    localStorage.setItem('dtg_v7', SAVE_LZ + lzwComp(JSON.stringify(s)));
     G = null; loadGame();
     const out = { carga: !!G, tv: tvMensual() === Math.round((1.15 + (G.rep || 50) * 0.017) * 10) / 10, precio: merchPrecio() === 1, pend: reunionPendiente() === false };
     abrirTienda(); closeMod(); abrirReunion(); closeMod(); irSec('oficina');

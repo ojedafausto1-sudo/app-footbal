@@ -191,7 +191,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     // save viejo: sin los campos nuevos
     saveGame(); const raw = JSON.parse(leerSave());
     ['wageAmp', 'campana', 'promHist', 'arSnap', 'arCampeones'].forEach(k => delete raw[k]);
-    localStorage.setItem('dtg_v7', JSON.stringify(raw)); G = null; loadGame();
+    localStorage.setItem('dtg_v7', SAVE_LZ + lzwComp(JSON.stringify(raw))); G = null; loadGame();
     o.viejo = !!G && topeSalarial() > 0 && agendaTemporada().length > 3;
     try { G.day = 7; simMatch(true); closeMod(); o.juega = true; } catch (e) { o.juega = e.message; }
     return o;

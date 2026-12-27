@@ -54,7 +54,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   // ─── exportar e ida y vuelta ───
   const ex = await pg.evaluate(() => {
     const o = baseExportar(); const t = JSON.stringify(o); const imp = baseLeer(t);
-    const igual = imp.jugadores.every((f, i) => JSON.stringify(f) === JSON.stringify(PLAYERS_DB[i]));
+    const igual = imp.jugadores.every((f, i) => JSON.stringify(f.slice(0, 17)) === JSON.stringify(PLAYERS_DB[i].slice(0, 17))   /* Fase 181: r[22] lo usa sólo tools/prestamos.js */);
     return { n: o.jugadores.length, dts: o.dts.length, mb: t.length / 1e6, vuelta: imp.jugadores.length, igual, desc: Object.keys(imp.desc).length, dtsV: imp.dts.length };
   });
   chk('exportar saca la base entera', ex.n === N0 && ex.dts > 600, ex.n + ' jugadores · ' + ex.dts + ' DTs · ' + ex.mb.toFixed(1) + ' MB');

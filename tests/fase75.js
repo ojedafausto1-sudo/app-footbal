@@ -178,7 +178,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d !== unde
     const raw = JSON.parse(leerSave());
     ['attrs', '_eval', '_ult', '_xpUlt', '_rat0', '_ratificado', '_tend'].forEach(k => { if (raw.dt) delete raw.dt[k]; });
     (raw.squad || []).forEach(p => { ['notaProm', '_nAcc', '_nCnt', '_nTAcc', '_nTCnt', '_piernas'].forEach(k => delete p[k]); });
-    localStorage.setItem('dtg_v7', JSON.stringify(raw));
+    localStorage.setItem('dtg_v7', SAVE_LZ + lzwComp(JSON.stringify(raw)));
     G = null; loadGame();
     let ok = true;
     try { dtAttrs(G.dt); rStaff(); rDtProfile(); const m = G.calendar.find(x => !x.played); if (m) { G.day = 7; G.week = Math.max(G.week, m.week); simMatch(true); try { closeMod(); } catch (e) {} } } catch (e) { ok = 'ERR ' + e.message; }

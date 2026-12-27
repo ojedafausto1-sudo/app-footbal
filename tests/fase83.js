@@ -76,10 +76,12 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     // pedido: un presidente ambicioso, con caja y buena relación, lo trae
     G.presIA.perfil = 'ambicioso'; G.presIA.rel = 95; G.budget = 400; G.wageCap = 99999;
     const m0 = Math.random; Math.random = () => 0.01;
-    pedido('jugador', p.id); o.pend = pedidosAbiertos().length;
+    // Fase 181: uno que mejore de verdad (al que no mejora, o es del clásico, le dice que no en el acto y con motivo)
+    const p2 = G.market.filter(x => x.lg === 'Liga ARG' && x.nat === 'ARG' && x.age < 30 && !esLibre(x)).map(x => [x, presEvaluaFichaje(x)]).filter(x => x[1].si).sort((a, b) => b[1].chance - a[1].chance)[0][0];
+    pedido('jugador', p2.id); o.pend = pedidosAbiertos().length;
     for (let i = 0; i < 12 && pedidos()[0].estado === 'espera'; i++) { G.day = (G.day || 1) % 7 + 1; negotiationsTick(); }
     Math.random = m0;
-    o.resp = pedidos()[0].estado; o.firma = (G.firmas || []).some(f => f.pid === p.id);
+    o.resp = pedidos()[0].estado; o.firma = (G.firmas || []).some(f => f.pid === p2.id);
     // una oferta muy buena por un suplente: la acepta él
     const xi = new Set(Object.values(G.slots).filter(Boolean));
     const sup = G.squad.filter(q => !xi.has(q.id) && !q.injured).sort((a, b) => a.rat - b.rat)[0];
@@ -295,7 +297,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     saveGame();
     const raw = JSON.parse(leerSave());
     ['modo', 'presIA', 'pedidosDT', '_socAncla', '_repAncla', 'campElec', 'promesas', 'staffPres', 'agentes', 'escuelas', 'primaProx', 'seguridad', '_premTrof', '_negCortes', '_dtPoolV'].forEach(k => delete raw[k]);
-    localStorage.setItem('dtg_v7', JSON.stringify(raw)); G = null;
+    localStorage.setItem('dtg_v7', SAVE_LZ + lzwComp(JSON.stringify(raw))); G = null;
     const o = { carga: loadGame() };
     o.modo = modoJuego(); o.ancla = sociosAncla() > 0;
     return o;

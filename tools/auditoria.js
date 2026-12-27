@@ -30,6 +30,8 @@ const SC = {
   flamengo: { club: 'Flamengo', lg: 'Brasil' },
   nacional: { club: 'Almirante Brown', lg: 'Primera Nacional' },
   river2018: { club: 'River Plate', lg: 'Liga ARG', y: 2018 },
+  celtic: { club: 'Celtic', lg: 'Escocia' },
+  estrella: { club: 'Estrella Roja', lg: 'Serbia' },
   city: { club: 'Man City', lg: 'Premier' },
 };
 const sc = SC[ESC];

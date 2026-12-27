@@ -96,7 +96,7 @@ const ARR = (modo, club) => `Math.random=(a=>()=>{ a=(a+0x6D2B79F5)|0; let t=Mat
   chk('lo nuevo se lee en las dos luces', con.length === 0, con.slice(0, 3).join(' · '));
 
   // Un guardado sin nada de esto sigue andando
-  const g = await ev(B, 'dt', `()=>{ saveGame(); const raw=JSON.parse(leerSave()); ['pj','ult','ultPj','chM','hizo','limp','preg','sem','ent','stf','ges','gesR','refu','dia'].forEach(k=>delete raw.presIA[k]); (raw.offers||[]).forEach(o=>{ delete o.d172; }); localStorage.setItem('dtg_v7',JSON.stringify(raw)); G=null; const l=loadGame(); for(let i=0;i<4;i++) advanceDay(true); return l&&presIA().rel>0&&Array.isArray(presIA().hizo||[]); }`);
+  const g = await ev(B, 'dt', `()=>{ saveGame(); const raw=JSON.parse(leerSave()); ['pj','ult','ultPj','chM','hizo','limp','preg','sem','ent','stf','ges','gesR','refu','dia'].forEach(k=>delete raw.presIA[k]); (raw.offers||[]).forEach(o=>{ delete o.d172; }); localStorage.setItem('dtg_v7',SAVE_LZ+lzwComp(JSON.stringify(raw))); G=null; const l=loadGame(); for(let i=0;i<4;i++) advanceDay(true); return l&&presIA().rel>0&&Array.isArray(presIA().hizo||[]); }`);
   chk('una partida anterior carga y sigue', g);
   const P = await ev(C, 'pres', `()=>{ const n=(G.phoneMsgs||[]).length, h=G.presIA; for(let i=0;i<5;i++) advanceDay(true); G.offers=[buildBuyOffer(G.squad[5],false)]; rOffs(); return !h===!G.presIA&&/Aceptar/.test(document.getElementById('offsList').innerText); }`);
   chk('siendo presidente las ofertas las contestás vos, como siempre', P);

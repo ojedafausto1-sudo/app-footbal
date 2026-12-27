@@ -298,7 +298,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const raw = JSON.parse(leerSave());
     delete raw.tacFamPor; delete raw.tacFam; if (raw._S) { delete raw._S.planMod; delete raw._S.ment; }
     (raw.squad || []).forEach(p => { delete p._foco; delete p._focoAcc; delete p._claseW; });
-    localStorage.setItem(SAVE_KEY, JSON.stringify(raw)); G = null; loadGame();
+    localStorage.setItem(SAVE_KEY, SAVE_LZ + lzwComp(JSON.stringify(raw))); G = null; loadGame();
     o.viejo = !!G && isFinite(tacFam());
     try { const m = G.calendar.find(x => !x.played && !x.friendly); const S = matchStrengths(m); o.sim = isFinite(xgDeS(S).my); simMatch(true); closeMod(); o.jugo = true; } catch (e) { o.err = e.message; }
     return o;

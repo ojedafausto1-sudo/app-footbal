@@ -74,7 +74,7 @@ let ok = 0, mal = 0; const chk = (t, c, d) => { c ? ok++ : mal++; console.log(` 
 
   console.log('═══ GUARDADO ═══');
   const g = await P.evaluate(() => { const o = {}; let fn = 0; (function sc(x, k) { if (k > 7 || !x || typeof x !== 'object') return; for (const i in x) { if (typeof x[i] === 'function') fn++; else sc(x[i], k + 1); } })(G, 0); o.fn = fn; saveGame(); const n = G.planFich.length; G = null; loadGame(); o.plan = G.planFich.length === n;
-    const r = JSON.parse(leerSave()); delete r.planFich; delete r.ofrecidos; delete r._planSeq; r.squad.forEach(p => { delete p._intoc; delete p._intocS; }); localStorage.setItem(SAVE_KEY, JSON.stringify(r)); G = null; loadGame(); planTick(); ofrecerTick(); ofertasFiltra(); fichIr('plan'); o.viejo = document.getElementById('secBox').innerText.length > 100 && !planFich().length; return o; });
+    const r = JSON.parse(leerSave()); delete r.planFich; delete r.ofrecidos; delete r._planSeq; r.squad.forEach(p => { delete p._intoc; delete p._intocS; }); localStorage.setItem(SAVE_KEY, SAVE_LZ + lzwComp(JSON.stringify(r))); G = null; loadGame(); planTick(); ofrecerTick(); ofertasFiltra(); fichIr('plan'); o.viejo = document.getElementById('secBox').innerText.length > 100 && !planFich().length; return o; });
   chk('0 funciones en G, el plan se guarda y un guardado viejo anda', !g.fn && g.plan && g.viejo, JSON.stringify(g));
   chk('0 errores de página', !err.length, [...new Set(err)].slice(0, 3).join(' | '));
   console.log(`\n${mal ? '❌' : '✅'} ${ok} en verde · ${mal} en rojo`); await b.close(); process.exit(mal ? 1 : 0);

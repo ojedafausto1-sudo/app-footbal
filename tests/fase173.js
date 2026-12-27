@@ -31,7 +31,7 @@ let ok = 0, fail = 0; const chk = (n, c, d) => { c ? ok++ : fail++; console.log(
   chk('y la prima no está escondida adentro de los sueldos', /primas e imagen/.test(M.msg) || M.rep <= 78);
   // un guardado de antes
   const p = await (await b.newContext()).newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(F, { waitUntil: 'load' });
-  const g = await p.evaluate(async () => { setModo('pres'); startGame('boca'); document.getElementById('teamSelect').style.display = 'none'; await new Promise(r => setTimeout(r, 600)); try { preseasonSaltear(); } catch (e) { } closeMod(); const raw = JSON.parse(leerSave() || (saveGame(), leerSave())); delete raw._finCorte; raw.sponsors = []; localStorage.setItem('dtg_v7', JSON.stringify(raw)); G = null; loadGame(); const n = (G.sponsors || []).length, c = finMesCierre(); return n === 0 && isFinite(c.neto) && !/undefined|NaN/.test(finMesTxt(c)); });
+  const g = await p.evaluate(async () => { setModo('pres'); startGame('boca'); document.getElementById('teamSelect').style.display = 'none'; await new Promise(r => setTimeout(r, 600)); try { preseasonSaltear(); } catch (e) { } closeMod(); const raw = JSON.parse(leerSave() || (saveGame(), leerSave())); delete raw._finCorte; raw.sponsors = []; localStorage.setItem('dtg_v7', SAVE_LZ + lzwComp(JSON.stringify(raw))); G = null; loadGame(); const n = (G.sponsors || []).length, c = finMesCierre(); return n === 0 && isFinite(c.neto) && !/undefined|NaN/.test(finMesTxt(c)); });
   chk('una partida anterior carga: no le aparecen contratos y el mes se calcula', g);
   chk('0 errores de página', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b.close(); console.log(`\n${ok} en verde, ${fail} en rojo`); process.exit(fail ? 1 : 0);

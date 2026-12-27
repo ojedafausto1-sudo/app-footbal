@@ -3738,7 +3738,7 @@ function isForeign(nat,nat2,league){
   if((!nat||nat==='UNK')&&(!nat2||nat2==='UNK')) return false;
   const lg=league||((typeof ligaMia==='function')?ligaMia():'Liga ARG');
   if(esLigaUE(lg)) return EU_NATS.indexOf(nat)<0 && EU_NATS.indexOf(nat2)<0;
-  const loc=LIGA_NAT[lg]||['ARG'];
+  const loc=natsLocales(lg);      // Fase 181: LIGA_NAT no tiene a las categorías de abajo, y ahí TODOS contaban como extranjeros
   return loc.indexOf(nat)<0 && loc.indexOf(nat2)<0;
 }
 function pIsForeign(p,league){ return !!p && isForeign(p.nat, p.nat2, league); }
@@ -4181,10 +4181,20 @@ function dtDeClub(club, liga){
   if(!club)return null;
   const db=window.DTS_DB||[];
   let r=db.find(x=>x[3]===club&&(!liga||x[4]===liga)) || db.find(x=>x[3]===club);
-  if(!r)return null;
+  if(!r)return dtLocal(club,liga);
   const cur=(typeof DTS!=='undefined')&&DTS.find(d=>d.name===r[0]);
   if(cur)return Object.assign({},cur,{club:r[3],league:r[4]});
   return dtDesdeBase(r);
+}
+// Fase 181: hay clubes de los que no sabemos quién los dirige (los países que entraron en diciembre de 2026).
+// Antes les tocaba uno de la lista curada por sorteo: el Slavia de Praga arrancaba con Simeone. Ahora es uno del
+// país, siempre el mismo para ese club, hasta que esté el de verdad en dts-db.js.
+const _dtLoc={db:null,m:new Map()};
+function dtLocal(club,liga){
+  const D=window.PLAYERS_DB||[]; if(_dtLoc.db!==D||_dtLoc.n!==D.length){ _dtLoc.db=D; _dtLoc.n=D.length; _dtLoc.m=new Map(); _dtLoc.cl=new Map(); D.forEach(r=>{ const L=_dtLoc.cl.get(r[5]); if(!L) _dtLoc.cl.set(r[5],[r[6]]); else if(L.indexOf(r[6])<0) L.push(r[6]); }); }
+  const L=_dtLoc.cl.get(club); if(!L) return null; const lg=(liga&&L.indexOf(ligaDB(liga))>=0)?liga:L[0], k=lg+'|'+club;
+  if(!_dtLoc.m.has(k)){ const n=_youthNames(lg), s=_dtSeed(k)*7919+k.length*104729, nom=n.fn[s%n.fn.length]+' '+n.ln[Math.floor(s/7)%n.ln.length]; _dtLoc.m.set(k,[nom,40+s%21,natsLocales(lg)[0],club,lg]); }
+  return Object.assign(dtDesdeBase(_dtLoc.m.get(k)),{local:true});
 }
 function ensureDtPool(){
   if(!G)return;
@@ -4200,6 +4210,7 @@ function ensureDtPool(){
     }
     G.dtPool.push(dtDesdeBase(r));
   });
+  try{ clubesDeCategoria(ligaMia()).forEach(c=>{ if(c===G.teamName||G.dtPool.some(d=>d.club===c)) return; const d=dtLocal(c,ligaMia()); if(d&&!G.dtPool.some(x=>x.name===d.name)) G.dtPool.push(d); }); }catch(e){ console.error('dt locales',e); }
   try{ dtPoolMejorar(); }catch(e){}
   try{ dtPoolAnio(); }catch(e){ console.error('dtPoolAnio',e); }
 }
@@ -4715,6 +4726,8 @@ function signSponsor(id){
 // escrito: los 5 grandes argentinos conservan el suyo, que es el número con el
 // que está balanceado el juego.
 const STADIUMS_DB = {
+  // ── Fase 181: los países que entraron en diciembre de 2026 (y las terceras divisiones) ──
+  'Celtic':{name:'Celtic Park',capacity:60411}, 'Rangers FC':{name:'Ibrox',capacity:51700}, 'Hearts':{name:'Tynecastle Park',capacity:19852}, 'Hibernian':{name:'Easter Road',capacity:20421}, 'Aberdeen':{name:'Pittodrie',capacity:20866}, 'Dundee United':{name:'Tannadice Park',capacity:14223}, 'RB Salzburg':{name:'Red Bull Arena Salzburg',capacity:30188}, 'Rapid Viena':{name:'Allianz Stadion',capacity:28345}, 'Austria Viena':{name:'Generali Arena',capacity:17656}, 'Sturm Graz':{name:'Merkur Arena',capacity:16364}, 'LASK':{name:'Raiffeisen Arena',capacity:19080}, 'Young Boys':{name:'Wankdorf',capacity:31120}, 'Basilea':{name:'St. Jakob-Park',capacity:38512}, 'FC Zürich':{name:'Letzigrund',capacity:26104}, 'Grasshopper':{name:'Letzigrund',capacity:26104}, 'Servette':{name:'Stade de Genève',capacity:30084}, 'Lucerna':{name:'Swissporarena',capacity:16800}, 'St. Gallen':{name:'Kybunpark',capacity:19694}, 'FC Copenhague':{name:'Parken',capacity:38065}, 'Brøndby':{name:'Brøndby Stadion',capacity:26000}, 'Midtjylland':{name:'MCH Arena',capacity:11800}, 'Nordsjælland':{name:'Right to Dream Park',capacity:10300}, 'Rosenborg':{name:'Lerkendal',capacity:21421}, 'Brann':{name:'Brann Stadion',capacity:16750}, 'Bodø/Glimt':{name:'Aspmyra',capacity:8270}, 'Molde':{name:'Aker Stadion',capacity:11249}, 'Viking':{name:'Viking Stadion',capacity:15900}, 'Vålerenga':{name:'Intility Arena',capacity:16555}, 'Malmö FF':{name:'Eleda Stadion',capacity:22500}, 'AIK':{name:'Strawberry Arena',capacity:50000}, 'Hammarby':{name:'3Arena',capacity:30000}, 'Djurgården':{name:'3Arena',capacity:30000}, 'IFK Göteborg':{name:'Gamla Ullevi',capacity:18416}, 'Legia Varsovia':{name:'Stadion Wojska Polskiego',capacity:31800}, 'Lech Poznań':{name:'Enea Stadion',capacity:43269}, 'Wisła Cracovia':{name:'Stadion Miejski Henryka Reymana',capacity:33130}, 'Górnik Zabrze':{name:'Arena Zabrze',capacity:24563}, 'Slavia Praga':{name:'Eden Aréna',capacity:19370}, 'Sparta Praga':{name:'Letná',capacity:18944}, 'Viktoria Plzeň':{name:'Doosan Arena',capacity:11700}, 'Dinamo Zagreb':{name:'Maksimir',capacity:35123}, 'Hajduk Split':{name:'Poljud',capacity:33987}, 'Rijeka':{name:'Rujevica',capacity:8279}, 'Estrella Roja':{name:'Rajko Mitić',capacity:51755}, 'Partizan':{name:'Stadion Partizana',capacity:29775}, 'Shakhtar Donetsk':{name:'Donbass Arena',capacity:52187}, 'Dinamo Kiev':{name:'Olímpico de Kiev',capacity:70050}, 'FCSB':{name:'Arena Națională',capacity:55634}, 'Rapid Bucarest':{name:'Giulești',capacity:14050}, 'CFR Cluj':{name:'Dr. Constantin Rădulescu',capacity:22198}, 'U Cluj':{name:'Cluj Arena',capacity:30201}, 'Universitatea Craiova':{name:'Ion Oblemenco',capacity:30983}, 'Ferencváros':{name:'Groupama Aréna',capacity:22000}, 'Újpest':{name:'Szusza Ferenc',capacity:12670}, 'Debrecen':{name:'Nagyerdei',capacity:20340}, 'Ludogorets':{name:'Huvepharma Arena',capacity:10422}, 'APOEL':{name:'GSP',capacity:22859}, 'Omonia':{name:'GSP',capacity:22859}, 'Maccabi Haifa':{name:'Sammy Ofer',capacity:30858}, 'Maccabi Tel Aviv':{name:'Bloomfield',capacity:29400}, 'Hapoel Tel Aviv':{name:'Bloomfield',capacity:29400}, 'Beitar Jerusalem':{name:'Teddy',capacity:31733}, 'Hapoel Beer Sheva':{name:'Turner',capacity:16126}, 'Urawa Reds':{name:'Saitama 2002',capacity:63700}, 'Yokohama F. Marinos':{name:'Nissan Stadium',capacity:72327}, 'Gamba Osaka':{name:'Suita City',capacity:39694}, 'Vissel Kobe':{name:'Noevir Stadium',capacity:28996}, 'Kashima Antlers':{name:'Kashima Soccer Stadium',capacity:40728}, 'FC Tokyo':{name:'Ajinomoto Stadium',capacity:49970}, 'Tokyo Verdy':{name:'Ajinomoto Stadium',capacity:49970}, 'Kawasaki Frontale':{name:'Todoroki',capacity:26827}, 'Nagoya Grampus':{name:'Toyota Stadium',capacity:43739}, 'Sanfrecce Hiroshima':{name:'Edion Peace Wing',capacity:28520}, 'Consadole Sapporo':{name:'Sapporo Dome',capacity:41484}, 'FC Seoul':{name:'Seoul World Cup Stadium',capacity:66704}, 'Jeonbuk Motors':{name:'Jeonju World Cup Stadium',capacity:42477}, 'Ulsan HD':{name:'Ulsan Munsu',capacity:44102}, 'Pohang Steelers':{name:'Steelyard',capacity:17443}, 'Suwon Samsung Bluewings':{name:'Suwon World Cup Stadium',capacity:43959}, 'Melbourne Victory':{name:'AAMI Park',capacity:30050}, 'Melbourne City':{name:'AAMI Park',capacity:30050}, 'Sydney FC':{name:'Sydney Football Stadium',capacity:42500}, 'WS Wanderers':{name:'CommBank Stadium',capacity:30000}, 'Perth Glory':{name:'HBF Park',capacity:20500}, 'Wellington Phoenix':{name:'Sky Stadium',capacity:34500}, 'Al-Sadd':{name:'Jassim bin Hamad',capacity:15000}, 'Al-Rayyan':{name:'Ahmad bin Ali',capacity:45032}, 'Al-Ain':{name:'Hazza bin Zayed',capacity:25053}, 'Al-Jazira':{name:'Mohammed bin Zayed',capacity:42056}, 'Al Ahly':{name:'Estadio Internacional de El Cairo',capacity:75000}, 'Zamalek':{name:'Estadio Internacional de El Cairo',capacity:75000}, 'Wydad':{name:'Mohammed V',capacity:45000}, 'Raja Casablanca':{name:'Mohammed V',capacity:45000}, 'AS FAR':{name:'Prince Moulay Abdellah',capacity:68700}, 'Kaizer Chiefs':{name:'FNB Stadium',capacity:94736}, 'Orlando Pirates':{name:'Orlando Stadium',capacity:37139}, 'Mamelodi Sundowns':{name:'Loftus Versfeld',capacity:51762}, 'Leicester City':{name:'King Power Stadium',capacity:32261}, 'Sheffield Wednesday':{name:'Hillsborough',capacity:39732}, 'Luton Town':{name:'Kenilworth Road',capacity:12000}, 'Huddersfield Town':{name:'John Smith\'s Stadium',capacity:24121}, 'Reading':{name:'Select Car Leasing Stadium',capacity:24161}, 'Bari':{name:'San Nicola',capacity:58270}, 'Salernitana':{name:'Arechi',capacity:37180}, 'Catania':{name:'Angelo Massimino',capacity:20881}, 'Pescara':{name:'Adriatico',capacity:20515}, 'Perugia':{name:'Renato Curi',capacity:23625}, 'Livorno':{name:'Armando Picchi',capacity:14267}, 'Spezia':{name:'Alberto Picco',capacity:11968}, 'Fortuna Düsseldorf':{name:'Merkur Spiel-Arena',capacity:54600}, 'Hansa Rostock':{name:'Ostseestadion',capacity:29000}, 'Alemannia Aachen':{name:'Tivoli',capacity:32960}, 'MSV Duisburg':{name:'Schauinsland-Reisen-Arena',capacity:31500}, 'Rot Weiss Essen':{name:'Stadion an der Hafenstraße',capacity:19962}, 'Saarbrücken':{name:'Ludwigspark',capacity:16003}, 'Waldhof Mannheim':{name:'Carl-Benz-Stadion',capacity:24302}, 'Caen':{name:'Michel d\'Ornano',capacity:20300}, 'Bastia':{name:'Armand Cesari',capacity:16078}, 'Amiens':{name:'La Licorne',capacity:12097}, 'Valenciennes':{name:'Stade du Hainaut',capacity:25172}, 'Vitesse':{name:'GelreDome',capacity:21248}, 'NAC Breda':{name:'Rat Verlegh',capacity:19000}, 'Roda JC':{name:'Parkstad Limburg',capacity:19979}, 'Heracles Almelo':{name:'Asito Stadion',capacity:12080}, 'De Graafschap':{name:'De Vijverberg',capacity:12600}, 'Belenenses':{name:'Restelo',capacity:19856},
   // ── España ──
   'Real Madrid':{name:'Santiago Bernabéu',capacity:81044}, 'Barcelona':{name:'Spotify Camp Nou',capacity:99354},
   'Atlético':{name:'Metropolitano',capacity:70460}, 'Villarreal':{name:'Estadio de la Cerámica',capacity:23500},
@@ -5021,6 +5034,7 @@ const PLAYOFF_RONDAS=4;
 // compra al Barcelona sin despeinarse rompe la ambientación igual que un Boca
 // comprándole a River.
 const CLASICOS_MUNDO=[
+  ['Celtic','Rangers FC'],['Hearts','Hibernian'],['Dundee FC','Dundee United'],['Rapid Viena','Austria Viena'],['FC Zürich','Grasshopper'],['Basilea','FC Zürich'],['FC Copenhague','Brøndby'],['AIK','Djurgården'],['AIK','Hammarby'],['Hammarby','Djurgården'],['Brann','Rosenborg'],['Legia Varsovia','Lech Poznań'],['Wisła Cracovia','KS Cracovia'],['Slavia Praga','Sparta Praga'],['Dinamo Zagreb','Hajduk Split'],['Estrella Roja','Partizan'],['Shakhtar Donetsk','Dinamo Kiev'],['FCSB','Dinamo Bucarest'],['FCSB','Rapid Bucarest'],['CFR Cluj','U Cluj'],['Ferencváros','Újpest'],['Levski Sofía','CSKA Sofía'],['APOEL','Omonia'],['Maccabi Tel Aviv','Hapoel Tel Aviv'],['Gamba Osaka','Cerezo Osaka'],['Ulsan HD','Pohang Steelers'],['Melbourne Victory','Melbourne City'],['Sydney FC','WS Wanderers'],['Al-Sadd','Al-Rayyan'],['Al Ahly','Zamalek'],['Wydad','Raja Casablanca'],['Kaizer Chiefs','Orlando Pirates'],['Bari','Foggia'],
   ['Real Madrid','Barcelona'],['Real Madrid','Atlético'],['Sevilla FC','Real Betis'],
   ['Athletic Club','Real Sociedad'],['Man Utd','Liverpool'],['Man Utd','Man City'],
   ['Arsenal','Tottenham'],['Liverpool','Everton'],['Inter','AC Milan'],
@@ -5077,7 +5091,7 @@ const LIGA_TAM={'Liga ARG':30,'Primera Nacional':20,'Premier':20,'España':20,'I
   'Rusia':16,'Grecia':14};
 // Fase 158: cuántos clubes tiene HOY la que cambió de tamaño. Con la base nueva cada categoría trae sus
 // clubes exactos; una temporada histórica sigue con el corte de siempre (LIGA_TAM).
-const LIGA_TAM_HOY={'Bélgica':18,'Uruguay':16,'Ecuador':16,'Bolivia':16,'Venezuela':14,'MLS':30};
+const LIGA_TAM_HOY={'Egipto':20,'Liga 3':20,'Corea 2':17,'Bulgaria':14,'Serbia':14,'Bélgica':18,'Uruguay':16,'Ecuador':16,'Bolivia':16,'Venezuela':14,'MLS':30};
 // Nombre que se muestra de la competencia de cada país
 const LIGA_NOMBRE={'Liga ARG':'Liga Profesional','Primera Nacional':'Primera Nacional','Premier':'Premier League',
   'España':'LaLiga','Italia':'Serie A','Alemania':'Bundesliga','Francia':'Ligue 1',
@@ -5354,7 +5368,9 @@ function clubesDeLiga(lg){
   const n=(!esHistorica()&&LIGA_TAM_HOY[lg])||LIGA_TAM[lg]||18;
   return orden.slice(0,n);
 }
-// Fixture de una liga común: todos contra todos, ida y vuelta
+// Cuántas veces se enfrentan (lo de siempre es 2). Escocia, Suiza, Austria o Dinamarca juegan 32-38 fechas con 12 clubes: tres vueltas son 33.
+const VUELTAS={'Escocia':3,'Suiza':3,'Austria':3,'Dinamarca':3,'Dinamarca 2':3,'Hungría':3,'Corea':3,'Croacia':4,'Escocia 2':4,'Suiza 2':4};
+// Fixture de una liga común: todos contra todos, ida y vuelta (o las que diga VUELTAS)
 function buildCalOtra(teamName,lg,startWeek){
   let clubs=clubesDeLiga(lg);
   if(!clubs.includes(teamName))clubs=[teamName,...clubs.slice(0,Math.max(1,clubs.length-1))];
@@ -5364,9 +5380,11 @@ function buildCalOtra(teamName,lg,startWeek){
   ida.forEach((par,r)=>par.forEach(([h,a])=>fx.push(
     {week:startWeek+r,comp,fecha:r+1,home:h,away:a,played:false,result:null,score:null})));
   // Vuelta: los mismos cruces dados vuelta
-  ida.forEach((par,r)=>par.forEach(([h,a])=>fx.push(
-    {week:startWeek+ida.length+r,comp,fecha:ida.length+r+1,home:a,away:h,played:false,result:null,score:null})));
-  return {clubs,fixtures:fx,fechas:ida.length*2,lastWeek:startWeek+ida.length*2-1};
+  // Fase 181: con 10 o 12 clubes, dos vueltas son 18 o 22 fechas. En la realidad se juegan tres o cuatro (VUELTAS).
+  const V=Math.max(2,Math.min(4,VUELTAS[lg]||2));
+  for(let v=1;v<V;v++) ida.forEach((par,r)=>par.forEach(([h,a])=>fx.push(
+    {week:startWeek+ida.length*v+r,comp,fecha:ida.length*v+r+1,home:v%2?a:h,away:v%2?h:a,played:false,result:null,score:null})));
+  return {clubs,fixtures:fx,fechas:ida.length*V,lastWeek:startWeek+ida.length*V-1};
 }
 
 // Reparte los 30 clubes en 2 zonas de 15 (tu club siempre entra, y siempre
@@ -5739,7 +5757,7 @@ function formatoTablaTxt(){
   if(f==='largo')return 'Torneo largo de una rueda: el primero es el campeón. Los descensos son por promedios.';
   if(f==='ligacopa')return 'Suma la Copa de la Liga y la Liga Profesional. Los descensos son por promedios.';
   if(juegaZonas())return 'Suma el Apertura y el Clausura. Define los descensos y las copas del año que viene.';
-  return 'Todos contra todos, ida y vuelta. Define el campeón y los descensos.';
+  return 'Todos contra todos, '+({3:'a tres vueltas',4:'a cuatro vueltas'}[VUELTAS[ligaMia()]]||'ida y vuelta')+'. Define el campeón y los descensos.';
 }
 // La tabla del torneo que se está jugando, cuando el campeón sale de ahí
 function faseTablaHTML(sn){
@@ -7779,6 +7797,26 @@ function nPair(id,mn,mx,val,step,cb,suf,dec,soft){
     ${suf?`<span class="npair-s">${suf}</span>`:''}
   </div>`;
 }
+// Todos los clubes que se pueden dirigir, para buscarlos desde el primer paso
+let _tsIdx=null;
+function tsIndice(){
+  if(_tsIdx&&_tsIdx.db===window.PLAYERS_DB) return _tsIdx.l;
+  const l=[]; tsLigas().forEach(x=>clubesDeCategoria(x.lg).forEach(c=>l.push({c,lg:x.lg,n:_tsNorm(c),liga:x.nombre,pais:x.pais})));
+  _tsIdx={db:window.PLAYERS_DB,l}; return l;
+}
+function tsBusca1(v){
+  const q=_tsNorm(v).trim(), R=document.getElementById('tsRes1'), P=document.getElementById('tsPaises'); if(!R||!P) return;
+  let hay=0; P.querySelectorAll('.ts-opt').forEach(b=>{ const si=!q||b.dataset.n.includes(q); b.style.display=si?'':'none'; if(si) hay++; });
+  const C=q.length>1?tsIndice().filter(x=>x.n.includes(q)).sort((a,b)=>(b.n.startsWith(q)-a.n.startsWith(q))||a.n.length-b.n.length).slice(0,18):[];
+  R.innerHTML=C.length?`<div class="ts-grid" style="grid-template-columns:repeat(auto-fill,minmax(214px,1fr));margin-bottom:10px">${C.map(x=>`
+    <button class="ts-opt" data-c="${_esc(x.c)}" data-l="${_esc(x.lg)}" onclick="tsIrClub(this.dataset.l,this.dataset.c)">${clubCrest(x.c,30)}
+      <span style="flex:1;min-width:0"><span class="tsn" style="display:block">${_esc(x.c)}</span><span class="tss">${_esc(x.liga)} · ${_esc(x.pais)}</span></span></button>`).join('')}</div>`
+    :(q&&!hay?'<div class="note">No hay ningún país ni club con ese nombre en esta temporada.</div>':'');
+}
+function tsIrClub(lg,club){
+  const x=tsLigas().find(z=>z.lg===lg); if(x) _tsPais=x.pais; tsIr(3,lg);
+  const id=Object.keys(TEAMS).find(k=>(TEAMS[k].liga||'Liga ARG')===lg&&TEAMS[k].name===club); if(id) club170(id);
+}
 function tsFiltrar(v){ _tsFiltro=_tsNorm(v); tsRender(true); }
 function tsRender(soloLista){
   const el=document.getElementById('tsWizard'); if(!el)return;
@@ -7792,10 +7830,13 @@ function tsRender(soloLista){
     L.forEach(x=>{ (porPais[x.pais]=porPais[x.pais]||{flag:x.flag,ligas:[],val:0}).ligas.push(x);
                    porPais[x.pais].val+=x.val; });
     const paises=Object.entries(porPais).sort((a,b)=>b[1].val-a[1].val);
+    // Fase 181: con más de 40 países la lista es larga; se escribe el país o el club y listo
     el.innerHTML=tsPasos()+tsTemporadas()+`
-      <div class="ts-grid" style="grid-template-columns:repeat(auto-fill,minmax(168px,1fr))">
+      <input class="ts-buscar" id="tsQ1" type="text" placeholder="🔍 Buscar país o club…" oninput="tsBusca1(this.value)" autocomplete="off">
+      <div id="tsRes1"></div>
+      <div class="ts-grid" id="tsPaises" style="grid-template-columns:repeat(auto-fill,minmax(168px,1fr))">
         ${paises.map(([p,o])=>`
-          <button class="ts-opt" onclick="tsIr(2,'${p.replace(/'/g,"\\'")}')">
+          <button class="ts-opt" data-n="${_tsNorm(p)}" onclick="tsIr(2,'${p.replace(/'/g,"\\'")}')">
             <span class="ts-flag">${o.flag}</span>
             <span style="flex:1;min-width:0">
               <span class="tsn" style="display:block">${p}</span>
@@ -7991,7 +8032,7 @@ function libresIniciales(){
   }catch(e){ return 0; }
   if(!clubesJug.size)return 0;
   const cand=G.market.filter(p=>
-       p && !p.freeAgent && p.club && !clubesJug.has(p.club)
+       p && !p.freeAgent && p.loanFin===undefined && p.club && !clubesJug.has(p.club)      // Fase 181: un cedido tiene dueño
     && (p.age||0)>=LIBRES_INI.edad && (p.rat||0)>=LIBRES_INI.rat);
   if(!cand.length)return 0;
   // orden determinista (no por `Math.random`), y los mejores primero para que
@@ -24707,6 +24748,7 @@ const KITS={
 // color del club en TEAMS, y si no, un color estable por nombre. Y si el
 // rival se parece a vos, usa la alternativa.
 const KITS_MUNDO={
+  'Celtic':{c1:'#f4f4f4',c2:'#1a8a4c'},'Rangers FC':{c1:'#1b458f',c2:'#f4f4f4'},'Hearts':{c1:'#7a1230',c2:'#f4f4f4'},'Hibernian':{c1:'#0b6b3a',c2:'#f4f4f4'},'Aberdeen':{c1:'#d0021b',c2:'#f4f4f4'},'Dundee United':{c1:'#f58220',c2:'#111111'},'RB Salzburg':{c1:'#f4f4f4',c2:'#d2002e'},'Rapid Viena':{c1:'#0a7a3d',c2:'#f4f4f4'},'Austria Viena':{c1:'#5b2a86',c2:'#f4f4f4'},'Sturm Graz':{c1:'#f4f4f4',c2:'#111111'},'Young Boys':{c1:'#ffd400',c2:'#111111'},'Basilea':{c1:'#c8102e',c2:'#1d3f8f'},'FC Zürich':{c1:'#f4f4f4',c2:'#1d4fa0'},'Grasshopper':{c1:'#2a5db0',c2:'#f4f4f4'},'Servette':{c1:'#7b1230',c2:'#f4f4f4'},'FC Copenhague':{c1:'#f4f4f4',c2:'#1d4fa0'},'Brøndby':{c1:'#ffdd00',c2:'#1d3f8f'},'Midtjylland':{c1:'#111111',c2:'#d2002e'},'Rosenborg':{c1:'#f4f4f4',c2:'#111111'},'Brann':{c1:'#d2002e',c2:'#f4f4f4'},'Bodø/Glimt':{c1:'#ffe100',c2:'#111111'},'Molde':{c1:'#1d4fa0',c2:'#f4f4f4'},'Malmö FF':{c1:'#6cb4e4',c2:'#f4f4f4'},'AIK':{c1:'#111111',c2:'#ffd400'},'Hammarby':{c1:'#f4f4f4',c2:'#0a7a3d'},'Djurgården':{c1:'#5aa0dc',c2:'#13264f'},'IFK Göteborg':{c1:'#1d4fa0',c2:'#f4f4f4'},'Legia Varsovia':{c1:'#f4f4f4',c2:'#0a6b3a'},'Lech Poznań':{c1:'#1d4fa0',c2:'#f4f4f4'},'Wisła Cracovia':{c1:'#d2002e',c2:'#f4f4f4'},'KS Cracovia':{c1:'#d2002e',c2:'#f4f4f4'},'Slavia Praga':{c1:'#d2002e',c2:'#f4f4f4'},'Sparta Praga':{c1:'#8a1230',c2:'#f4f4f4'},'Viktoria Plzeň':{c1:'#d2002e',c2:'#1d3f8f'},'Dinamo Zagreb':{c1:'#1d4fa0',c2:'#f4f4f4'},'Hajduk Split':{c1:'#f4f4f4',c2:'#1d3f8f'},'Estrella Roja':{c1:'#d2002e',c2:'#f4f4f4'},'Partizan':{c1:'#111111',c2:'#f4f4f4'},'Shakhtar Donetsk':{c1:'#f58220',c2:'#111111'},'Dinamo Kiev':{c1:'#f4f4f4',c2:'#1d4fa0'},'FCSB':{c1:'#d2002e',c2:'#1d3f8f'},'Dinamo Bucarest':{c1:'#d2002e',c2:'#f4f4f4'},'Rapid Bucarest':{c1:'#7a1230',c2:'#f4f4f4'},'CFR Cluj':{c1:'#7a1230',c2:'#f4f4f4'},'U Cluj':{c1:'#f4f4f4',c2:'#111111'},'Universitatea Craiova':{c1:'#1d6fc0',c2:'#f4f4f4'},'Ferencváros':{c1:'#0a7a3d',c2:'#f4f4f4'},'Újpest':{c1:'#5b2a86',c2:'#f4f4f4'},'Ludogorets':{c1:'#0a7a3d',c2:'#f4f4f4'},'Levski Sofía':{c1:'#1d4fa0',c2:'#ffd400'},'CSKA Sofía':{c1:'#d2002e',c2:'#f4f4f4'},'APOEL':{c1:'#ffd400',c2:'#1d4fa0'},'Omonia':{c1:'#0a7a3d',c2:'#f4f4f4'},'Maccabi Tel Aviv':{c1:'#ffd400',c2:'#1d4fa0'},'Maccabi Haifa':{c1:'#0a7a3d',c2:'#f4f4f4'},'Hapoel Tel Aviv':{c1:'#d2002e',c2:'#f4f4f4'},'Beitar Jerusalem':{c1:'#ffd400',c2:'#111111'},'Hapoel Beer Sheva':{c1:'#d2002e',c2:'#f4f4f4'},'Urawa Reds':{c1:'#d2002e',c2:'#111111'},'Yokohama F. Marinos':{c1:'#1d4fa0',c2:'#f4f4f4'},'Gamba Osaka':{c1:'#1d3f8f',c2:'#111111'},'Cerezo Osaka':{c1:'#e0218a',c2:'#13264f'},'Vissel Kobe':{c1:'#7a1230',c2:'#f4f4f4'},'Kashima Antlers':{c1:'#a8122a',c2:'#13264f'},'FC Tokyo':{c1:'#1d3f8f',c2:'#d2002e'},'Kawasaki Frontale':{c1:'#5ab4e4',c2:'#111111'},'Nagoya Grampus':{c1:'#d2002e',c2:'#f58220'},'Sanfrecce Hiroshima':{c1:'#5b2a86',c2:'#f4f4f4'},'FC Seoul':{c1:'#d2002e',c2:'#111111'},'Jeonbuk Motors':{c1:'#2fa84f',c2:'#f4f4f4'},'Ulsan HD':{c1:'#1d4fa0',c2:'#ffd400'},'Pohang Steelers':{c1:'#d2002e',c2:'#111111'},'Suwon Samsung Bluewings':{c1:'#1d4fa0',c2:'#f4f4f4'},'Melbourne Victory':{c1:'#13264f',c2:'#f4f4f4'},'Melbourne City':{c1:'#6cb4e4',c2:'#f4f4f4'},'Sydney FC':{c1:'#6cb4e4',c2:'#13264f'},'WS Wanderers':{c1:'#d2002e',c2:'#111111'},'Al-Sadd':{c1:'#f4f4f4',c2:'#111111'},'Al-Rayyan':{c1:'#d2002e',c2:'#111111'},'Al-Ain':{c1:'#5b2a86',c2:'#f4f4f4'},'Al-Jazira':{c1:'#f4f4f4',c2:'#d2002e'},'Al Ahly':{c1:'#d2002e',c2:'#f4f4f4'},'Zamalek':{c1:'#f4f4f4',c2:'#d2002e'},'Wydad':{c1:'#d2002e',c2:'#f4f4f4'},'Raja Casablanca':{c1:'#0a7a3d',c2:'#f4f4f4'},'AS FAR':{c1:'#d2002e',c2:'#111111'},'Kaizer Chiefs':{c1:'#f5a800',c2:'#111111'},'Orlando Pirates':{c1:'#111111',c2:'#f4f4f4'},'Mamelodi Sundowns':{c1:'#ffd400',c2:'#0a7a3d'},'Leicester City':{c1:'#1d3f8f',c2:'#f4f4f4'},'Sheffield Wednesday':{c1:'#1d4fa0',c2:'#f4f4f4'},'Luton Town':{c1:'#f58220',c2:'#13264f'},'Huddersfield Town':{c1:'#1d6fc0',c2:'#f4f4f4'},'Reading':{c1:'#1d3f8f',c2:'#f4f4f4'},'Bari':{c1:'#f4f4f4',c2:'#d2002e'},'Salernitana':{c1:'#7a1230',c2:'#f4f4f4'},'Catania':{c1:'#d2002e',c2:'#5ab4e4'},'Pescara':{c1:'#f4f4f4',c2:'#5ab4e4'},'Perugia':{c1:'#d2002e',c2:'#f4f4f4'},'Fortuna Düsseldorf':{c1:'#d2002e',c2:'#f4f4f4'},'Hansa Rostock':{c1:'#1d6fc0',c2:'#f4f4f4'},'Alemannia Aachen':{c1:'#ffd400',c2:'#111111'},'MSV Duisburg':{c1:'#f4f4f4',c2:'#1d4fa0'},'Rot Weiss Essen':{c1:'#d2002e',c2:'#f4f4f4'},'Caen':{c1:'#1d3f8f',c2:'#d2002e'},'Bastia':{c1:'#1d4fa0',c2:'#f4f4f4'},'Vitesse':{c1:'#ffd400',c2:'#111111'},'NAC Breda':{c1:'#ffd400',c2:'#111111'},'Belenenses':{c1:'#1d4fa0',c2:'#f4f4f4'},'Jong Ajax':{c1:'#f4f4f4',c2:'#c8102e'},'Jong PSV':{c1:'#d2002e',c2:'#f4f4f4'},
   'Real Madrid':{c1:'#f4f4f4',c2:'#1a2a5c'},'Barcelona':{c1:'#a50044',c2:'#004d98'},'Atlético':{c1:'#cb3524',c2:'#f4f4f4'},
   'Sevilla FC':{c1:'#f4f4f4',c2:'#d2001f'},'Valencia':{c1:'#f4f4f4',c2:'#111'},'Real Betis':{c1:'#00954c',c2:'#f4f4f4'},
   'Athletic Club':{c1:'#ee2523',c2:'#f4f4f4'},'Villarreal':{c1:'#ffe114',c2:'#005187'},'Real Sociedad':{c1:'#0067b1',c2:'#f4f4f4'},
@@ -39780,7 +39822,7 @@ function offlineRegistrar(){
 // presidente estaba mirando la 140 con la 147 ya publicada. El navegador revisa
 // sw.js; si hay uno nuevo, aparece un aviso para actualizar (nunca adentro de un
 // partido, y guarda antes). ⚠️ DT_VERSION va igual que DT_VER de sw.js.
-const DT_VERSION='v180';
+const DT_VERSION='v181';
 function verTxt(){ return 'Versión '+DT_VERSION.replace(/^v/,'').replace(/-1$/,'').replace('-','.'); }
 async function verMirar(){
   if(!offlineSoportado()) return false;
@@ -41986,6 +42028,7 @@ function _e3dJugMatSombra(T){
 // alternativa va lisa).
 const KIT_PAT={liso:0,rayas:1,banda:2,faja:3,mitad:4,aros:5,franja:6,mangas:7,doble:8};
 const KIT_DIS={
+  'Celtic':['aros','#f4f4f4','#f4f4f4'],'Sturm Graz':['rayas','#111111','#111111'],'Sheffield Wednesday':['rayas','#111111','#111111'],'Huddersfield Town':['rayas','#f4f4f4','#111111'],'Reading':['aros','#f4f4f4','#f4f4f4'],'Partizan':['rayas','#111111','#111111'],'Estrella Roja':['rayas','#f4f4f4','#f4f4f4'],'KS Cracovia':['rayas','#f4f4f4','#f4f4f4'],'Midtjylland':['rayas','#111111','#111111'],'Djurgården':['rayas','#13264f','#13264f'],'FC Tokyo':['rayas','#1d3f8f','#1d3f8f'],'Gamba Osaka':['rayas','#111111','#111111'],'Pohang Steelers':['aros','#111111','#111111'],'FC Seoul':['rayas','#111111','#111111'],'Al-Rayyan':['aros','#111111','#111111'],'Catania':['rayas','#13264f','#13264f'],'Basilea':['mitad','#1d3f8f','#1d3f8f'],'Slavia Praga':['mitad','#f4f4f4','#f4f4f4'],'FCSB':['rayas','#d2002e','#d2002e'],'WS Wanderers':['aros','#111111','#111111'],'Zamalek':['franja','#f4f4f4','#f4f4f4'],'Pescara':['rayas','#5ab4e4','#f4f4f4'],'Vitesse':['rayas','#111111','#111111'],'MSV Duisburg':['aros','#f4f4f4','#f4f4f4'],'Melbourne Victory':['franja','#13264f','#13264f'],'Újpest':['rayas','#5b2a86','#5b2a86'],'Jong Ajax':['franja','#f4f4f4','#f4f4f4'],'Jong PSV':['rayas','#d2002e','#d2002e'],'FC Zürich':['franja','#f4f4f4','#f4f4f4'],
   'Boca Juniors':['banda','#10316b','#10316b'],'River Plate':['faja','#111111','#f2f2f2'],'Racing Club':['rayas','#111111','#111111'],'Independiente':['liso','#e31e24','#e31e24'],
   'San Lorenzo':['rayas','#1d2f6b','#1d2f6b'],'Estudiantes LP':['rayas','#111111','#f2f2f2'],'Rosario Central':['rayas','#10316b','#10316b'],'CA Talleres':['rayas','#1d2f6b','#1d2f6b'],'Talleres':['rayas','#1d2f6b','#1d2f6b'],
   "Newell's":['mitad','#111111','#c8102e'],'Huracán':['liso','#f2f2f2','#f2f2f2'],'Lanús':['liso','#800f1f','#800f1f'],'Unión Santa Fe':['rayas','#1d2f6b','#1d2f6b'],'Colón':['mitad','#111111','#111111'],
@@ -46477,7 +46520,7 @@ function dtPoolMejorar(){
     let name; try{ name=_youthName(lg); }catch(e){ name='DT '+i; }
     if(G.dtPool.some(d=>d.name===name))continue;
     const s=_dtSeed(name), k=nArq[s%nArq.length], base=(typeof ARQ!=='undefined'&&ARQ[k])||{n:'Equilibrado',forms:['4-4-2']};
-    const nat=((typeof LIGA_NAT!=='undefined'&&LIGA_NAT[lg])||['ARG'])[0];
+    const nat=natsLocales(lg)[0];
     G.dtPool.push({name,age:38+s%26,nat,rat:58+s%21,style:(base.forms||['4-4-2'])[s%((base.forms||[1]).length)],
       str:'Ex jugador · '+(base.n||k),trait:_DT_TR[s%_DT_TR.length],salary:20+s%40,
       wantedPos:[_DT_POS[s%_DT_POS.length],_DT_POS[(s+3)%_DT_POS.length]],philosophy:'Recién recibido, con hambre',
@@ -46495,7 +46538,7 @@ function dtPoolTemporada(){
     let name; try{ name=_youthName(lg); }catch(e){ continue; }
     if(G.dtPool.some(d=>d.name===name))continue;
     const s=_dtSeed(name), k=nArq[s%nArq.length], base=(typeof ARQ!=='undefined'&&ARQ[k])||{n:'Equilibrado',forms:['4-4-2']};
-    G.dtPool.push({name,age:36+s%10,nat:((typeof LIGA_NAT!=='undefined'&&LIGA_NAT[lg])||['ARG'])[0],rat:56+s%18,
+    G.dtPool.push({name,age:36+s%10,nat:natsLocales(lg)[0],rat:56+s%18,
       style:(base.forms||['4-4-2'])[s%((base.forms||[1]).length)],str:'Recién recibido · '+(base.n||k),
       trait:_DT_TR[s%_DT_TR.length],salary:18+s%30,wantedPos:[_DT_POS[s%_DT_POS.length]],
       philosophy:'Primera experiencia',arq:k,club:null,league:null,until:0,generado:true,liga0:lg});
@@ -46713,7 +46756,7 @@ function dtPoolAnio(){
       const lg2=ligas[(i+f)%ligas.length]; let name; try{ name=_youthName(lg2); }catch(e){ break; }
       if(pool.some(x=>x.name===name)||espera.some(x=>x.name===name)) continue;
       const s=_dtSeed(name), k=nArq[s%nArq.length], base=(typeof ARQ!=='undefined'&&ARQ[k])||{n:'Equilibrado',forms:['4-4-2']};
-      pool.push({name,age:38+s%26,nat:((typeof LIGA_NAT!=='undefined'&&LIGA_NAT[lg2])||['ARG'])[0],rat:58+s%21,
+      pool.push({name,age:38+s%26,nat:natsLocales(lg2)[0],rat:58+s%21,
         style:(base.forms||['4-4-2'])[s%((base.forms||[1]).length)],str:'Ex jugador · '+(base.n||k),
         trait:_DT_TR[s%_DT_TR.length],salary:20+s%40,wantedPos:[_DT_POS[s%_DT_POS.length],_DT_POS[(s+3)%_DT_POS.length]],
         philosophy:'Recién recibido, con hambre',arq:k,club:null,league:null,until:0,generado:true,liga0:lg2});
@@ -48882,7 +48925,7 @@ function hbLlega(q,txt,esp,ic){
 // ═══ ENTENDER ═══
 const HB_POS=[[/arquero|\barco\b|portero/,'ARQ'],[/lateral der\w*|marcador de punta der\w*/,'DFD'],[/lateral izq\w*/,'DFI'],[/lateral/,'DFD'],[/central(es)?|\bdos\b.*\bzaguer|zaguero|defensor/,'DFC'],[/volante central|mediocentro|\bcinco\b(?! (atras|partidos|puntos))|\b(un|otro|el|de) 5\b/,'MCD'],
   [/enganche|media ?punta|\bdiez\b/,'MCO'],[/volante der\w*/,'MD'],[/volante izq\w*/,'MI'],[/volante|mediocampista|\bocho\b/,'MC'],[/extremo der\w*|puntero der\w*/,'ED'],[/extremo|puntero|wing/,'EI'],[/centrodelantero|delantero|\bnueve\b|goleador|\b9\b/,'DC']];
-const HB_NO=new Set('para como este esta esto pero cuando donde quien todo toda nada algo mucho poco bien mejor peor equipo jugador jugadores partido semana juega jugar juegue puesto banco plata mercado tecnico profe presidente club fecha quiero queria necesito vender venda traer traiga traeme compra comprar renovar renueve ceder prestamo entrena entrenar entrenamiento fisico hablar decime podes puede vos usted ellos sobre entre desde hasta porque lateral central volante delantero arquero extremo enganche derecho izquierdo minutos titular titulares suplente gente grupo vestuario clasico hombre luna rojo blanco leon paz flores campo villa nuevo nueva bueno buena gracias perfecto dale listo barato joven otro otra alguien ninguno pibe pibes chico chicos lunes martes miercoles jueves viernes sabado domingo enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre semana hinchada banca bancas banque cancha estadio sueldo contrato sponsor crack genio idolo capo maestro desastre comision campeon campeones contento enojado temporada torneo penal penales gracias dejame dejalo vamos estoy estas estamos tengo tiene tenes hacer hace hizo dice ahora siempre nunca tambien ademas porfa favor verdad serio mucha mucho gustan gusta parece crees creo pasa pasó algun alguna algunos varios proximo pasado ultimo ganar ganes perder perdimos ganamos libre libres tiro tiros corner corners oferta ofertas atras adelante arriba abajo fuerte normal santos justo castillo reyes rey campos rios prado bravo leal franco moreno rubio blanco delgado gordo feliz angel jaja jajaja jajaj jajajaja jeje buen trabajo vale tardan copa libertad experiencia presupuesto haciendo jugando rindiendo corre corren'.split(' '));
+const HB_NO=new Set('wing wings puntero stopper crack portero contra igual suma grande moral cara bajo cuesta saca carrera cobra fase cabeza casa dias salto banda mini manos diez cosa salvo mesa toma toman hacen llave sala caro plaza saber amigo puerta puertas vida quieto barrio dura duro resta mala adelantado mayor menor neto caso hora sano sana miro ella alla claro staff jugas rato mandas gusto pena parejo debes encuentra tercero real toca carreras fuerte para como este esta esto pero cuando donde quien todo toda nada algo mucho poco bien mejor peor equipo jugador jugadores partido semana juega jugar juegue puesto banco plata mercado tecnico profe presidente club fecha quiero queria necesito vender venda traer traiga traeme compra comprar renovar renueve ceder prestamo entrena entrenar entrenamiento fisico hablar decime podes puede vos usted ellos sobre entre desde hasta porque lateral central volante delantero arquero extremo enganche derecho izquierdo minutos titular titulares suplente gente grupo vestuario clasico hombre luna rojo blanco leon paz flores campo villa nuevo nueva bueno buena gracias perfecto dale listo barato joven otro otra alguien ninguno pibe pibes chico chicos lunes martes miercoles jueves viernes sabado domingo enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre semana hinchada banca bancas banque cancha estadio sueldo contrato sponsor crack genio idolo capo maestro desastre comision campeon campeones contento enojado temporada torneo penal penales gracias dejame dejalo vamos estoy estas estamos tengo tiene tenes hacer hace hizo dice ahora siempre nunca tambien ademas porfa favor verdad serio mucha mucho gustan gusta parece crees creo pasa pasó algun alguna algunos varios proximo pasado ultimo ganar ganes perder perdimos ganamos libre libres tiro tiros corner corners oferta ofertas atras adelante arriba abajo fuerte normal santos justo castillo reyes rey campos rios prado bravo leal franco moreno rubio blanco delgado gordo feliz angel jaja jajaja jajaj jajajaja jeje buen trabajo vale tardan copa libertad experiencia presupuesto haciendo jugando rindiendo corre corren'.split(' '));
 function hbLee(txt,q){
   const o={t:' '+_tsNorm(txt).replace(/[^a-z0-9ñ.,\- ]/g,' ').replace(/\s+/g,' ').trim()+' '}, t=o.t;
   const w=t.replace(/[.,]/g,' ').split(/ +/).filter((x,i,A)=>x.length>=4&&(!HB_NO.has(x)||/^(a|con|por|sobre)$/.test(A[i-1]||'')&&(G.squad||[]).some(p=>_tsNorm(p.name).split(/[\s\-.]+/).pop()===x))), toca=p=>{ const n=_tsNorm(p.name).split(/[\s\-.]+/); let s=0; w.forEach(x=>{ if(n[n.length-1]===x) s+=3; else if(n.includes(x)) s+=x.length>4?1.5:1; }); return s; };
@@ -48899,7 +48942,7 @@ function hbLee(txt,q){
   if(/\b(pibe|joven|jovenes|futuro|proyeccion|sub ?2\d)\b/.test(t)) o.jov=1;
   const r=[['gracias',/gracias|genial|buenisimo|excelente trabajo|felicit|bien ahi|muy bien/],['porque',/por que|porque\?|\bmotivo\b|razon/],
     ['no',/^ (no|nop|para nada|ni loco|olvidate|mejor no|dejalo|ese no|nunca)\b/],['si',/^ (si(?! (no|lo|la|le|jueg|juega|anda|sale|vend|tra|gan|pierd))|dale|ok|bueno|de una|perfecto|listo|hacelo|adelante|de acuerdo|metele|vamos|claro|trato|hecho)\b/],
-    ['barato',/barat|menos plata|mas economic|no (hay|tengo|tenemos) (plata|guita|tanto)|es mucha plata|es caro/],['joven',/mas joven|un pibe|mas chico|proyeccion/],['otro',/otro nombre|otra opcion|alguien mas|otro\b|alternativa/],
+    ['barato',/barat|menos plata|mas economic|no (hay|tengo|tenemos) (plata|guita|tanto)|es mucha plata|es caro/],['joven',/mas joven|un pibe|mas chico|proyeccion|(que sea|ser|sea) (bien |mas )?(joven|jovencito|pibe)/],['otro',/otro nombre|otra opcion|alguien mas|otro\b|alternativa/],
     ['hola',/^ (hola|buenas( tardes| noches)?|buen dia|que tal|como (va|anda|andas|esta|estas|le va|te va)( todo)?)( (profe|presidente|jefe|mister))? $/]].find(x=>x[1].test(t));
   if(r) o.y=r[0]; if(/\bno\b/.test(t)) o.neg=1;
   return o;

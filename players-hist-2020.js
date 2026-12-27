@@ -1363,7 +1363,7 @@
 [4,"Gastón Bojanich","DFC",34,"ARG","CA Temperley","Primera Nacional",0.05,"izq",2021,191,"",0,0,0,17,"",0,0,0,3],
 [4,"Alfredo González Bordón","DFC",33,"ARG","CA Temperley","Primera Nacional",0.175,"der",2019,180,"",0,0,0,4,""],
 [4,"Facundo Gómez","DFC",31,"ARG","CA Temperley","Primera Nacional",0.075,"der",2021,184,"",0,0,0,5,"",0,0,0,3],
-[4,"Facundo Rodríguez","DFC",19,"ARG","CA Temperley","Primera Nacional",0.1,"izq",2021,188,"",0,0,0,0,"ITA",1.22,2023],
+[4,"Facundo Rodríguez","DFC",19,"ARG","CA Temperley","Primera Nacional",0.1,"izq",2021,188,"",0,0,0,0,"ITA",1.13,2023],
 [4,"Lucas Mulazzi","DFC",20,"ARG","CA Temperley","Primera Nacional",0.05,"der",2019,187,"",0,0,0,0,"ITA"],
 [4,"José Vivanco","DFC",21,"ARG","CA Temperley","Primera Nacional",0.025,"izq",2020,183,"",0,1,0,3,"",0,0,0,3],
 [4,"Enzo Baglivo","DFC",26,"ARG","CA Temperley","Primera Nacional",0.1,"der",2019,181,"",0,0,0,0,""],

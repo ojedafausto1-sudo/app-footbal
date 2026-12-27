@@ -140,7 +140,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     return { mov, pr: G.catClubs.Premier.length, ch: G.catClubs.Championship.length, yoEnPr: G.catClubs.Premier.includes(G.teamName),
       yoEnCh: G.catClubs.Championship.includes(G.teamName), cruce: G.catClubs.Premier.filter(c => G.catClubs.Championship.includes(c)).length };
   });
-  chk('saliendo 1º sube a la Premier y bajan 3 de la Premier', C2.mov && C2.mov.destino === 'Premier' && C2.mov.suben.length === 3 && C2.mov.bajan.length === 3, JSON.stringify(C2.mov));
+  chk('saliendo 1º sube a la Premier y bajan 3 de la Premier', C2.mov && C2.mov.destino === 'Premier' && C2.mov.suben.length >= 3 && C2.mov.bajan.length >= 3   /* Fase 181: ahora también se mueve la League One */, JSON.stringify(C2.mov));
   chk('las listas quedan en G.catClubs sin repetir ni perder clubes', C2.pr === 20 && C2.ch === 24 && C2.yoEnPr && !C2.yoEnCh && C2.cruce === 0, C2.pr + '/' + C2.ch);
   const C3 = await pg.evaluate(() => { G._catMov = { season: G.season, tipo: 'sube', destino: 'Premier' }; aplicarCategoria();
     G.calendar = buildCal(G.teamName, G.teamId);
@@ -208,7 +208,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     return r;
   });
   chk('un año con Escocia y su 2ª: las dos aparecen en el selector', E.j.join() === 'Escocia,Escocia 2', E.j.join() + ' ' + E.flag);
-  chk('el Celtic juega la Scottish Premiership, 22 fechas, la copa y Europa', E.liga === 'Escocia' && E.comp === 'Scottish Premiership' && E.fechas === 22 && E.copa && E.ucl, JSON.stringify(E));
+  chk('el Celtic juega la Scottish Premiership, 33 fechas, la copa y Europa', E.liga === 'Escocia' && E.comp === 'Scottish Premiership' && E.fechas === 33 && E.copa && E.ucl, JSON.stringify(E));
   chk('con su federación y sus locales', E.fed === 'la SPFL' && /ESC/.test(E.nat), E.fed + ' · ' + E.nat);
 
   chk('sin errores de página', !errs.length, errs.slice(0, 3).join(' | '));

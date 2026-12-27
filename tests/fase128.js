@@ -122,7 +122,7 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
   console.log('\n— un guardado viejo (JSON sin comprimir)');
   const v = await pg.evaluate(() => {
     startGame('boca'); try { closeMod(); } catch (e) { } G.week = 5; saveGame();
-    const s = JSON.parse(leerSave()); delete s._pid;
+    const s = JSON.parse(leerSave()); delete s._pid; s.market = s.market.slice(0, 20000);      // el tamaño de cuando se guardaba sin comprimir
     localStorage.setItem('dtg_v7', JSON.stringify(s)); localStorage.removeItem('dtg_v7_meta');
     const meta = leerSaveMeta();
     G = null; const cargo = loadGame(); const w = G.week;

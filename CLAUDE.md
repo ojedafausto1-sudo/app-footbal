@@ -30,6 +30,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `tools/ritmo11.js` | ¿A qué ritmo se juega? (Fase 153): en segundos de PANTALLA, cuánto corren, a cuánto va la pelota y cuánto del rato es juego, contra los dos partidos reales. `node tools/ritmo11.js 6 1 [--set=] [--file=] [--real=<carpeta>]` |
 | `tools/iconos-windows.py` | Arregla `fonts/IconosDT2.woff2` para Windows (Fase 154). Idempotente; correrla si se rehace la tipografía de íconos |
 | `tools/fusionar-base.js` | **Integrar una extracción nueva** (Fase 158): `node tools/fusionar-base.js <players_sportdb.csv o .js> <dts-db.js> [--escribir]`. Nunca pises `players-db.js` a mano. Después: `tools/hist-valores.js --escribir` (usa los valores de hoy), `tools/trayectorias.js`, `tools/prestamos.js`, `tools/dts-anios.js`, `tools/online-clubes.js` y `tools/online-historicas.js` |
+| `tools/sumar-paises.js` + `tools/nombres-clubes.js` | **Sumar a la base de hoy lo que bajó el extractor histórico** (Fase 181): `node tools/sumar-paises.js players-hist-2026.js --escribir`: países nuevos, cedidos, contratos. Correrla DESPUÉS de `fusionar-base.js`. El segundo dice cómo se llama cada club |
 | `prestamos.js` + `tools/prestamos.js` | Quién está a préstamo cada temporada y de quién es (Fase 158), **generado** |
 | `extractor.html` | Herramienta para bajar datos de SportDB/Transfermarkt |
 | `datos-hist.js` + `tools/datos-abiertos.js` | Técnicos y préstamos reales de 2000 a 2025 (Fase 179), **generado**. La misma herramienta pone en los `players-hist-*.js` el valor real y las estadísticas. `node --max-old-space-size=8000 tools/datos-abiertos.js <carpeta con los csv> --escribir`; después `tools/hist-valores.js --escribir` y `tools/online-historicas.js` |
@@ -47,7 +48,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181` |
 
 ## Formato de `players-db.js`
 
@@ -13357,6 +13358,28 @@ El presidente, con dos capturas de un juego de arqueros: *"estas pantallas de ca
 `tests/fase180.js`, **25 checks** (~50 s).
 
 ⚠️ Con la base de diciembre y las medias nuevas cambian los partidos de prueba: en los tests viejos se movieron umbrales (99, 148, 155, 162, 164, 171, 173), no el motor. `fase176` y `fase178` fallaban a medianoche UTC: ahora fijan la hora del servidor. `fase141` no se corrió.
+
+## Fase 181 (v181): 41 categorías más y los cedidos de hoy
+
+El presidente mandó `players-hist-2026.js`, la primera corrida del extractor nuevo (y el índice: bajó de 1999 a 2026, unas 70 categorías por año). Lo que
+faltaba en la base de hoy estaba ahí: **26.254 → 45.411 jugadores, 1.596 clubes, 85 ligas para jugar** (eran 44) y **2.568 cedidos de verdad**.
+
+- **`tools/sumar-paises.js`** reconoce a cada club por sus jugadores (coincidieron todos) y le deja el nombre de la base; la categoría que no estaba entra entera, si vino completa (10 clubes o más).
+  Quedaron afuera China (3 clubes), Primera B Metro (4) y USL (1). Correrlo después de `fusionar-base.js`, y detrás los de siempre (`hist-valores`, `trayectorias`, `prestamos`, `dts-anios`, `online-*`).
+- ⚠️ **En la temporada en curso no están los países que juegan de enero a diciembre** (Argentina, Brasil, MLS, Chile, Colombia…): la página los tiene en la ANTERIOR. Sus cedidos salen de `players-hist-2025.js` nuevo, que todavía no llegó.
+- ⚠️ Cuando la página no dice el contrato, el archivo trae la fecha de LLEGADA: una fecha de este año o anterior no es un vencimiento.
+- ⚠️ El dueño del pase viene escrito como en su página («Manchester United U21»): `DUENO` y `FILIAL` lo llevan al club de la base. Y `tools/prestamos.js` busca primero el nombre exacto: al sacarle «SC», Araújo era del Barcelona de Ecuador.
+- **En las categorías de abajo TODOS contaban como extranjeros** (`isForeign` leía `LIGA_NAT` sin pasar por el país): no se podía ni armar el once en Japón 2. Ya pasaba en la Championship. Ahora `natsLocales(lg)`.
+- **Un club sin técnico conocido recibía a uno famoso por sorteo** (Simeone en el Slavia de Praga). `dtLocal(club,liga)`: uno del país, siempre el mismo para ese club. Los de verdad: el botón «sólo los DTs» del extractor.
+- **Vueltas** (`VUELTAS`): con 10 o 12 clubes se jugaban 18 o 22 fechas; ahora tres o cuatro vueltas, como en Escocia, Suiza o Croacia.
+- Estadio, camiseta y clásicos de los conocidos (`STADIUMS_DB`, `KITS_MUNDO`, `KIT_DIS`, `CLASICOS_MUNDO`). Son de memoria.
+- Medido: abre y simula igual que antes; el guardado pasa de 535 a 913 mil caracteres (entran ~5 millones). Estadísticas: el archivo no las trajo.
+
+- **Buscador de país o club** en el primer paso de la carrera (`tsBusca1`).
+- ⚠️ **Con más jugadores, más palabras comunes son apellidos**: «quiero un wing rápido» ofrecía a Lewis Wing. Van a `HB_NO` (se sacaron cruzando los apellidos de la base con las palabras del juego).
+- ⚠️ Una prueba que escribe una partida vieja en `localStorage` tiene que comprimirla (`SAVE_LZ+lzwComp(…)`): sin comprimir ya no entra.
+
+`tests/fase181.js`, **17 checks**. `fase141` no se corrió.
 
 ## Deploy
 
