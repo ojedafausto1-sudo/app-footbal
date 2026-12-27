@@ -32,6 +32,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `tools/llegadas.js` | ¿Con cuántos se llega al área? (Fase 183): por llegada y con su error, contra los dos partidos reales. `node tools/llegadas.js 1,5,9,13 [--set=] [--file=]` |
 | `tools/trayectoria-nivel.js` | La trayectoria de cada jugador (Fase 184): escribe r[23] en `players-hist-*.js` y `players-db.js`. `node --max-old-space-size=6000 tools/trayectoria-nivel.js --escribir`. **Correrla después de cualquier cambio de base** (detrás de `hist-valores.js`) y, después, `draft-cartas.js`, `online-clubes.js` y `online-historicas.js` |
 | `tools/traspasos-reales.js` | ¿Cómo son los pases de verdad? (Fase 187): cruza las temporadas de la carpeta de a dos y dice cuánto sube o baja de nivel el que cambia de club, según qué era y su edad. De ahí salen los números de `F187`. `node --max-old-space-size=7000 tools/traspasos-reales.js 2005 2024` |
+| `tools/traspasos-origen.js` | ¿De qué países compra cada liga? (Fase 187): imprime la tabla `ORI187` del juego. `node --max-old-space-size=4000 tools/traspasos-origen.js` |
 | `tools/fichas11.js` | ¿Se nota la ficha de CADA uno? (Fase 182): partidos comunes, y en cada atributo el tercio de abajo contra el de arriba. `node tools/fichas11.js 12 1 [--set=] [--file=]` |
 | `tools/iconos-windows.py` | Arregla `fonts/IconosDT2.woff2` para Windows (Fase 154). Idempotente; correrla si se rehace la tipografía de íconos |
 | `tools/fusionar-base.js` | **Integrar una extracción nueva** (Fase 158): `node tools/fusionar-base.js <players_sportdb.csv o .js> <dts-db.js> [--escribir]`. Nunca pises `players-db.js` a mano. Después: `tools/hist-valores.js --escribir` (usa los valores de hoy), `tools/trayectorias.js`, `tools/prestamos.js`, `tools/dts-anios.js`, `tools/online-clubes.js` y `tools/online-historicas.js` |
@@ -13567,7 +13568,16 @@ más aceptaban venir**, Zidane incluido (la única regla era 81 de media y un cl
 - **«Palermo no se vende» lo ponía en venta.**
 - Sin tocar: en un año viejo la caja está en plata de hoy y los pases en la de su año, así que Boca 2000 con €28M puede comprar mucho.
 
-`tests/fase187.js`, **21 checks** (~50 s).
+**Y de dónde vienen.** El presidente: *"que no sean sólo argentinos y uruguayos, sino latinoamericanos, como en la vida real, que Boca compra mucho colombiano o chileno"*. Aceptaban venir todos (59 de 59
+colombianos) y no aparecía ninguno: el orden ponía primero a los de acá.
+- `ORI187` (lo imprime `tools/traspasos-origen.js`): cuántos pases reales de afuera tuvo cada liga por nacionalidad. A la Argentina: 59% argentinos, 20% uruguayos, 8% colombianos, 5% chilenos, 3% paraguayos.
+- `mezcla187(L,clave,n)`: cada lugar de una lista de nombres sortea (fijo por tramo de la temporada) si es de tu liga o de qué país viene, y va el mejor de ésos si no es mucho peor. Con lugar en el cupo, a Boca le
+  ofrecen 53% argentinos, 18% uruguayos, 12% colombianos, 10% paraguayos y el resto chilenos, peruanos, venezolanos y ecuatorianos. Si agregás una lista de candidatos, pasala por ahí. `compradorDe` usa la misma tabla.
+- **Boca arranca con el cupo lleno (6 de 6)** y ahí ningún extranjero se puede firmar: `pedCupo` lo dice («Me gusta X, pero ocupa plaza…») y nombra a quién habría que vender.
+- Se le puede pedir por país («traeme un delantero colombiano», «algún sudamericano»): `natPide187`, `L.nat`, `o.nat`. ⚠️ «De menos de 5 palos» se leía como un cinco.
+- El técnico conoce a uno de cada tres de los que juegan en la región (`_visto187`): antes sólo nombraba gente de su liga. Y hay una oportunidad de afuera por semana (🌎).
+
+`tests/fase187.js`, **25 checks** (~50 s).
 
 ## Deploy
 

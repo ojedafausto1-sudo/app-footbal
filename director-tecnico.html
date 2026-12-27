@@ -10144,6 +10144,11 @@ function oportunidades(){
   pick(M.filter(p=>p.forceSale||(p.pressuring||0)>=2).sort((a,b)=>b.rat-a.rat),'😤 Quiere irse de su club: lo bajaron de precio');
   pick(M.filter(p=>isKnown(p)&&!esLibre(p)&&p.age<=33&&p.rat>=nivel-2).sort((a,b)=>(b.rat/(askingPrice(b)+1))-(a.rat/(askingPrice(a)+1))),'💎 Ganga: rinde más de lo que cuesta');
   pick(M.filter(p=>isKnown(p)&&p.age<=20&&(p.pot||0)>=nivel+4).sort((a,b)=>(b.pot||0)-(a.pot||0)),'🌱 Joya: techo alto');
+  // Fase 187: uno que juega afuera, de un país del que tu liga compra de verdad
+  const O=F187.on&&G.dbSeason!=='LEY'?ori187(ligaMia()):null, loc=natsLocales();
+  if(O){ const w=p=>Math.pow(O[p.nat]||0,0.6), S=M.filter(p=>!loc.includes(p.nat)&&O[p.nat]&&!esLgMia(p.lg)&&!esLibre(p)&&p.age<=30&&ratEst(p)>=nivel-3&&!cupoLleno(p)&&askingPrice(p)<=Math.max(1,G.budget)*0.7)
+      .map(p=>({p,z:Math.pow(_h99('oe|'+p.id+'|'+k),1/Math.max(0.1,w(p)))})).sort((a,b)=>b.z-a.z).slice(0,40).map(x=>x.p);
+    const p=S.find(x=>!usado.has(x.id)&&ok(x)); if(p) out.push({p,tag:'🌎 Rinde en '+((LIGA_PAIS[ligaBase(p.lg)]||{}).p||p.lg)}); }
   _opCache={k,l:out.map(o=>o.p.id),t:out.map(o=>o.tag)};
   return out;
 }
@@ -10696,6 +10701,34 @@ var F187={ on:true,
        rec:[[-5.1,7],[-4.9,5.5],[-5,5.4],[-5.9,5.5],[-5,6]], sup:[[-13,8],[-10,6.5],[-8.7,6],[-9,6],[-8.5,6.6]]},
   misma:[0.83,0.77,0.73,0.65,0.53],                                   // no cambia de liga, según el nivel de su club
   mueve:{fig:[46,50,46,39,21], tit:[35,37,32,24,14], rec:[27,35,37,33,32], sup:[24,26,32,39,50]} };   // % que cambia de club por año
+// De qué países compra cada liga: cuántos pases reales de afuera hubo de 2010 a 2025 con
+// un jugador de ese país (a la Argentina: los que vuelven, uruguayos, colombianos, chilenos…).
+var ORI187={"Liga ARG":"ARG530 URU175 COL70 CHI49 PAR26 PER10 VEN9 ECU6 MEX4",
+  "Premier":"ESP172 FRA147 HOL112 BRA95 ALE82 POR73 ING73 BEL59 ARG52 ITA47 SEN43 CIV36 NIG36 USA32 DIN30 MAR27",
+  "España":"ESP300 ARG172 BRA94 POR93 FRA82 URU64 ITA46 COL35 BEL31 SER31 MAR29 HOL28 SEN26 MEX25 CHI22 CRO22",
+  "Italia":"ARG119 FRA113 ITA100 ESP90 BRA88 URU61 HOL59 POR44 BEL40 ALE33 GRE29 MAR28 CRO27 CHI24 DIN23 SER21",
+  "Alemania":"ALE123 FRA88 HOL73 ESP46 BRA36 BEL34 POR29 GRE28 DIN26 TUR23 ING22 SUI21 SEN20 AUT20 JAP17 CRO16",
+  "Francia":"FRA240 BRA71 SEN58 BEL56 POR53 CIV42 HOL35 ESP35 ARG34 MAR29 MAL27 ITA25 CAM25 ALG24 ING23 COD23",
+  "Portugal":"BRA237 POR181 ESP111 ARG51 FRA41 COL32 URU21 MAR20 SER19 HOL17 ALE15 GRE15 BEL14 TUR13 SEN13 NIG13",
+  "Holanda":"HOL139 BEL104 ALE69 FRA35 ESP25 GRE24 ING24 DIN21 POR21 MAR21 ARG19 TUR17 SUE17 USA16 MEX15 SUR15",
+  "Bélgica":"FRA148 BEL143 HOL57 ESP40 BRA37 ALE31 SEN27 POR27 CIV25 GRE23 MAR22 NIG21 CAM20 SER19 COD19 MAL19",
+  "Turquía":"TUR114 BRA110 FRA68 POR63 MAR42 SEN39 CIV33 NIG33 CAM32 HOL30 COD29 SER29 ALE27 ESP26 GHA26 BEL26",
+  "Rusia":"BRA59 RUS22 FRA16 ARG16 ESP12 SER12 URU11 POR10 CRO9 HOL9 CAM8 GEO7 COL7 SUE5 CIV5 BIH4",
+  "Grecia":"ESP94 ARG83 GRE68 POR61 BRA52 FRA42 SER16 SEN15 MAR15 CRO13 HOL13 NIG13 ING12 CIV12 BEL12 SUE12",
+  "Brasil":"BRA432 ARG120 COL90 URU82 CHI26 PAR18 PER13 ECU13 VEN9 ITA7 ESP6 POR5",
+  "Liga MX":"ARG155 URU78 COL50 CHI40 MEX37 ESP26 PAR25 BRA25 USA15 PER12 ECU9 FRA7 VEN7 POR5",
+  "MLS":"ARG71 BRA68 COL62 USA48 URU30 ESP25 ING20 MEX17 FRA16 CHI11 HOL10 PER9 PAR9 ALE9 NIG7 ESC6",
+  "Arabia":"BRA104 FRA27 ESP22 MAR20 POR20 ARG16 SEN15 URU15 GHA11 CIV11 ALG10 CAM10 HOL10 COL9 NIG9 MAL8",
+  "Colombia":"COL182 URU44 ARG42 VEN9 PER7 PAR6 BRA5 ECU5 CHI4 MEX4",
+  "Chile":"ARG131 CHI70 URU64 COL11 PAR6 BRA5 PAN5 PER4",
+  "Perú":"ARG51 PER42 URU39 COL39 CHI5 PAR5 MEX4 BRA4",
+  "Uruguay":"URU231 ARG66 COL10 BRA8"};
+let _ori187={};
+function ori187(lg){                                               // {ARG:530, URU:175, …} o null si no hay datos de esa liga
+  const b=ligaBase(lg); if(_ori187[b]!==undefined) return _ori187[b];
+  let s=ORI187[b]; if(!s&&conf187(b)==='CONMEBOL') s=natsLocales(b)[0]+'150 ARG60 URU45 COL35 PAR12 VEN10 ECU8 CHI6 PER6';
+  if(!s) return _ori187[b]=null; const m={}; s.split(' ').forEach(x=>{ const k=x.slice(0,3); if(!m[k]) m[k]=+x.slice(3); }); return _ori187[b]=m;
+}
 const _ed187=e=>e<=22?0:e<=27?1:e<=30?2:e<=32?3:4, _nv187=n=>n<60?0:n<68?1:n<76?2:n<84?3:4;
 // Qué es en SU club: figura (los 3 que más valen), titular, recambio o suplente
 function rol187(p){
@@ -10751,6 +10784,37 @@ function afin187(p){
   const loc=natsLocales(), m=esLgMia(p.lg), l=loc.includes(p.nat)||loc.includes(p.nat2||''), c=conf187(ligaMia());
   return (m?2.5:l?2:conf187(p.lg)===c||MD_CONF[p.nat]===c?0.8:0)-Math.min(1.2,puedeIr(p,G.teamName).x)*2;
 }
+// Los nombres que te acercan, mezclados como compra de verdad tu liga. Ordenados sólo por
+// lo que rinden, los de tu país tapaban a todos: 59 de 59 colombianos aceptaban venir a
+// Boca y no aparecía ninguno. Cada lugar de la lista sortea (fijo por tramo de la temporada)
+// si es uno de tu liga o de qué país viene, y va el mejor de ésos si no es bastante peor.
+//   L: [{p,s}] ya ordenada de mejor a peor · n: cuántos se van a mostrar
+function mezcla187(L,k,n){
+  const O=F187.on&&G.dbSeason!=='LEY'?ori187(ligaMia()):null; if(!O||L.length<3) return L;
+  const R=L.slice(), out=[], W=Object.keys(O).map(x=>[x,Math.pow(O[x],0.6)]), T=W.reduce((a,x)=>a+x[1],0), es=(p,x)=>p.nat===x||p.nat2===x;
+  for(let i=0;i<(n||8)&&R.length;i++){
+    let j=0; for(let q=0;q<4;q++){
+      const z=_h99('mz|'+k+'|'+G.season+'|'+(G.week>>2)+'|'+i+'|'+q); let c=-1;
+      if(z<0.42) c=R.findIndex(y=>esLgMia(y.p.lg));
+      else { let v=(z-0.42)/0.58*T, na=''; for(const x of W){ v-=x[1]; if(v<=0){ na=x[0]; break; } } c=R.findIndex(y=>!esLgMia(y.p.lg)&&es(y.p,na)); }
+      if(c>=0&&R[c].s>=R[0].s-6){ j=c; break; }
+    }
+    out.push(R.splice(j,1)[0]);
+  }
+  return out.concat(R);
+}
+// «Traeme un colombiano», «alguno de Sudamérica»: de qué país lo piden
+const GEN187=[['ARG','argentin'],['URU','urugua[yi]|charrua'],['COL','colombian|cafetero'],['CHI','chilen'],['PAR','paragua[yi]|guarani'],['PER','peruan'],['ECU','ecuatorian'],['BOL','bolivian'],['VEN','venezolan'],['BRA','brasiler|brasilen'],['MEX','mexican'],['CRC','costarricen|tico\\b'],['PAN','panamen'],['HON','hondure'],
+  ['ESP','espanol'],['ITA','italian'],['FRA','frances'],['ALE','aleman'],['POR','portugues'],['ING','ingles'],['HOL','holandes|neerlandes'],['BEL','belga'],['CRO','croata'],['SER','serbi[oa]'],['TUR','turc[oa]'],['MAR','marroqui'],['SEN','senegales'],['NIG','nigerian'],['JAP','japones'],['USA','estadounidens|yanqui']].map(x=>[x[0],new RegExp('\\b('+x[1]+')')]);
+const LAT187=['URU','COL','CHI','PAR','PER','ECU','VEN','BOL','BRA','MEX','ARG','CRC','PAN','HON'];
+function natPide187(t){
+  const L=GEN187.filter(x=>x[1].test(t)).map(x=>x[0]); if(L.length) return L;
+  if(/sudameric|suramerica|latinoameric|\blatin[oa]s?\b|\bsudaca/.test(t)){ const l=natsLocales(); return LAT187.filter(n=>!l.includes(n)); }
+  return null;
+}
+const _natDe=(p,L)=>L.includes(p.nat)||L.includes(p.nat2);
+// Lo que un técnico conoce fuera de su liga sin mandar a nadie: uno de cada tres de los que juegan donde tu liga compra
+function _visto187(p){ const O=F187.on&&G.dbSeason!=='LEY'&&!esLibre(p)?ori187(ligaMia()):null; return !!O&&!!O[p.nat]&&conf187(p.lg)===conf187(ligaMia())&&_h99('vi|'+p.id+'|'+G.season)<0.34; }
 // ¿Quién compraría a este jugador? Se sortea cuánto sube o baja (de los pases
 // reales de uno como él) y se busca un club de ese nivel, casi siempre en su liga.
 //   o.sube: vienen a buscarlo sin que esté en venta · o.prestamo · o.liga: 'liga' | 'afuera'
@@ -10769,7 +10833,8 @@ function compradorDe(p,o){
       const lg=LM[x.club]; if(!lg) continue; let w=Math.exp(-(q/2.6)*(q/2.6));
       if(ligaBase(lg)===pa){ if(o.liga==='afuera') continue; w*=misma?1:0; }
       else { if(misma) continue; const c=conf187(lg), casa=loc(lg).includes(p.nat)||loc(lg).includes(p.nat2||'');
-        w*=c===c0?1:c==='UEFA'?1.3:(c==='AFC'||c==='CONCACAF')&&e>=29?0.4:MD_CONF[p.nat]===c?0.7:0.01; if(casa) w*=6; if(LIGAS_TOP.includes(lg)) w*=1.5; }
+        const z=ori187(lg); if(z) w*=Math.max(1.5,z[p.nat]||0,z[p.nat2]||0);      // cuántos de su país van de verdad a esa liga
+        else w*=(c===c0?8:c==='UEFA'?10:(c==='AFC'||c==='CONCACAF')&&e>=29?3:MD_CONF[p.nat]===c?6:0.1)*(casa?6:1); }
       if(w>1e-4){ C.push([x.club,w]); W+=w; }
     }
     if(!C.length) continue; let r=Math.random()*W, c=C[C.length-1][0]; for(const x of C){ r-=x[1]; if(r<=0){ c=x[0]; break; } }
@@ -37664,11 +37729,12 @@ function candidatosPara(n,max){
   const gusto=dtGusto(n.pos), caja=Math.max(0.5,(G.budget||0)*0.6);
   const minRat=n.tipo==='recambio'?n.ref-6:n.tipo==='heredero'?n.ref-8:n.ref+2;
   const enPlantel=new Set((G.squad||[]).map(p=>p.id));
-  return (G.market||[]).filter(p=>(p.pos===n.pos||p.pos2===n.pos)&&!enPlantel.has(p.id)&&p.rat>=minRat
-      &&(n.tipo!=='heredero'||p.age<=27)&&(typeof isKnown!=='function'||isKnown(p))
-      &&askingPrice(p)<=caja&&!(typeof esClasico==='function'&&esClasico(G.teamName,p.club))&&jugadorTeAtiende(p).ok)
+  const L=(G.market||[]).filter(p=>(p.pos===n.pos||p.pos2===n.pos)&&!enPlantel.has(p.id)&&p.rat>=minRat
+      &&(n.tipo!=='heredero'||p.age<=27)&&(isKnown(p)||(n.nat?conf187(p.lg)===conf187(ligaMia()):_visto187(p)))&&(!n.nat||_natDe(p,n.nat))
+      &&askingPrice(p)<=caja&&!cupoLleno(p)&&!(typeof esClasico==='function'&&esClasico(G.teamName,p.club))&&jugadorTeAtiende(p).ok)
     .map(p=>{ const at=gusto.map(k=>_s91Atr(p,k)); return {p,at,sc:p.rat+at.reduce((a,x)=>a+x,0)/20-askingPrice(p)/Math.max(1,G.budget)*6+(p.age<=26?2:0)+afin187(p)}; })
-    .sort((a,b)=>b.sc-a.sc).slice(0,max||3)
+    .sort((a,b)=>b.sc-a.sc); L.forEach(o=>o.s=o.sc);
+  return mezcla187(L,'cp'+n.pos,max||3).slice(0,max||3)
     .map(o=>({p:o.p,porque:gusto.map((k,i)=>k+' '+o.at[i]).join(', ')}));
 }
 function pedidoDelDT(){
@@ -40542,12 +40608,12 @@ function planCandidatos(n,max){
   const k=[n.id,n.pos,n.tipo,n.nivel,n.tope,n.edad,G.season,G.week,G.market.length,foreignCount(G.squad),charlas().filter(chAbierta).length].join('|');
   if(_planCache[n.id]&&_planCache[n.id].k===k&&_planCache[n.id].g===G) return _planCache[n.id].l.slice(0,max||4);
   const neg=new Set((G.negs||[]).map(x=>x.pid).concat(charlas().filter(chAbierta).map(c=>c.pid)));
-  const l=G.market.filter(p=>(p.pos===n.pos||p.pos2===n.pos)&&p.age<=n.edad&&!neg.has(p.id)&&ratEst(p)>=n.nivel
+  const l0=G.market.filter(p=>(p.pos===n.pos||p.pos2===n.pos)&&p.age<=n.edad&&!neg.has(p.id)&&ratEst(p)>=n.nivel
       &&(n.tipo!=='heredero'||potEst(p)>=ratEst(p)+5))
     .map(p=>({p,c:esLibre(p)||puedePrecontrato(p)?0:askingPrice(p)}))
     .filter(o=>o.c<=n.tope&&!cupoLleno(o.p)&&!esClasico(G.teamName,o.p.club)&&jugadorTeAtiende(o.p).ok)
-    .map(o=>{ const e=ratEst(o.p); o.sc=e+(n.tipo==='heredero'?(potEst(o.p)-e)*0.6:0)+(o.p.pos===n.pos?0:-3)+(isKnown(o.p)?0:-1)-o.c/Math.max(1,n.tope)*3+(o.p.age<=26?1:0)+afin187(o.p); return o; })
-    .sort((a,b)=>b.sc-a.sc).slice(0,8);
+    .map(o=>{ const e=ratEst(o.p); o.sc=e+(n.tipo==='heredero'?(potEst(o.p)-e)*0.6:0)+(o.p.pos===n.pos?0:-3)+(isKnown(o.p)?0:-1)-o.c/Math.max(1,n.tope)*3+(o.p.age<=26?1:0)+afin187(o.p); o.s=o.sc; return o; })
+    .sort((a,b)=>b.sc-a.sc), l=mezcla187(l0,'pl'+n.id,8).slice(0,8);
   _planCache[n.id]={k,l,g:G};
   return l.slice(0,max||4);
 }
@@ -49474,18 +49540,20 @@ const HB_POS=[[/arquero|\barco\b|portero/,'ARQ'],[/lateral der\w*|marcador de pu
 const HB_NO=new Set('wing wings puntero stopper crack portero contra igual suma grande moral cara bajo cuesta saca carrera cobra fase cabeza casa dias salto banda mini manos diez cosa salvo mesa toma toman hacen llave sala caro plaza saber amigo puerta puertas vida quieto barrio dura duro resta mala adelantado mayor menor neto caso hora sano sana miro ella alla claro staff jugas rato mandas gusto pena parejo debes encuentra tercero real toca carreras fuerte para como este esta esto pero cuando donde quien todo toda nada algo mucho poco bien mejor peor equipo jugador jugadores partido semana juega jugar juegue puesto banco plata mercado tecnico profe presidente club fecha quiero queria necesito vender venda traer traiga traeme compra comprar renovar renueve ceder prestamo entrena entrenar entrenamiento fisico hablar decime podes puede vos usted ellos sobre entre desde hasta porque lateral central volante delantero arquero extremo enganche derecho izquierdo minutos titular titulares suplente gente grupo vestuario clasico hombre luna rojo blanco leon paz flores campo villa nuevo nueva bueno buena gracias perfecto dale listo barato joven otro otra alguien ninguno pibe pibes chico chicos lunes martes miercoles jueves viernes sabado domingo enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre semana hinchada banca bancas banque cancha estadio sueldo contrato sponsor crack genio idolo capo maestro desastre comision campeon campeones contento enojado temporada torneo penal penales gracias dejame dejalo vamos estoy estas estamos tengo tiene tenes hacer hace hizo dice ahora siempre nunca tambien ademas porfa favor verdad serio mucha mucho gustan gusta parece crees creo pasa pasó algun alguna algunos varios proximo pasado ultimo ganar ganes perder perdimos ganamos libre libres tiro tiros corner corners oferta ofertas atras adelante arriba abajo fuerte normal santos justo castillo reyes rey campos rios prado bravo leal franco moreno rubio blanco delgado gordo feliz angel jaja jajaja jajaj jajajaja jeje buen trabajo vale tardan copa libertad experiencia presupuesto haciendo jugando rindiendo corre corren'.split(' '));
 function hbLee(txt,q){
   const o={t:' '+_tsNorm(txt).replace(/[^a-z0-9ñ.,\- ]/g,' ').replace(/\s+/g,' ').trim()+' '}, t=o.t;
-  const w=t.replace(/[.,]/g,' ').split(/ +/).filter((x,i,A)=>x.length>=4&&(!HB_NO.has(x)||/^(a|con|por|sobre)$/.test(A[i-1]||'')&&(G.squad||[]).some(p=>_tsNorm(p.name).split(/[\s\-.]+/).pop()===x))), toca=p=>{ const n=_tsNorm(p.name).split(/[\s\-.]+/); let s=0; w.forEach(x=>{ if(n[n.length-1]===x) s+=3; else if(n.includes(x)) s+=x.length>4?1.5:1; }); return s; };
+  const w=t.replace(/[.,]/g,' ').split(/ +/).filter((x,i,A)=>x.length>=4&&!natPide187(x)&&(!HB_NO.has(x)||/^(a|con|por|sobre)$/.test(A[i-1]||'')&&(G.squad||[]).some(p=>_tsNorm(p.name).split(/[\s\-.]+/).pop()===x))), toca=p=>{ const n=_tsNorm(p.name).split(/[\s\-.]+/); let s=0; w.forEach(x=>{ if(n[n.length-1]===x) s+=3; else if(n.includes(x)) s+=x.length>4?1.5:1; }); return s; };
   const mejor=(L,min)=>{ let b=null,bs=0; L.forEach(p=>{ const s=toca(p); if(s<min) return; const v=s*1000+(p.rat||0); if(v>bs){ bs=v; b=p; } }); return b; };
   if(w.length){ const p=mejor(G.squad||[],1.5)||(w.length>1?null:mejor(G.squad||[],1)); if(p) o.pid=p.id;
     else if(/trae|traig|compr|fich|quier|ficha|contrat|interes|que tal|gust|necesit|busc|consig|por /.test(t)||w.length<=3){ const m=mejor(G.market||[],3); if(m) o.mid=m.id; } }
   if(/\b(ja|je|ji){2,}/.test(t)&&t.trim().length<14) o.mid=o.pid=undefined;
-  o.posL=[]; let _tp=t; for(const [re,p] of HB_POS){ const x=re.exec(_tp); if(x){ if(!o.pos) o.pos=p; if(!o.posL.includes(p)) o.posL.push(p); _tp=_tp.replace(re,' '); } }
+  o.posL=[]; let _tp=t.replace(/(menos de |hasta |por )?\d+(?:[.,]\d+)?\s*(palos?|mill\w*|m)\b/g,' ');   // «menos de 5 palos» no es un 5
+  for(const [re,p] of HB_POS){ const x=re.exec(_tp); if(x){ if(!o.pos) o.pos=p; if(!o.posL.includes(p)) o.posL.push(p); _tp=_tp.replace(re,' '); } }
   if(/izq/.test(t)&&o.pos==='DFD') o.pos='DFI';
   const u=t.toUpperCase().match(/\b(ARQ|DFC|DFD|DFI|MCD|MCO|MC|MD|EI|ED|DC)\b/); if(u) o.pos=u[1];
   const f=t.match(/\b(\d-\d-\d(?:-\d)?)\b/); if(f) o.form=f[1];
   const m=t.match(/(\d+(?:[.,]\d+)?)\s*(palos?|mill\w*|m)\b/); if(m) o.m=parseFloat(m[1].replace(',','.'));
   const mr=t.match(/\b([5-9]\d)\b(?!\s*(palos?|mill|m\b|%|anos|minutos|puntos))/); if(mr) o.rat=+mr[1];
   if(/\b(pibe|joven|jovenes|futuro|proyeccion|sub ?2\d)\b/.test(t)) o.jov=1;
+  { const z=natPide187(t); if(z) o.nat=z; }
   const r=[['gracias',/gracias|genial|buenisimo|excelente trabajo|felicit|bien ahi|muy bien/],['porque',/por que|porque\?|\bmotivo\b|razon/],
     ['no',/^ (no|nop|para nada|ni loco|olvidate|mejor no|dejalo|ese no|nunca)\b/],['si',/^ (si(?! (no|lo|la|le|jueg|juega|anda|sale|vend|tra|gan|pierd))|dale|ok|bueno|de una|perfecto|listo|hacelo|adelante|de acuerdo|metele|vamos|claro|trato|hecho)\b/],
     ['barato',/barat|menos plata|mas economic|no (hay|tengo|tenemos) (plata|guita|tanto)|es mucha plata|es caro/],['joven',/mas joven|un pibe|mas chico|proyeccion|(que sea|ser|sea) (bien |mas )?(joven|jovencito|pibe)/],['otro',/otro nombre|otra opcion|alguien mas|otro\b|alternativa/],
@@ -49691,7 +49759,7 @@ function dtNombres(f){
   const c=hbCx('dt'), N=necesidadPlantel(); let n=c.pos?N.find(x=>x.pos===c.pos):N[0];
   if(!n&&c.pos){ const t=G.squad.filter(p=>p.pos===c.pos).sort((a,b)=>b.rat-a.rat)[0]; n={pos:c.pos,ref:t?t.rat:65,tipo:'titular',motivo:t?`en ese puesto juega ${_ape(t)}, que es ${t.rat}`:'en ese puesto no tengo a nadie',urg:20}; }
   if(!n) return null; c.pos=n.pos; c.vis=c.vis||[];
-  let L=candidatosPara(c.min||c.max?Object.assign({},n,{tipo:'recambio',ref:c.min?c.min+6:n.ref}):n,40).filter(o=>!c.vis.includes(o.p.id));
+  let L=candidatosPara(c.min||c.max||c.nat?Object.assign({},n,{tipo:'recambio',ref:c.min?c.min+6:n.ref,nat:c.nat||null}):n,40).filter(o=>!c.vis.includes(o.p.id));
   if(c.max) L=L.filter(o=>askingPrice(o.p)<=c.max); if(c.edad) L=L.filter(o=>o.p.age<=c.edad);
   return {n,L};
 }
@@ -49699,7 +49767,8 @@ function dtRefuerzo(){
   const c=hbCx('dt'); c.tema='ref'; const r=dtNombres(); if(!r) return 'Hoy estoy cubierto en todos los puestos, presidente. Si se va alguien, le digo qué tapar. ¿O está pensando en un puesto?';
   const o=r.L[0], a=c.v0!==r.n.pos?`${_may(r.n.motivo)}. `:''; c.v0=r.n.pos;
   if(!o){ const b=(G.market||[]).filter(p=>p.pos===r.n.pos&&isKnown(p)&&p.rat>=(r.n.ref||60)-3&&p.age<=25&&!p.loanFin&&!esClasico(G.teamName,p.club)&&(z=>!z.duro&&z.prob<0.55)(loanRefusal(p))).sort((x,y)=>y.rat-x.rat)[0]; c.esp={k:'sinNombre',pos:r.n.pos,pid:b&&b.id};
-    return a+(b?`Con esa idea no encuentro a nadie que nos mejore. Habría que mirar un préstamo: ${_hbN(b)}, de ${_esc(b.club)}, me serviría.`:'Con lo que hay en la caja no encuentro a nadie que nos mejore. Si vendemos a alguien, vuelvo a mirar.'); }
+    const _cu=foreignCount(G.squad)>=cupoExt()&&!(c.nat&&c.nat.some(x=>natsLocales().includes(x)))?`Tenemos ${foreignCount(G.squad)} extranjeros y el tope es ${cupoExt()}: mientras no se vaya uno, sólo puedo pedirle gente de acá. `:'';
+    return a+_cu+(b?`Con esa idea no encuentro a nadie que nos mejore. Habría que mirar un préstamo: ${_hbN(b)}, de ${_esc(b.club)}, me serviría.`:'Con lo que hay en la caja no encuentro a nadie que nos mejore. Si vendemos a alguien, vuelvo a mirar.'); }
   c.vis.push(o.p.id); if(c.vis.length>12) c.vis.shift(); c.mid=o.p.id; dtRecomAnota([o.p],r.n.pos); c.esp={k:'nombre',pid:o.p.id,pos:r.n.pos};
   const tit=G.squad.filter(p=>p.pos===r.n.pos&&!p.injured).sort((x,y)=>y.rat-x.rat)[0];
   return [a+`Yo iría por ${_hbN(o.p)}: ${o.p.age} años, ${o.p.rat} de media, juega en ${_esc(o.p.club)}. Lo piden cerca de ${fv(askingPrice(o.p))}.`,`Me gusta por ${o.porque.replace(/([A-Z]{3}) (\d+)/g,(m,k,v)=>`${(ATTR_INFO[k]||{label:k}).label.toLowerCase()} (${v})`)}.${tit?` El que tengo hoy es ${_ape(tit)}, ${tit.rat}.`:''}`];
@@ -49731,7 +49800,7 @@ function dtHabla(k,a,L){
       if(k==='mentor'){ const m=mentorDe(p.id); c.pid=p.id; return m?`Lo tiene ${_ape(m)} al lado, y se nota.`:'Hoy no tiene a nadie encima. Hace falta un referente de 30 o más en su línea.'; }
       return dtSobre(p); }
     case 'mercado': { const p=_pm(a); if(!p) return 'No lo conozco, presidente.'; c.mid=p.id; c.pos=p.pos; const E=dtOpina(p); c.esp={k:'nombre',pid:p.id,pos:p.pos}; return E; }
-    case 'refuerzo': if(a&&a!==c.pos){ c.pos=a; c.vis=[]; c.max=0; c.edad=0; c.min=0; } else if(!a&&!L.t){ c.pos=null; c.vis=[]; c.max=0; c.edad=0; c.min=0; } if(L.m) c.max=L.m; if(L.rat) c.min=L.rat; if(L.jov) c.edad=23; return dtRefuerzo();
+    case 'refuerzo': if(a&&a!==c.pos){ c.pos=a; c.vis=[]; c.max=0; c.edad=0; c.min=0; c.nat=null; } else if(!a&&!L.t){ c.pos=null; c.vis=[]; c.max=0; c.edad=0; c.min=0; c.nat=null; } if(L.nat) c.nat=L.nat; if(L.m) c.max=L.m; if(L.rat) c.min=L.rat; if(L.jov) c.edad=23; return dtRefuerzo();
     case 'otro': c.max=c.max||0; return dtRefuerzo();
     case 'barato': { const p=_pm(c.mid); c.max=Math.max(0.3,Math.round((L.m||(p?askingPrice(p)*0.6:(G.budget||1)*0.25))*10)/10); return dtRefuerzo(); }
     case 'joven': c.edad=23; return dtRefuerzo();
@@ -49913,9 +49982,10 @@ function pedQue(o){ return o.k==='puesto'?`el ${o.pos}`:_esc(o.nombre||o.titulo)
 function pedCaidos(){ const v=[], t=presTramo(); pedidos().forEach(o=>{ if(o.estado==='no'&&o.tr===t) v.push(o.pid,o.f&&o.f.pid); }); return v.filter(Boolean); }
 function pedCand(o,fuera,n){
   const pf=presPerfil(), B=encargoBanda(), no=new Set((o.vistos||[]).concat(fuera||[])), S=G.squad.filter(p=>p.pos===o.pos).sort((a,b)=>b.rat-a.rat), tit=S[0], piso=o.rec?Math.max(B.min-4,S[1]?S[1].rat+1:tit?tit.rat-9:B.min):o.min?Math.min(o.min,B.max-1):Math.min(B.max-2,Math.max(B.min,tit?tit.rat-3:B.min));
-  return (G.market||[]).filter(x=>x.pos===o.pos&&!no.has(x.id)&&x.rat>=piso&&x.rat<=B.max+2&&x.age<=(o.edad||31)&&(!o.tope||askingPrice(x)<=o.tope*1.05)&&!x.loanFin&&!esClasico(G.teamName,x.club)&&!cupoLleno(x))
+  const L=(G.market||[]).filter(x=>x.pos===o.pos&&!no.has(x.id)&&x.rat>=piso&&x.rat<=B.max+2&&x.age<=(o.edad||31)&&(!o.tope||askingPrice(x)<=o.tope*1.05)&&!x.loanFin&&!esClasico(G.teamName,x.club)&&(!o.nat||_natDe(x,o.nat))&&(o.cupo?pIsForeign(x):!cupoLleno(x)))
     .map(x=>({x,c:_presCosto(x)})).filter(y=>y.c.total<=Math.max(0,G.budget)*pf.gasto*0.6&&_topeOk(y.c.wage)&&jugadorTeAtiende(y.x).ok)
-    .map(y=>({p:y.x,s:y.x.rat+(y.x.age<=25?1.5:0)-y.c.total/Math.max(1,G.budget)*5+afin187(y.x)+_h99('pc|'+y.x.id+'|'+G.season)*2})).sort((a,b)=>b.s-a.s).slice(0,n||8).map(y=>y.p);
+    .map(y=>({p:y.x,s:y.x.rat+(y.x.age<=25?1.5:0)-y.c.total/Math.max(1,G.budget)*5+afin187(y.x)+_h99('pc|'+y.x.id+'|'+G.season)*2})).sort((a,b)=>b.s-a.s);
+  return mezcla187(L,'pc'+o.pos,8).slice(0,n||8).map(y=>y.p);
 }
 // La respuesta al pedido, en el acto. Devuelve lo que te dice.
 function pedArranca(o){
@@ -49923,7 +49993,8 @@ function pedArranca(o){
   let p=o.k==='jugador'?_pm(o.pid):null, ev=null;
   if(o.k==='puesto'){ const busca=()=>{ for(const x of pedCand(o,pedCaidos())){ const e=presEvaluaFichaje(x,0,presPre(x,o.k)); if(e.si||e.chance>=(o.rec?0.2:0.35)){ p=x; ev=e; ev.si=true; break; } } };
     busca(); if(!p&&!o.min){ o.rec=1; busca(); if(!p) delete o.rec; }     // para titular no alcanza: uno que pelee el puesto
-    if(!p){ o.estado='no'; o.respuesta='no hay nadie que podamos pagar'; return `Busqué un ${o.pos} y con ${fv(Math.max(0,G.budget))} en caja no hay nadie ${o.min||o.tope?'como el que me pide':'que nos mejore'}. Si vendemos a alguien, vuelvo a mirar. Se lo digo hoy para que no me espere.`; } }
+    if(!p&&o.nat){ const z=pedCupo(o,{rat:0}).trim(); if(z){ o.estado='no'; o.respuesta='tenemos el cupo de extranjeros lleno'; return z; } }
+    if(!p){ o.estado='no'; o.respuesta='no hay nadie que podamos pagar'; return `Busqué un ${o.pos} y con ${fv(Math.max(0,G.budget))} en caja no hay nadie ${o.min||o.tope||o.nat?'como el que me pide':'que nos mejore'}. Si vendemos a alguien, vuelvo a mirar. Se lo digo hoy para que no me espere.`; } }
   else { if(!p){ o.estado='no'; return `${_esc(o.nombre)} ya no está disponible, profe.`; }
     ev=presEvaluaFichaje(p,o.ins?0.3:0,presPre(p,o.k)); if(o.ofr&&ev.chance>0) ev.si=true;      // lo propuso él: no se desdice
     if(cupoLleno(p)&&!presPre(p,o.k)) ev={si:false,chance:0,motivo:'ocupa plaza de extranjero y tenemos el cupo lleno'};
@@ -49946,7 +50017,14 @@ function pedPlanB(o){
   const b=pedCand(o,pedCaidos().concat(c.pv.l),60).find(x=>presEvaluaFichaje(x).si);
   if(!b){ c.esp=null; return ' Y hoy no tengo otro que me convenza y podamos pagar.'; }
   c.pv.l.push(b.id); c.esp={k:'planB',pid:b.id,pos:o.pos};
-  return ` Si quiere, voy por ${_hbN(b)}: ${b.age} años, ${b.rat}, de ${_esc(b.club)}. Sale cerca de ${fv(_presCosto(b).price)}.`;
+  return pedCupo(o,b)+` Si quiere, voy por ${_hbN(b)}: ${b.age} años, ${b.rat}, de ${_esc(b.club)}. Sale cerca de ${fv(_presCosto(b).price)}.`;
+}
+// Con las plazas de extranjero llenas no puede traerlo, pero que se sepa que está
+function pedCupo(o,b){
+  if(foreignCount(G.squad)<cupoExt()) return '';
+  const x=pedCand(Object.assign({},o,{cupo:1}),pedCaidos(),1)[0]; if(!x||x.rat<b.rat-1) return '';
+  const s=G.squad.filter(p=>pIsForeign(p)&&!p._intoc&&!p.onLoan).sort((a,c)=>a.rat-c.rat)[0];
+  return ` Me gusta ${_hbN(x)}, de ${_esc(x.club)}, pero ocupa plaza de extranjero y tenemos ${foreignCount(G.squad)} de ${cupoExt()}${s?`: habría que hacer lugar, por ejemplo vendiendo a ${_hbN(s)}`:''}.`;
 }
 function pedSale(o,p,price){
   if(!(G.market||[]).some(x=>x.id===p.id)) return false; const c=_presCosto(p,o.pre);
@@ -50007,7 +50085,7 @@ function presHabla(k,a,L){
     case 'jugador': { const p=_pm(a); if(!p) return 'A ese no lo encuentro en el mercado, profe.'; c.mid=p.id; c.pos=p.pos; return presPide('jugador',p); }
     case 'jug': { const p=_pj(a||c.pid); if(!p) return 'Ese no está en el club, profe.'; c.pid=p.id; c.tema='jug'; const of=(G.offers||[]).filter(o=>o.player&&o.player.id===p.id); return [`${_hbN(p)}: contrato hasta ${p.contract}, ${p.wage}k por semana, vale ${fv(p.val)}.${of.length?` Tengo una oferta de ${_esc(of[0].from)} por ${fv(of[0].amount)}.`:''}`,p.wantsOut?'Me pidió irse. ¿Usted qué dice?':'¿Qué quiere que haga?']; }
     case 'pide': { const [q,id]=String(a).split(':'), p=_pj(id); if(!p) return 'Ese no está en el club, profe.'; c.pid=p.id; c.tema='jug'; if(q==='proteger'){ p._dtProtege=G.season; p._dtVende=0; } return presPide(q,p); }
-    case 'refuerzo': { const pos=a||(necesidadPlantel()[0]||{}).pos; if(!pos) return 'El plantel está completo, profe. Si quiere un puesto, dígame cuál.'; c.pos=pos; if(L.rat||L.m||L.jov){ const o={k:'puesto',pos,titulo:'Un refuerzo de '+pos}; if(L.rat) o.min=L.rat; if(L.m) o.tope=L.m; if(L.jov) o.edad=23; return pedHabla(o); } const n=necesidadPlantel().find(x=>x.pos===pos); c.esp={k:'comoes',pos}; return `${n?`Ya sé que ${n.motivo}.`:`¿Un ${pos}? Lo veo.`} ¿Lo quiere hecho, para jugar ya, o un pibe con futuro?`; }
+    case 'refuerzo': { const pos=a||(necesidadPlantel()[0]||{}).pos; if(!pos) return 'El plantel está completo, profe. Si quiere un puesto, dígame cuál.'; c.pos=pos; if(L.rat||L.m||L.jov||L.nat){ const o={k:'puesto',pos,titulo:'Un refuerzo de '+pos}; if(L.nat) o.nat=L.nat; if(L.rat) o.min=L.rat; if(L.m) o.tope=L.m; if(L.jov) o.edad=23; return pedHabla(o); } const n=necesidadPlantel().find(x=>x.pos===pos); c.esp={k:'comoes',pos}; return `${n?`Ya sé que ${n.motivo}.`:`¿Un ${pos}? Lo veo.`} ¿Lo quiere hecho, para jugar ya, o un pibe con futuro?`; }
     case 'como': { const pos=(e&&e.pos)||c.pos; c.esp=null; const o={k:'puesto',pos,titulo:'Un refuerzo de '+pos}; if(a==='joven') o.edad=23; if(a==='hecho'){ const x=G.squad.filter(p=>p.pos===pos).sort((x,y)=>y.rat-x.rat)[0]; o.min=x?x.rat:0; } return pedHabla(o); }
     case 'ofno': case 'ofsi': { const p=_pj((e&&e.pid)||c.pid); c.esp=null; if(!p) return 'Ese ya no está en el club, profe.'; c.pid=p.id; c.tema='jug'; const v=k==='ofsi'; p._dtProtege=v?0:G.season; p._dtVende=v?G.season:0; if(!v&&p.listed==='sale'){ p.listed=null; p.askPrice=null; } const n=v?_enLinea(p).filter(q=>q!==p&&(q.pos===p.pos||q.pos2===p.pos)).sort((x,y)=>y.rat-x.rat)[0]:null; if(v&&isTransferWindowOpen()&&(!n||n.rat<p.rat-6)) c.esp={k:'pidePos',pos:p.pos}; return v?`Bien. Trato de sacarles lo máximo.${n&&n.rat>=p.rat-6?` En su lugar tiene a ${_ape(n)}.`:isTransferWindowOpen()?` ¿Salgo a buscar un ${p.pos}?`:''}`:`Está bien, ${_ape(p)} no se toca. Salvo una locura: si ponen más de ${fv((p.val||1)*2.2)}, lo tengo que pensar.`; }
     case 'ofusted': c.esp=null; return 'Entonces lo manejo yo. Le aviso cómo termina.';
@@ -50450,7 +50528,9 @@ function hbUna(q,txt){
   if(c.esp&&!L.pid&&!L.mid&&!L.pos&&(L.y==='si'||L.y==='no')&&L.t.length<44) return f('_txt',null,L);
   if(!L.pid&&!L.mid&&/^ ?(y )?(dale |bueno |igual |pero )?(ponelo|metelo|que juegue|sacalo|te digo que|cuanto (sale|cuesta|vale)|ese me|me gusta ese)/.test(L.t)){ const r=hbTema(q,L); if(r) return r; }
   if(c.esp&&c.esp.k==='ped'&&!/\bchau\b|nos vemos/.test(L.t)) { const r=f('_txt',null,L); if(!_hbNo) return r; _hbNo=false; }
-  const jug=L.pid||L.mid, r=(!jug||/cuid|no (confio|creo)|como (te|se) llev|cuanto (vale|sale) .*(plantel|equipo)|me pele|(quieren|buscan|siguen) (a |de )|cuanto falta|la copa|clasico|(lo|la) (quieren|buscan)|te (traje|compre|fiche|consegui)|ofert|y si no|por ?que (lo |la |me )?vend|vendi(o|ste|eron)|(lo|la) vend(o|emos|eria)|llamaron|a nadie/.test(L.t))&&!(L.posL&&L.posL.length&&!/vend|sobra|(jug|sal)\w* con|te (traje|compre|fiche)|quien (va|juega|ataja)|cuantos|libertad/.test(L.t))?hbTema(q,L):null; if(r) return r;
+  const jug=L.pid||L.mid;
+  if(L.nat&&!jug&&(q==='pres'||q==='dt')&&!/vend|sobra|cupo|plaza|liga|cuantos|hay \w+ en el/.test(L.t)&&(L.pos||/quier|quisiera|gust|tra[ei]|traig|compr|fich|busc|necesit|falt|consig|prefier|mejor|\b(un|una|algun|alguno|alguien|otro|uno)\b/.test(L.t))) return f('refuerzo',L.pos||null,L);
+  const r=(!jug||/cuid|no (confio|creo)|como (te|se) llev|cuanto (vale|sale) .*(plantel|equipo)|me pele|(quieren|buscan|siguen) (a |de )|cuanto falta|la copa|clasico|(lo|la) (quieren|buscan)|te (traje|compre|fiche|consegui)|ofert|y si no|por ?que (lo |la |me )?vend|vendi(o|ste|eron)|(lo|la) vend(o|emos|eria)|llamaron|a nadie/.test(L.t))&&!(L.posL&&L.posL.length&&!/vend|sobra|(jug|sal)\w* con|te (traje|compre|fiche)|quien (va|juega|ataja)|cuantos|libertad/.test(L.t))?hbTema(q,L):null; if(r) return r;
   if(q==='pres'&&L.posL&&L.posL.length>1&&/necesit|quier|falta|tra|compr|busc|refuerz/.test(L.t)){ const O=L.posL.slice(0,2).map(pos=>{ const t=pedHabla({k:'puesto',pos,titulo:'Un refuerzo de '+pos}); return `<b>${pos}</b>: ${t}`; }); return ['Le anoto los dos.'].concat(O); }
   { const pd=c.perd||0, r0=f('_txt',null,L); if(!_hbNo) return r0; _hbNo=false; const r1=hbAdivina(q,L); if(r1){ c.perd=pd; _hbNo=false; return r1; } _hbNo=true; return r0; }
 }
