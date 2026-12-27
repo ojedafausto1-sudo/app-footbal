@@ -30,6 +30,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `tools/ritmo11.js` | ¿A qué ritmo se juega? (Fase 153): en segundos de PANTALLA, cuánto corren, a cuánto va la pelota y cuánto del rato es juego, contra los dos partidos reales. `node tools/ritmo11.js 6 1 [--set=] [--file=] [--real=<carpeta>]` |
 | `tools/cinematica.js` | ¿Se mueven como personas? (Fase 182): cuánto aceleran, frenan y giran, contra los dos partidos reales. `node tools/cinematica.js 4 1 [--set=] [--file=]` |
 | `tools/llegadas.js` | ¿Con cuántos se llega al área? (Fase 183): por llegada y con su error, contra los dos partidos reales. `node tools/llegadas.js 1,5,9,13 [--set=] [--file=]` |
+| `tools/trayectoria-nivel.js` | La trayectoria de cada jugador (Fase 184): escribe r[23] en `players-hist-*.js` y `players-db.js`. `node --max-old-space-size=6000 tools/trayectoria-nivel.js --escribir`. **Correrla después de cualquier cambio de base** (detrás de `hist-valores.js`) y, después, `draft-cartas.js`, `online-clubes.js` y `online-historicas.js` |
 | `tools/fichas11.js` | ¿Se nota la ficha de CADA uno? (Fase 182): partidos comunes, y en cada atributo el tercio de abajo contra el de arriba. `node tools/fichas11.js 12 1 [--set=] [--file=]` |
 | `tools/iconos-windows.py` | Arregla `fonts/IconosDT2.woff2` para Windows (Fase 154). Idempotente; correrla si se rehace la tipografía de íconos |
 | `tools/fusionar-base.js` | **Integrar una extracción nueva** (Fase 158): `node tools/fusionar-base.js <players_sportdb.csv o .js> <dts-db.js> [--escribir]`. Nunca pises `players-db.js` a mano. Después: `tools/hist-valores.js --escribir` (usa los valores de hoy), `tools/trayectorias.js`, `tools/prestamos.js`, `tools/dts-anios.js`, `tools/online-clubes.js` y `tools/online-historicas.js` |
@@ -51,7 +52,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184` |
 
 ## Formato de `players-db.js`
 
@@ -13458,6 +13459,34 @@ El presidente, sobre lo que había quedado flojo en la 182 (aceleraban el doble 
 - `fase148` y `fase154` comparan su fase apagada contra prendida con ésta apagada: se midieron con otro motor.
 
 `tests/fase183.js`, **17 checks** (~70 s). 🛑 Sin medir en un celular de verdad.
+
+## Fase 184 (v184): las medias, otra vez desde cero
+
+El presidente, con una captura del Draft: *"no puede ser que Iwobi tenga tanta valoración; me salió que el Zidane de los 2000 tenía 81 y Wirtz de 2025, 91"*. Había tres causas:
+
+- **La cuenta**: la curva del precio estaba bien; lo que inflaba el medio era lo que se le suma (+3 por tener 30 años, +1 por el puesto, las estadísticas), y arriba chocaban todos contra el 91 (217 cartas empatadas).
+- **El dato**: antes de 2004 no había valores de mercado. `hist-valores.js` tomaba como valor el pase del que estuvo un solo año en el club: Zidane 2000 valía los 3,5M que pagó la Juventus en 1996, y eso
+  bajaba también 2001 (21M; el Madrid pagó 77). Ahora hasta 2003 todo precio suelto es un pase, y el pase SIGUIENTE también cuenta.
+- **Los tocayos**: había cinco Ronaldo de 90 en 2001, y un arquero del Paysandú con los 33M y los 24 goles del verdadero.
+
+La media nueva (`nivCrudo` → `nivEscala`, bloque «FASE 184» arriba de todo) = precio en plata de hoy, sin tope + edad (`EDAD184`) + puesto + temporada + **trayectoria** (r[23]: cómo rindió en los años de alrededor, hasta +5 / −2).
+80 es muy bueno, 85 figura, 90 de los mejores del mundo, 94 son dos o tres.
+
+| | antes | ahora |
+|---|---|---|
+| Iwobi 2025 · Wirtz 2025 | 86-87 · 91 | **82 · 88** |
+| Zidane 2000 · 2001 | 81 · 91 | **90 · 92** |
+| Messi 2012 · Cristiano 2014 · Ronaldinho 2005 | 91 · 91 · 91 | **93 · 94 · 92** |
+| de 90 para arriba, por año | 19-45 | **2-11** |
+| los 15 mejores de Boca · Real Madrid | 76,9 · 87,4 | 75,3 · 85,0 |
+
+- Los números salen de **72 jugadores de 2000 a 2025 con el rango donde cualquiera los pondría** (`tests/fase184.js`): 69 quedan a 2 puntos o menos. ⚠️ Si tocás un número, corré ese test y mirá las listas que imprime la herramienta.
+- Lo que no se arregla: el que no tiene ningún precio en esos años (Maldini 2002 da 81) y los que el mercado nunca pagó (Modrić 2017, 85).
+- **`ratToVal` se resuelve por tanteo** y queda en memoria; `p.vk` guarda cuánto cuesta un jugador contra lo que diría su media: sin eso, al primer cambio el precio saltaba.
+- **Una partida guardada sigue con la escala de antes** (`G.nivV` falta → `nivVieja()`). `PERF_ADJ` vale la mitad y sólo si la trayectoria no le da más.
+- Los umbrales de «figura» bajaron con la escala (84 → 82, 82 → 80, 87 → 85). El Draft: cartas desde 78, `v:5` (un draft o un código de antes se descarta) y rivales medio punto menos.
+
+`tests/fase184.js`, **11 checks** (~20 s).
 
 ## Deploy
 

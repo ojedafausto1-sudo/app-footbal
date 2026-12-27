@@ -3251,13 +3251,48 @@ function ratPosMod(pos){
   if(['MCD','MC','MCO'].includes(pos))return 1;
   return 0;
 }
+// ═══════════════════════════════════════════════════════════════════════
+// FASE 184 · LA MEDIA NUEVA: PRECIO + EDAD + PUESTO + TEMPORADA + TRAYECTORIA
+// ═══════════════════════════════════════════════════════════════════════
+// Iwobi 2025 daba 87 y Zidane 2000, 81. La curva del precio estaba bien (€1M → 66, €50M → 84, €180M → 90):
+// lo que inflaba el medio era lo que se le SUMA (+3 por tener 30 años, +1 por el puesto, +1,5 por jugar 40
+// partidos), y arriba todos chocaban contra el 91. Ahora:
+//  1. nivBase: la misma curva del precio en plata de hoy, sin el tope de €200M (Messi 2012 valía €318M de hoy).
+//  2. La edad (EDAD184): al pibe se le paga lo que va a ser; el castigo se achica si ya es figura (Yamal). Al
+//     veterano el precio le cae mucho más que el juego.
+//  3. El puesto: al arquero y al defensor el mercado los paga menos de lo que juegan.
+//  4. La temporada (statsAdj) y la trayectoria (r[23], tools/trayectoria-nivel.js: cómo rindió en los años de
+//     alrededor). Es lo que separa a Modrić o Courtois de uno que vale lo mismo un solo año.
+//  5. nivEscala reparte: 80 es muy bueno, 85 es figura, 90 es de los mejores del mundo y 94 son dos o tres.
+// ⚠️ Los números salen de 72 jugadores de 2000 a 2025 con el rango donde cualquiera los pondría
+// (tests/fase184.js). Si tocás uno, corré ese test: mover la escala 1 punto mueve a los 45.000.
+// ⚠️ Una partida guardada con la escala de antes sigue con la de antes (nivVieja): si no, al primer cambio
+// de media a todas las figuras se les disparaba el precio.
+const EDAD184={16:-7,17:-6,18:-5,19:-4,20:-3,21:-2,22:-1.2,23:-0.7,24:-0.3,25:0,26:0,27:0,28:0,29:0.7,30:1.3,31:2.2,32:3.2,33:4.2,34:5.2,35:6.2,36:7,37:7.6,38:8};
+const NIV_G=[[0,0],[74,74],[80,78.8],[84,82.2],[87,85],[89,87.3],[91,89.9],[93,92.4],[95,94]], NIV_TOPE=94;
+function nivVieja(){ return typeof G==='object'&&!!G&&Array.isArray(G.squad)&&G.squad.length>0&&!G.nivV; }
+function nivEdad(age){ const a=Math.round(age||25); return a<=16?-7:a>=38?8:EDAD184[a]; }
+function nivEscala(x){ for(let i=1;i<NIV_G.length;i++) if(x<=NIV_G[i][0]){ const a=NIV_G[i-1],b=NIV_G[i]; return a[1]+(x-a[0])*(b[1]-a[1])/(b[0]-a[0]); } return NIV_TOPE; }
+function nivEscalaInv(y){ for(let i=1;i<NIV_G.length;i++) if(y<=NIV_G[i][1]){ const a=NIV_G[i-1],b=NIV_G[i]; return a[0]+(y-a[1])*(b[0]-a[0])/(b[1]-a[1]); } return NIV_G[NIV_G.length-1][0]; }
+function nivBase(hoy){ return 55+36*(Math.log(Math.max(0.1,hoy||0))-RAT_LN0)/RAT_LNR; }
+function nivPuesto(pos){ return pos==='ARQ'?4:pos==='DFC'||pos==='DFI'||pos==='DFD'?1.4:0; }
+// el nivel antes de repartirlo en la escala; `hoy` es el valor en plata de hoy
+function nivCrudo(hoy,age,pos){
+  const b=nivBase(hoy), a=nivEdad(pos==='ARQ'&&age>=30?Math.max(28,age-3):age);
+  return b+(a<0?a*(1-0.55*Math.max(0,Math.min(1,(b-83)/7))):a)+nivPuesto(pos);
+}
+function nivStats(x,pos,gls,ast,aps){ aps=+aps||0; return aps<8?0:(statsAdj(pos,gls,ast,aps)-Math.max(0,Math.min(1.6,(x-72)*0.1)))*0.8; }
+function nivMedia(x){ return Math.min(NIV_TOPE,Math.max(55,Math.round(nivEscala(x)))); }
+function _nivPlata(val,year){ return Math.max(0.1,(val||0)*getYearInflation(year||(typeof anioBase==='function'?anioBase():2026))); }
 function valToRat(val, age, pos, year){
-  return Math.min(91,Math.max(55,Math.round(55+ratValPts(val,year)+ageAdjPos(age,pos)+ratPosMod(pos))));
+  if(nivVieja()) return Math.min(91,Math.max(55,Math.round(55+ratValPts(val,year)+ageAdjPos(age,pos)+ratPosMod(pos))));
+  return nivMedia(nivCrudo(_nivPlata(val,year),age,pos));
 }
 function valToPot(val, age, pos, year){
   // Potencial: su nivel proyectado en plenitud (+1) más margen de crecimiento joven
   const bonus=age<=18?7:age<=21?5:age<=24?3:age<=27?1:0;
-  return Math.max(valToRat(val,age,pos,year),Math.min(92,Math.round(55+ratValPts(val,year)+1+ratPosMod(pos)+bonus)));
+  if(nivVieja()) return Math.max(valToRat(val,age,pos,year),Math.min(92,Math.round(55+ratValPts(val,year)+1+ratPosMod(pos)+bonus)));
+  return Math.max(valToRat(val,age,pos,year),nivMedia(nivBase(_nivPlata(val,year))+nivPuesto(pos)+bonus*0.8+(age<=27?0.5:0)));
 }
 
 // Badge de rating coloreado
@@ -3319,7 +3354,7 @@ function peakAge(p){
   // Al crack le da el cuerpo hasta más tarde. Sin esto un 84 podía tener el
   // pico en 24 y a los 34 estaba diez años pasado: se caía 10 puntos por
   // temporada y no llegaba vivo a los 37, mucho menos a los 39/40.
-  const clase=(p.rat||70)>=82?3:(p.rat||70)>=76?2:(p.rat||70)>=70?1:0;
+  const clase=(p.rat||70)>=80?3:(p.rat||70)>=76?2:(p.rat||70)>=70?1:0;
   return (p._peak=Math.min(34,pk+arq+clase));
 }
 // Qué tan rápido madura: 0.6 (lento, se cocina a fuego lento) a 1.5 (explota ya)
@@ -3373,7 +3408,7 @@ function notaVentanaTxt(p){
 }
 function notaAplicar(p,d){
   const r0=p.rat;
-  p.rat=Math.max(52,Math.min(JUG_TOPE,p.rat+d));
+  p.rat=Math.max(52,Math.min(nivVieja()?JUG_TOPE:NIV_TOPE,p.rat+d));
   if(p.rat===r0) return;
   if(p.rat>(p.pot||0)) p.pot=p.rat;
   p.val=calcVal(p);
@@ -3421,16 +3456,28 @@ function devFactor(p){
 // plantel del 2000 conservaba sus precios de 2000 el primer día y se los
 // reescribía ×5 solo, de a un jugador por vez, en cuanto empezaban a
 // entrenar — justo lo que la regla prohíbe, pero en cámara lenta.
+const _r2v184=new Map();   // (media, edad, puesto) → valor en plata de hoy: la cuenta corre para todo el mercado cada semana
 function ratToVal(rat, age, pos, year) {
-  const pts=Math.max(0,Math.min(36,rat-55-ageAdjPos(age,pos||'MC')-ratPosMod(pos||'MC')));
-  const hoy=0.1*Math.exp(pts/36*RAT_LNR);
+  let hoy;
+  if(nivVieja()){
+    const pts=Math.max(0,Math.min(36,rat-55-ageAdjPos(age,pos||'MC')-ratPosMod(pos||'MC')));
+    hoy=0.1*Math.exp(pts/36*RAT_LNR);
+  }else{
+    const P2=nivPuesto(pos||'MC'), k=(P2===4?2:P2?1:0)+3*Math.max(0,Math.min(60,Math.round(age||25)))+200*Math.round(rat*10);
+    hoy=_r2v184.get(k);
+    if(hoy===undefined){
+      const x=nivEscalaInv(Math.min(NIV_TOPE,rat)); let lo=Math.log(0.1), hi=Math.log(260);
+      for(let i=0;i<26;i++){ const m=(lo+hi)/2; if(nivCrudo(Math.exp(m),age,pos||'MC')<x) lo=m; else hi=m; }
+      hoy=Math.exp((lo+hi)/2); _r2v184.set(k,hoy);
+    }
+  }
   const k=getYearInflation(year||(typeof anioBase==='function'?anioBase():2026));
   return Math.max(0.1,Math.round(hoy/(k||1)*10)/10);
 }
 // Valor efectivo = calculadora × rendimiento de la temporada
 // (así un 28/29 en gran nivel NO se desploma: el rendimiento lo sostiene)
 function calcVal(p){
-  return valCap(p,ratToVal(p.rat,p.age,p.pos)*(p.perf||1));
+  return valCap(p,ratToVal(p.rat,p.age,p.pos)*(p.perf||1)*(p.vk||1));   // vk (Fase 184): el que rinde más de lo que cuesta sigue costando menos
 }
 // ═══ EL VALOR NO SE MULTIPLICA POR CUATRO EN UN AÑO ═══
 // ratToVal es exponencial (bien: así es el mercado real), pero encadenado al
@@ -3530,8 +3577,10 @@ const WAGE_EXP=2.35, WAGE_RAT0=73, WAGE_K=28.5;
 function wageDeRat(rat){
   return Math.max(3,Math.round(Math.pow(Math.max(45,rat||60)/WAGE_RAT0,WAGE_EXP)*WAGE_K));
 }
-function P(n,name,pos,age,nat,club,lg,val,rat_override,wage,_potIgnored,contractUntil,heightCm,pos2,clauseM,gls,ast,aps,nat2) {
-  const rat = (rat_override > 0) ? Math.min(91,rat_override)
+function P(n,name,pos,age,nat,club,lg,val,rat_override,wage,_potIgnored,contractUntil,heightCm,pos2,clauseM,gls,ast,aps,nat2,tray) {
+  const _nv = nivVieja(), _tr = Math.max(+tray||0, _nv?0:perfAdj(name,age)*0.5);
+  const rat = (rat_override > 0) ? Math.min(_nv?91:NIV_TOPE,rat_override)
+    : !_nv ? nivMedia((x=>x+nivStats(x,pos,gls,ast,aps)+((+tray||0)<0?+tray:_tr))(nivCrudo(_nivPlata(val),age,pos)))
     : Math.min(91, Math.max(55, Math.round((_b=>_b + statsAdj(pos, gls, ast, aps) - statsEsp(_b, aps))(valToRat(val, age, pos) + perfAdj(name, age)))));
   const pot = Math.max(rat, valToPot(val, age, pos));
   // El vencimiento de contrato viene de la base real cuando está disponible
@@ -3863,7 +3912,7 @@ function mc(m){ return m>=80?'var(--green)':m>=55?'var(--gold)':'var(--red)'; }
 // Verde neón = éxito / energía alta. Oro = élite o advertencia. Rojo = problema.
 // No se usa el verde para "es un número": para eso está el texto normal.
 function fitColor(f){ return f>=80?'var(--green)':f>=60?'var(--amb)':'var(--red)'; }
-function ovrColor(r){ return r>=84?'var(--oro)':r>=76?'var(--green)':r>=68?'var(--t2)':'var(--t3)'; }
+function ovrColor(r){ return r>=82?'var(--oro)':r>=76?'var(--green)':r>=68?'var(--t2)':'var(--t3)'; }
 // La plata NO es "éxito": es un dato. Sólo se ilumina cuando es de élite.
 function valColor(v){ return v>=25?'var(--oro)':v>=8?'var(--tx)':'var(--t2)'; }
 function ptag(pos){ return `<span class="ptag pt-${pos}">${pos}</span>`; }
@@ -3934,7 +3983,9 @@ function squadFromDB(clubName, fallbackFn, overrides, liga){
 // valor de una fila (lo usan el plantel y el mercado).
 function _filaAJugador(r,num,club,ratOv){
   const v=valDeFila(r);
-  const pl=P(num,r[1],r[2],r[3],r[4],club,r[6],v,ratOv||0,0,0,r[9],r[10],r[11],r[12],r[13],r[14],r[15],r[16]);
+  const pl=P(num,r[1],r[2],r[3],r[4],club,r[6],v,ratOv||0,0,0,r[9],r[10],r[11],r[12],r[13],r[14],r[15],r[16],r[23]);
+  // Fase 184: cuánto cuesta contra lo que «diría» su media. Sin esto, al primer cambio de media el precio saltaba.
+  if(!nivVieja()&&v>0.3){ const k=Math.round(v/ratToVal(pl.rat,pl.age,pl.pos)*100)/100; if(k<0.87||k>1.15) pl.vk=Math.max(0.2,Math.min(4,k)); }
   if(r[8])pl.foot=r[8];
   if(v!==r[7])pl.valRef=r[18];      // el valor es una estimación: de qué año sale
   // Fase 103: r[19] es lo que se pagó por él al llegar al club, y r[20]=1 dice
@@ -8122,6 +8173,7 @@ function initGame(teamId){
   // con el mercado de la partida ANTERIOR si la nueva era del mismo año.
   try{ _aiLigaMap=null; _aiLigaSeason=null; _rankCache=null; _rankSeason=null; _nivMap=null; _nivMapSeason=null; _aiClubsCache=null; _aiClubsSeason=null; }catch(e){}
   G = {
+    nivV:184,                       // Fase 184: con qué escala de medias se juega esta partida
     teamId: teamId,
     teamName: tc.name,
     // ⚠️ El año NO es 2026 fijo: si elegiste una temporada histórica, la
@@ -9188,7 +9240,7 @@ function weeklyOffers(diario){
   });
   // Occasional unsolicited star bid
   if(!diario&&Math.random()<(windowOpen?0.25:0.10)){
-    const stars=figurasCodiciadas(G.squad.filter(p=>!p.injured&&p.rat>=80&&!p.listed&&!pending.has(p.id)&&!recienFichado(p)&&!intocFrena(p)));
+    const stars=figurasCodiciadas(G.squad.filter(p=>!p.injured&&p.rat>=77&&!p.listed&&!pending.has(p.id)&&!recienFichado(p)&&!intocFrena(p)));
     if(stars.length){ const o=buildBuyOffer(stars[0],false); G.offers.push(o); lg('📨',`${o.from} pretende a ${stars[0].name} (${fv(o.amount)})`);
       addPhoneMsg('agent', o.from, `⭐ ${o.from} hizo una oferta no solicitada por <b>${stars[0].name}</b>: <b style="color:var(--gold)">${fv(o.amount)}</b>. Revisá las ofertas en el Mercado.`, '💎', {gotoTab:'mkt', tabIdx:3});
     }
@@ -10578,7 +10630,7 @@ function _negWageExpect(p){
 // significa que un rechazo te revela que el tipo es de primer nivel — es una
 // filtración mínima de la niebla de guerra y es la correcta: en la cancha te
 // enterás de que un crack es un crack justamente porque te dice que no.
-const JERARQUIA={ratCrack:83, repMin:75};
+const JERARQUIA={ratCrack:81, repMin:75};
 // Portero único de las cuatro vías (negociar, cláusula, canje, préstamo): la
 // ficha del jugador tiene botones directos que NO pasan por openNeg, así que
 // sin esto se podía esquivar el filtro entrando por la cláusula.
@@ -10657,9 +10709,9 @@ function loanRefusal(p){
   // contra 54%). El valor alto de un juvenil es proyección, no jerarquía: a
   // esos justamente se los cede para que sumen minutos. Por eso el corte por
   // valor sólo aplica al que ya NO es joven.
-  if(rat>=87 || (val>=20 && !joven)) return {duro:true, prob:1,
+  if(rat>=85 || (val>=20 && !joven)) return {duro:true, prob:1,
     motivo:'No ceden a sus figuras a préstamo, solo venta directa'};
-  let r = rat>=83 ? 0.80 : rat>=79 ? 0.50 : 0.20;
+  let r = rat>=81 ? 0.80 : rat>=78 ? 0.50 : 0.20;
   if(!joven && val>=12) r=Math.max(r,0.80);
   else if(!joven && val>=6) r=Math.max(r,0.50);
   const notas=[];
@@ -10668,7 +10720,7 @@ function loanRefusal(p){
   else if(age<=23){ r-=0.20; notas.push('✓ Joven con proyección — lo ceden para que juegue'); }
   else if(age>=31){ r+=0.22; notas.push('❌ Veterano: es titular, no lo sueltan'); }
   else if(age>=28){ r+=0.10; notas.push('❌ Está en su mejor momento'); }
-  if(rat>=83) notas.push('❌ Es una pieza clave de su equipo');
+  if(rat>=81) notas.push('❌ Es una pieza clave de su equipo');
   else if(rat<=72) notas.push('✓ No es titular allá: lo dejan salir');
   // Fase 83: el dueño quiere que JUEGUE. Si en tu club su línea ya tiene
   // titulares mejores, el préstamo no le sirve a nadie.
@@ -15833,8 +15885,8 @@ function potK(p){
 function vbK(p){ return isKnown(p)?vbadges(p):''; }                  // las insignias doradas son dato de scouting
 function tagK(p){
   if(!isKnown(p))return '<span class="badge bau" style="margin-left:4px;font-size:8px" title="Sin scoutear">sin informe</span>';
-  return p.rat>=88?'<span class="badge bau" style="margin-left:4px;font-size:8px">⭐ SUPERESTRELLA</span>'
-    :p.rat>=83?'<span class="badge bau" style="margin-left:4px;font-size:8px">🌟 FIGURA</span>'
+  return p.rat>=86?'<span class="badge bau" style="margin-left:4px;font-size:8px">⭐ SUPERESTRELLA</span>'
+    :p.rat>=81?'<span class="badge bau" style="margin-left:4px;font-size:8px">🌟 FIGURA</span>'
     :(p.rat>=78&&p.age<=23)?'<span class="badge baB" style="margin-left:4px;font-size:8px">💡 PROMESA</span>':'';
 }
 // Los 6 chips de atributos: con signos de pregunta si no lo scouteaste.
@@ -16479,7 +16531,7 @@ function endSeasonMarket(){
   const figuras=G.squad.filter(p=>p.rat>=76&&!(p.club||'').includes('prést')).sort((a,b)=>b.rat-a.rat).slice(0,4);
   const bigClubs=['Real Madrid','Barcelona','Man City','Bayern Munich','PSG','Liverpool','Arsenal','Inter','Juventus','Chelsea'];
   figuras.forEach(p=>{
-    if(Math.random()<(p.rat>=82?0.75:p.rat>=79?0.5:0.3)){
+    if(Math.random()<(p.rat>=80?0.75:p.rat>=78?0.5:0.3)){
       const club=bigClubs[~~(Math.random()*bigClubs.length)];
       const fee=Math.round(p.val*(1.3+Math.random()*0.7)*10)/10;
       G.endSeasonOffers.push({playerId:p.id,name:p.name,club,fee});
@@ -16511,7 +16563,7 @@ function seVaLibre(p){
   irse -= Math.min(0.18,(p.seasonsAtClub||0)*0.045);   // el de la casa se queda
   if(p.colgado) irse+=0.35;
   if(p.wantsOut) irse+=0.25;
-  if(p.rat>=80) irse+=0.12;                            // al crack lo tientan de afuera
+  if(p.rat>=79) irse+=0.12;                            // al crack lo tientan de afuera
   if(p.age>=35) irse-=0.20;                            // a esa edad no lo busca nadie
   return Math.random() < Math.max(0.05,Math.min(0.95,irse));
 }
@@ -16749,7 +16801,7 @@ const BOARD_OBJ=[
     return lm.length>0&&lm.every(x=>x.played)&&(myLeaguePos()||99)<=4;}},
   {id:'copa_semi',desc:'Llegar a semifinales de Copa',check:g=>g.calendar.filter(x=>x.comp&&esCopaInt(x.comp)&&x.comp.includes('Semi')&&x.played).length>0},
   // Fase 98: un FICHAJE de esta temporada; antes contaba al que ya estaba.
-  {id:'sign80',desc:'Fichar un jugador de +80 rating',check:g=>(g.movs||[]).some(m=>m.t==='entra'&&m.season===g.season&&(m.rat||0)>=80&&m.monto!==undefined&&!/cantera|inferiores/.test(m.motivo||''))},
+  {id:'sign80',desc:'Fichar un jugador de 78 o más',check:g=>(g.movs||[]).some(m=>m.t==='entra'&&m.season===g.season&&(m.rat||0)>=78&&m.monto!==undefined&&!/cantera|inferiores/.test(m.motivo||''))},
   {id:'budget_pos',desc:'Mantener presupuesto positivo',check:g=>g.budget>0},
   {id:'win60',desc:'Ganar al menos 60% de los partidos',check:g=>{const pj=g.wins+g.draws+g.losses;return pj>=5&&g.wins/pj>=0.6}},
   {id:'youth_debut',desc:'Debutar un juvenil en el primer equipo',check:g=>g.log.some(l=>l.msg&&l.msg.includes('promovido'))},
@@ -26747,7 +26799,7 @@ function tieneClausula(p){
   let pr=(CLAUS_LIGA[lg]!==undefined?CLAUS_LIGA[lg]:CLAUS_BASE);
   if(pr>=1)return true;
   const rat=p.rat||65, age=p.age||26;
-  pr += (rat>=82?0.25:rat>=76?0.12:0) + (age<=22?0.15:0) - (age>=32?0.12:0);
+  pr += (rat>=80?0.25:rat>=76?0.12:0) + (age<=22?0.15:0) - (age>=32?0.12:0);
   pr = Math.max(0.05,Math.min(0.95,pr));
   const h=String(p.name||'').split('').reduce((a,c)=>((a*31+c.charCodeAt(0))>>>0),11);
   return ((h>>>3)%1000)/1000 < pr;
@@ -26760,7 +26812,7 @@ function clauseOf(p){
   // Si la base trae la cláusula REAL del contrato, se respeta esa
   if(p.clause>0)return Math.round(p.clause*10)/10;
   const ageM=p.age<=21?3.0:p.age<=24?2.4:p.age<=28?1.9:p.age<=31?1.5:1.2;
-  const starM=p.rat>=87?1.35:p.rat>=83?1.15:1;
+  const starM=p.rat>=85?1.35:p.rat>=81?1.15:1;
   return Math.max(0.5,Math.round(p.val*ageM*starM*10)/10);
 }
 // ═══════════════════════════════════════════════════════════════════════
@@ -26788,7 +26840,7 @@ const PT_CLAUS=[
   {m:10,  lbl:'10× valor',    s:-0.9, desc:'Blindado. Va a pedir algo a cambio.'},
 ];
 const PT_ROLES=['Titular indiscutido','Titular habitual','Rotación','Suplente','Jugador de copa'];
-function ptRoleExpect(p){ return p.rat>=85?0:p.rat>=80?1:p.rat>=75?2:3; }
+function ptRoleExpect(p){ return p.rat>=83?0:p.rat>=79?1:p.rat>=74?2:3; }
 
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -26807,7 +26859,7 @@ function ptRoleExpect(p){ return p.rat>=85?0:p.rat>=80?1:p.rat>=75?2:3; }
 const PT_COMIS=[0,5,10,15];                       // % de la operación
 const PT_PRIMA=[{k:0,lbl:'Sin primas'},{k:1,lbl:'Primas bajas'},{k:2,lbl:'Primas altas'}];
 const ROL_MIN=[0.70,0.50,0.25,0,0];               // qué parte de los partidos garantiza cada rol
-function ptComisEspera(p){ const x=(esMercenario(p)||p.rat>=84)?10:5; return (typeof agenteDe==='function'&&agenteDe(p))?Math.max(0,x-5):x; }
+function ptComisEspera(p){ const x=(esMercenario(p)||p.rat>=82)?10:5; return (typeof agenteDe==='function'&&agenteDe(p))?Math.max(0,x-5):x; }
 function ptPrimaTipo(p){ return (pgr(p.pos)==='DEF'||p.pos==='ARQ')?'valla':'gol'; }
 function ptPrimaMonto(p,k,wage){ return k? Math.round(Math.max(0.01,(wage||p.wage||20)/1000*(k===1?1.0:2.5))*100)/100 : 0; }
 function ptConfia(p){ return p.rat>=76||p.age<=27; }
@@ -37632,7 +37684,7 @@ function negRepPide(){
 }
 function negPretension(p){
   if(!p)return 5;
-  return Math.max(4,Math.round(_negWageExpect(p)*(p.rat>=82?1.15:1)*negRepPide()));
+  return Math.max(4,Math.round(_negWageExpect(p)*(p.rat>=80?1.15:1)*negRepPide()));
 }
 function negPiso(p,years){
   const h=String(p.name||'').split('').reduce((a,c)=>((a*31+c.charCodeAt(0))>>>0),97);
@@ -38289,7 +38341,7 @@ function weeklyMarketEvolution(){
     // El VALOR se mueve aunque la media no cambie: interés del mercado
     if(p.hype===undefined)p.hype=1;
     p.hype=Math.max(0.72,Math.min(1.42,p.hype*0.88+(1+p.mform*0.05)*0.12+(Math.random()-0.5)*0.03));
-    const base=ratToVal(p.rat,p.age,p.pos)*(p.perf||1);
+    const base=ratToVal(p.rat,p.age,p.pos)*(p.perf||1)*(p.vk||1);
     p.val=valCap(p,base*p.hype);
   });
   // Noticia ocasional de los que más se movieron (color, no spam)
@@ -38888,7 +38940,7 @@ function weeklyChats(){
   // ⚠️ La figura "tentada por un grande" se plantaba por sorteo (6% por semana
   // con la ventana abierta) aunque estuviera feliz y jugando todo: medido, Villa
   // con moral 97 y Flores con 78 pedían irse. Ahora sólo si además está mal.
-  const rebels=G.squad.filter(p=>!p.wantsOut&&!p.injured&&(((p.morale===undefined?70:p.morale)<32)||((p.rat>=80)&&isTransferWindowOpen()&&(p.morale===undefined?70:p.morale)<55&&Math.random()<0.06)));
+  const rebels=G.squad.filter(p=>!p.wantsOut&&!p.injured&&(((p.morale===undefined?70:p.morale)<32)||((p.rat>=78)&&isTransferWindowOpen()&&(p.morale===undefined?70:p.morale)<55&&Math.random()<0.06)));
   if(rebels.length&&Math.random()<0.6){
     const p=rebels[~~(Math.random()*rebels.length)];
     p.wantsOut=true;
@@ -40024,7 +40076,7 @@ function offlineRegistrar(){
 // presidente estaba mirando la 140 con la 147 ya publicada. El navegador revisa
 // sw.js; si hay uno nuevo, aparece un aviso para actualizar (nunca adentro de un
 // partido, y guarda antes). ⚠️ DT_VERSION va igual que DT_VER de sw.js.
-const DT_VERSION='v183';
+const DT_VERSION='v184';
 function verTxt(){ return 'Versión '+DT_VERSION.replace(/^v/,'').replace(/-1$/,'').replace('-','.'); }
 async function verMirar(){
   if(!offlineSoportado()) return false;
@@ -43603,7 +43655,7 @@ function premAnio7(){ // una vez por temporada, antes de que los números vuelva
   const u=new Set(), saca=(S,k)=>V.filter(q=>S.includes(q.x.pos)&&!u.has(q.x.n)).slice(0,k).map(q=>{ u.add(q.x.n); return q.x; }), uno=(S,Q)=>saca(S,1)[0]||saca(Q,1)[0]; const X=[uno(['ARQ'],['ARQ']),uno(['DFI'],['DFC','MI']),...saca(['DFC'],2),uno(['DFD'],['DFC','MD']),uno(['MCD'],['MC','MCO']),uno(['MC'],['MCO','MCD']),uno(['MCO'],['MC','EI','ED']),uno(['EI','MI'],['ED','DC','CF']),uno(['DC','CF'],['EI','ED']),uno(['ED','MD'],['EI','DC','CF'])].filter(Boolean); const xi=X.map(x=>_pr7(x));
   top('anio',V,x=>_det7(x)+(x.T.pos===1?' · salió primero':''));
   // el mejor del mundo: cuánto vale, cuánto juega y lo que hizo si lo vimos
-  const W=(G.market||[]).concat(G.squad).filter(p=>p.rat>=84).map(p=>{ const e=V.find(q=>q.x.id===p.id), mio=G.squad.includes(p); return {p,v:p.rat+Math.min(6,(p.val||0)/36)+(_h167(p.name+G.season)-0.5)*2.6+(e?Math.min(3.5,e.v*0.18):0)+(mio&&(G.trophies||[]).some(t=>t.season===G.season)?1.2:0)}; }).sort((a,b)=>b.v-a.v).slice(0,3); if(W.length===3) C.push({k:'mundo',n:W.map(q=>({n:q.p.name,c:q.p.club&&!G.squad.includes(q.p)?q.p.club:G.teamName,id:q.p.id,pos:q.p.pos,d:`${q.p.age} años · ${q.p.nat}`}))});
+  const W=(G.market||[]).concat(G.squad).filter(p=>p.rat>=82).map(p=>{ const e=V.find(q=>q.x.id===p.id), mio=G.squad.includes(p); return {p,v:p.rat+Math.min(6,(p.val||0)/36)+(_h167(p.name+G.season)-0.5)*2.6+(e?Math.min(3.5,e.v*0.18):0)+(mio&&(G.trophies||[]).some(t=>t.season===G.season)?1.2:0)}; }).sort((a,b)=>b.v-a.v).slice(0,3); if(W.length===3) C.push({k:'mundo',n:W.map(q=>({n:q.p.name,c:q.p.club&&!G.squad.includes(q.p)?q.p.club:G.teamName,id:q.p.id,pos:q.p.pos,d:`${q.p.age} años · ${q.p.nat}`}))});
   const F=G.squad.filter(p=>p.apps>=8&&p._nTCnt).sort((a,b)=>b._nTAcc/b._nTCnt-a._nTAcc/a._nTCnt).slice(0,3); if(F.length===3) C.push({k:'club',n:F.map(p=>({n:p.name,c:G.teamName,id:p.id,pos:p.pos,d:`nota ${(p._nTAcc/p._nTCnt).toFixed(2)} en ${p.apps} partidos`}))});
   const ORD=['gol','asi','arq','def','rev','dt','club','mundo','anio']; C.sort((a,b)=>ORD.indexOf(a.k)-ORD.indexOf(b.k)); G.premAnio={s:G.season,lg:ligaComp(),c:C,xi}; const mios=C.filter(q=>_gana7(q.k,q.n[0])&&q.k!=='club'), enXi=xi.filter(x=>x.c===G.teamName); enXi.forEach(x=>_gana7('xi',x));
   if(mios.length) repSuma(Math.min(2,mios.length*0.6)); const A=C.find(q=>q.k==='anio'); newsPush({w:'S'+G.week,ic:'🏅',type:mios.length?'club':'misc',msg:`La gala de ${ligaComp()}: ${A?`${A.n[0].n} (${A.n[0].c}) es el jugador del año. `:''}${enXi.length?`${enXi.length} de ${G.teamName} en el once ideal.`:''}`}); return G.premAnio;
@@ -45590,7 +45642,7 @@ function merchAltBoost(){
   const a=G&&G.merch&&G.merch.alt; if(!a||a.season!==G.season)return 0;
   const s=(G.week||1)-a.desde; return s<0?0:Math.max(0,1-s/MERCH.altSemanas)*MERCH.altBoost;
 }
-function merchEstrellas(){ return (G.squad||[]).filter(p=>p.rat>=82).length; }
+function merchEstrellas(){ return (G.squad||[]).filter(p=>p.rat>=80).length; }
 // Demanda a precio de lista, en "unidades de ganancia" (1 = 1M de margen al mes)
 function merchDemanda(){
   const soc=G.socios||(typeof sociosBase==='function'?sociosBase():20000);
@@ -45647,7 +45699,7 @@ function abrirTienda(){
   const opt=merchMes(1).neto, est=merchEstrellas(), b=merchAltBoost();
   showMod(`<button class="mclose" onclick="closeMod()">✕</button>
     <div class="mtitle">Tienda oficial</div>
-    <div style="font-size:11px;color:var(--t3);margin-bottom:8px">Lo que se vende sale de los socios, del humor de la gente y de las figuras que tenés: hoy ${est} jugador${est===1?'':'es'} de 82+. Se cobra con el balance mensual.</div>
+    <div style="font-size:11px;color:var(--t3);margin-bottom:8px">Lo que se vende sale de los socios, del humor de la gente y de las figuras que tenés: hoy ${est} jugador${est===1?'':'es'} de 80+. Se cobra con el balance mensual.</div>
     <div class="mpanel"><div class="mpanel-t">Precio de la camiseta</div>
       ${nPair('merchP',Math.round(MERCH.lista*MERCH.pMin),Math.round(MERCH.lista*MERCH.pMax),Math.round(MERCH.lista*p),1,'merchPreview()','€')}
       <div id="merchPv"></div>
@@ -46456,7 +46508,7 @@ function _ventaDe(nombre,b){
 const PROMESAS={
   titulo:  {t:'🏆 Ganar un título en el mandato',          v:5, ok:b=>_titulosTotales()>b.tit},
   estadio: {t:'🏟️ Ampliar el estadio',                    v:4, ok:b=>_expsHechas()>b.exp},
-  figura:  {t:'🌟 Traer una figura (media 82+)',           v:4, ok:b=>(G.movs||[]).some(m=>m.t==='entra'&&(m.rat||0)>=82&&(m.season>b.s||(m.season===b.s&&(m.week||1)>=b.w)))},
+  figura:  {t:'🌟 Traer una figura (media 80+)',           v:4, ok:b=>(G.movs||[]).some(m=>m.t==='entra'&&(m.rat||0)>=80&&(m.season>b.s||(m.season===b.s&&(m.week||1)>=b.w)))},
   pibes:   {t:'🌱 Que suban 3 pibes de la cantera',        v:3, ok:b=>_pibesDebutDesde(b)>=3},
   entradas:{t:'🎟️ Entradas a precio popular (≤ normal)',   v:3, roto:b=>(G.ticketPrice===undefined?1:G.ticketPrice)>1.05, fin:b=>true},
   deuda:   {t:'💰 Terminar el mandato sin deuda bancaria', v:3, fin:b=>deudaTotal()<=0&&(G.budget||0)>0},
@@ -50759,7 +50811,7 @@ body.modo-dt #presCdBox{display:none!important}
 // Todo el azar del draft sale de drRng(semilla): las ofertas, los rivales y los
 // partidos son deterministas. Así recargar no re-sortea las ofertas, y en la
 // Fase 115 dos jugadores que juegan el mismo partido ven el mismo resultado.
-const DR_RONDAS=[{n:'Octavos',obj:82.5},{n:'Cuartos',obj:84},{n:'Semifinal',obj:85.5},{n:'Final',obj:87}];
+const DR_RONDAS=[{n:'Octavos',obj:82},{n:'Cuartos',obj:83.5},{n:'Semifinal',obj:85},{n:'Final',obj:86.5}];   // Fase 184: medio punto menos, con las medias nuevas
 const DR_PESO=1.32;          // peso de una carta por punto de media sobre 80 en las ofertas
 const DR_CAP_MIN=87;         // los capitanes salen de 87 para arriba
 const DR_K=8;                // cuánto pesa la diferencia de fuerza en los goles esperados
@@ -51292,7 +51344,7 @@ const DR_TEMA_K=0.85;     // cuánto siguen los rivales a la fuerza del tema (po
 const DR_TEMA_AJ_MAX=5, DR_TEMA_AJ_SUB=3;   // hasta cuántos puntos para abajo y para arriba
 const DR_TEMA_SEM=16;     // drafts del bot para medir la fuerza de un tema
 const DR_DIA_LS='dt_draft_dia', DR_ESC_LS='dt_draft_esc', DR_TEMA_LS='dt_draft_temas';
-const DR_ESC_OBJ0=81.5, DR_ESC_PASO=0.5, DR_ESC_TOPE=91, DR_ESC_SOBRE=3;
+const DR_ESC_OBJ0=81, DR_ESC_PASO=0.5, DR_ESC_TOPE=91, DR_ESC_SOBRE=3;
 let _drTemasD=null, _drTemaL={}, _drFuerzaC={};
 
 function drFechaFmt(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -51447,7 +51499,7 @@ function drTemaHTML(){
 
 // ═══ LA ESCALERA ═══ hasta que pierdas; cada triunfo abre un sobre de refuerzo
 function drEscObj(n){ return Math.min(DR_ESC_TOPE,DR_ESC_OBJ0+n*DR_ESC_PASO); }
-function drEscSobreMin(n){ return Math.min(90,88+Math.floor(n/3)); }
+function drEscSobreMin(n){ return Math.min(88,86+Math.floor(n/3)); }
 function drEscVit(){ try{ return Object.assign({jug:0,mejor:0,runs:[]},JSON.parse(localStorage.getItem(DR_ESC_LS)||'{}')); }catch(e){ return {jug:0,mejor:0,runs:[]}; } }
 function drEscEmpezar(){ if(DR&&DR.paso!=='fin'){ drRender(); return; } DR=null; drNuevo(null,{modo:'esc'}); drRender(); }
 function drEscArrancar(){
@@ -51479,8 +51531,9 @@ function drEscSobre(n){
   pos=[S[flojo].pos].concat(pos.filter(p=>p!==S[flojo].pos));
   const us=drUsados(DR,-1), out=[];
   for(const p of pos){ if(out.length>=DR_ESC_SOBRE) break;
-    const P=drPool(p,minR); if(!P.t) continue;
-    const got=drSortea([P],rng,1,us.concat(out.map(i=>cs[i].k))); if(got.length) out.push(got[0]); }
+    // Fase 184: si de ese puesto no queda nadie tan alto, lo mejor que haya (un lateral de 88 casi no existe)
+    for(let m=minR;m>=80;m--){ const P=drPool(p,m); if(!P.t) continue;
+      const got=drSortea([P],rng,1,us.concat(out.map(i=>cs[i].k))); if(got.length){ out.push(got[0]); break; } } }
   return out;
 }
 // A qué puestos puede ir una carta del sobre: cuánto rinde más que el que sale
@@ -51529,7 +51582,7 @@ function drEscHTML(){
       <div class="dr-ini-cta" style="margin-top:10px"><button class="dr-btn2" onclick="DR=null;drGuardar();drRender()">🏆 Ver la vitrina</button></div></div>`;
   } else if(E.sobre){
     const R=E.riv;
-    h+=`<div class="dr-panel hero"><div class="dr-comp">🎁 Ganaste el escalón ${E.n}</div><div class="dr-h1">Abrí el sobre de refuerzo</div><div class="dr-nota">Tres cartas de ${drEscSobreMin(E.sobre.n)} o más: elegís una y a quién reemplaza, o seguís igual. Lo que viene: ${_esc(R.nombre)}, media ${drMedia(R)}.</div>
+    h+=`<div class="dr-panel hero"><div class="dr-comp">🎁 Ganaste el escalón ${E.n}</div><div class="dr-h1">Abrí el sobre de refuerzo</div><div class="dr-nota">Tres cartas de ${drEscSobreMin(E.sobre.n)} para arriba (o lo mejor que haya de ese puesto): elegís una y a quién reemplaza, o seguís igual. Lo que viene: ${_esc(R.nombre)}, media ${drMedia(R)}.</div>
       <button class="dr-btn ancho" onclick="drEscAbrirSobre()">🎁 Abrir el sobre</button></div>`;
   } else {
     const R=E.riv, Q=drQuimica(R), cap=cs[R.xi[R.cap]];

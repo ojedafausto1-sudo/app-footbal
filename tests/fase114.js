@@ -40,7 +40,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
         if (!E) return { nada: true };
         const conf = {}; E.forEach(e => conf[e.conf] = (conf[e.conf] || 0) + 1);
         const malos = E.filter(e => e.plantel.length < 16 || e.plantel.length > 23 || !e.plantel.some(p => p.p === 'ARQ') || e.plantel.some(p => p.na !== e.na)).map(e => e.na);
-        const repes = E.filter(e => new Set(e.plantel.map(p => p.n)).size !== e.plantel.length).map(e => e.na);
+        const repes = E.filter(e => e.plantel.some((p, i) => e.plantel.some((q, j) => j > i && q.n === p.n && Math.abs(q.e - p.e) <= 2)) /* Adriano y Alex de Brasil 2006 son cuatro personas */).map(e => e.na);
         const once = E.filter(e => new Set(e.xi).size !== 11 || e.xi.some(j => j == null || j < 0)).map(e => e.na);
         const esta = na => E.some(e => e.na === na);
         return { n: E.length, conf, malos, repes, once, grandes: ['ARG', 'BRA', 'ESP', 'ITA', 'FRA', 'ALE', 'ING'].every(esta), orden: E.every((e, i) => !i || E[i - 1].fz >= e.fz) };

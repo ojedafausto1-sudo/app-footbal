@@ -109,6 +109,7 @@ const E_ADEL = [0.20, 0.30, 0.45, 0.56, 0.65, 0.70, 0.75, 0.80, 0.84];
 const E_ATRAS = [0.20, 0.32, 0.51, 0.64, 0.72, 0.76, 0.77, 0.79, 0.80];
 const eTraspaso = t => Math.min(0.70, 0.36 + 0.08 * t);
 const UNA_TEMPORADA = 0.10;   // una fila suelta puede ser un traspaso: pesa menos
+const SIN_VALORES = 2003;     // Fase 184: hasta este año no había valores de mercado, sólo pases
 const ANCLA_MAX = 4;          // Fase 135: anclas a más de 4 años no cuentan (medido: 3 y 4 dan |err| 0,43; 6 y 8, 0,44)
 
 // ── carga ──
@@ -130,6 +131,10 @@ const DB26 = c26.window.PLAYERS_DB;
 const real3 = r => r[20] === 3 || r[20] === 4;
 const orig = r => (r[20] > 0 && r[19] > 0) ? r[19] : r[7];
 const nueva = r => r[19] > 0 && !r[20];     // extracción con el Worker arreglado
+
+// ⚠️ Fase 184: el arquero Ronaldo del Paysandú tenía los €33M y los 24 goles del verdadero (los datos abiertos se cruzan por
+// nombre y año de nacimiento). Un arquero de un solo nombre con goles de delantero es otra persona. (Ceni tiene apellido.)
+let mezclados = 0; for (const y of anios) for (const r of H[y]) if (r[2] === 'ARQ' && !r[1].includes(' ') && r[13] >= 3 && real3(r)) { r[7] = RELLENO; r[13] = r[14] = r[15] = 0; r[19] = 0; r[20] = 0; mezclados++; }
 
 // ── el mismo jugador a lo largo de los años ──
 const porNom = {};
@@ -193,11 +198,19 @@ for (const J of jugadores) {
           const r9 = e.r[9];
           const y0 = (r9 && r9 >= primero.y - 15 && r9 <= e.y + 1) ? Math.min(r9, primero.y) : primero.y - abierto;
           e.k = 'fee'; e.fee = fee; e.y0 = y0; e.a0 = primero.r[3] - (primero.y - y0);
-        } else if (orig(e.r) > RELLENO) e.k = run.length >= 2 ? 'real' : 'suelta';
+        } else if (orig(e.r) > RELLENO) {
+          e.k = run.length >= 2 ? 'real' : 'suelta';
+          // ⚠️ Fase 184: ANTES DE 2004 TRANSFERMARKT NO TENÍA VALORES. Todo precio suelto de 2000 a 2003 que no
+          // viene de los datos abiertos es un pase: Zidane 2000 figuraba con los €3,5M que pagó la Juventus en 1996, y
+          // ese «valor» bajaba también su estimación de 2001 (€21M, el año en que pagaron 77 por él).
+          if (e.y <= SIN_VALORES && !real3(e.r) && !nueva(e.r)) { e.k = 'fee'; e.fee = orig(e.r); const r9 = e.r[9], y0 = r9 && r9 >= e.y - 15 && r9 <= e.y + 1 ? Math.min(r9, e.y) : e.y - (e.y === anios[0] ? Math.min(4, Math.max(0, e.r[3] - 24)) : 0); e.y0 = y0; e.a0 = e.r[3] - (e.y - y0); }
+        }
         else e.k = 'nada';
       }
     }
   }
+  // Fase 184: los pases de este jugador, uno por llegada. Lo que pagaron por él dice cuánto valía el año anterior.
+  J.pases = []; for (const e of J.f) { const fee = e.r[19] > 0 && (real3(e.r) ? e.r[20] === 3 : false) ? e.r[19] : e.k === 'fee' ? e.fee : 0; if (!fee || fee < 1) continue; if (J.pases.some(q => q.c === e.r[5] && q.v === fee)) continue; if (J.f.some(q => q.y === e.y - 1 && q.r[5] === e.r[5])) continue; if (e.k === 'fee' && e.y0 < e.y) continue; J.pases.push({ y: e.y, a: e.r[3], v: fee, c: e.r[5] }); }
 }
 
 // ── estimación ──
@@ -226,6 +239,9 @@ function estimar(J, e, con2026) {
     const err = (d >= 0 ? E_ADEL[k] : E_ATRAS[k]) + (q.suelta ? UNA_TEMPORADA : 0);
     ws.push(1 / (err * err)); ls.push(lnProyectar(q.v, q.a, q.y, e.r[3]));
   }
+  // Fase 184: el pase que vino después (hasta 3 años): Zidane 2000 sale de los 77,5 que pagó el Madrid en 2001
+  const pp = J.pases.filter(q => q.y > e.y && q.y - e.y <= 3 && q.c !== e.r[5]).sort((p, q) => p.y - q.y)[0];
+  if (pp) { const err = E_ATRAS[pp.y - e.y] + 0.06; ws.push(1 / (err * err)); ls.push(lnProyectar(pp.v, pp.a, pp.y, e.r[3])); }
   let sw = 0, sl = 0; ws.forEach((w, i) => { sw += w; sl += w * ls[i]; });
   return sl / sw;                                               // log, plata de hoy
 }
@@ -281,6 +297,9 @@ for (const y of anios) for (const r of H[y]) {
   if (r[7] > RELLENO) continue;
   sinValor++;
   const c = idx[r[1]]; if (!c) continue;
+  // ⚠️ Fase 184: el de un solo nombre (Ronaldo, Kaká, Adriano) que ESE año tiene un tocayo de su edad con precio en otro
+  // club es otra persona: había cinco Ronaldo de 90 en 2001. Con apellido no (Palermo 2000 está en Boca y en el Villarreal).
+  if (!r[1].includes(' ') && c.some(([y2, a2]) => y2 === y && Math.abs(a2 - r[3]) <= 1)) continue;
   let best = null, bk = 99;
   for (const [y2, a2, v] of c) {
     const d = y2 - y;
@@ -295,12 +314,13 @@ for (const y of anios) for (const r of H[y]) {
 }
 // filas sin nada al final: se recortan, como las escribe el extractor
 for (const y of anios) for (const r of H[y]) {
-  if (r.length > 19 && !(r[19] > 0) && !r[20] && !(r[21] > 0)) r.length = 19;   // r[21] = minutos (Fase 138)
+  if (r.length > 19 && !(r[19] > 0) && !r[20] && !(r[21] > 0) && !r[22] && !r[23]) r.length = 19;   // r[21] = minutos (Fase 138)
   if (r.length === 19 && !(r[17] > 0) && !(r[18] > 0)) r.length = 17;
 }
 
 // ── informe ──
 console.log(`${anios.length} temporadas · ${jugadores.length} jugadores · ${reparadas} filas reconstruidas desde el traspaso (${con26} de 2018+ con su valor de 2026 como ancla) · ${futuras} con un traspaso del futuro (quedan sin tasar)`);
+if (mezclados) console.log(`${mezclados} arqueros con los datos de un tocayo`);
 console.log(`tasaciones de otro año: ${conRef} de ${sinValor} fichas sin tasar`);
 for (const y of anios) {
   const top = H[y].map((r, i) => [r, antes[y][i]]).sort((a, b) => b[0][7] - a[0][7]).slice(0, 6);

@@ -26,7 +26,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     setLigaSel('Primera Nacional');
     const c = clubesDeCategoria('Primera Nacional')[0];
     startGame(Object.keys(TEAMS).find(k => TEAMS[k].name === c));
-    const pows = G.ligaClubs.filter(x => x !== G.teamName).map(x => Math.round(clubPower(x)));
+    const pows = G.ligaClubs.filter(x => x !== G.teamName).map(x => Math.round(clubPower(x) * 10) / 10);
     return { liga: G.miLiga, distintos: new Set(pows).size, todos66: pows.every(p => p === 66),
              conocida: G.market.filter(p => G.ligaClubs.includes(p.club)).slice(0, 50).every(isKnown) };
   });

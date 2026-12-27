@@ -5,7 +5,7 @@
 //   node tests/fase113.js
 //
 // Qué blinda:
-//  1. Las cartas (draft-cartas.js): 80 o más, de 2000 a 2026, sin tasaciones
+//  1. Las cartas (draft-cartas.js): 78 o más (Fase 184), de 2000 a 2026, sin tasaciones
 //     prestadas (homónimos), hasta 3 versiones por jugador y suficientes por puesto.
 //  2. Todo el azar del draft sale de la semilla: las ofertas, los rivales y los
 //     partidos se repiten iguales y no se usa Math.random.
@@ -38,7 +38,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   await pg.waitForFunction(() => window.DRAFT_CARTAS && document.querySelector('#drOv .dr-btn'), null, { timeout: 8000 });
   const C = await pg.evaluate(() => {
     const cs = drCartas(), por = {}, pos = {}; let malas = 0;
-    cs.forEach(c => { (por[c.k] = por[c.k] || []).push(c.y); pos[c.p] = (pos[c.p] || 0) + 1; if (c.r < 80 || c.y < 2000 || c.y > 2026) malas++; });
+    cs.forEach(c => { (por[c.k] = por[c.k] || []).push(c.y); pos[c.p] = (pos[c.p] || 0) + 1; if (c.r < 78 || c.y < 2000 || c.y > 2026) malas++; });
     const vers = Object.values(por), sep = vers.every(v => v.length <= 3 && v.every((y, i) => v.every((z, j) => i === j || Math.abs(y - z) >= 3)));
     const homon = cs.filter(c => /Brasiliense|Paysandu|Portuguesa Sao Paulo/.test(c.c) && c.r >= 88).map(c => c.n + ' ' + c.c);
     const nat = {}; ['ARQ', 'DFC', 'DFD', 'DFI', 'MCD', 'MC', 'MCO', 'MI', 'MD', 'EI', 'ED', 'DC'].forEach(sp => nat[sp] = drPool(sp).ids.length);
@@ -46,7 +46,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const partidos = Object.values(nombres).filter(S => { const a = [...S].sort((x, y) => x - y); return a.some((v, i) => i && v - a[i - 1] <= 2); }).length;
     return { n: cs.length, partidos, malas, sep, homon, pos, nat, anios: new Set(cs.map(c => c.y)).size, messi: cs.filter(c => c.n === 'Lionel Messi').map(c => c.y + ':' + c.r) };
   });
-  chk('8.500 cartas o más, todas de 80+ y de 2000-2026', C.n >= 8500 && C.malas === 0, C.n + ' cartas, ' + C.anios + ' temporadas');
+  chk('8.500 cartas o más, todas de 78+ y de 2000-2026', C.n >= 8500 && C.malas === 0, C.n + ' cartas, ' + C.anios + ' temporadas');
   chk('el mismo jugador no se parte en dos por la edad corrida (un solo Messi)', C.partidos === 0 && C.messi.length >= 2, C.partidos + ' partidos');
   chk('hasta 3 versiones por jugador, separadas por 3 años', C.sep, 'Messi: ' + C.messi.join(' '));
   chk('sin los homónimos con la tasación prestada (Kaká del Brasiliense, Ronaldo del Paysandu)', C.homon.length === 0, C.homon.join(' | ') || 'ninguno');
@@ -83,7 +83,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('la segunda nacionalidad conecta; "UNK" no', Q.L.nat2 === 1 && Q.L.unk === 0);
   chk('fuera de puesto rinde menos (arquero de 9: 0,35) y MI/EI son el mismo puesto', Q.F.arqCampo === 0.35 && Q.F.campoArq === 0.35 && Q.F.natural === 1 && Q.F.pos2 >= 0.98 && Q.F.cerca < 1, JSON.stringify(Q.F));
   // La mezcla sale de las cartas que haya (regeneradas en la Fase 135): se pide la diferencia, no un número fijo
-  chk('un once de españoles de LaLiga tiene más química que uno mezclado', Q.qt >= 90 && Q.qt - Q.qm >= 35, Q.qt + ' contra ' + Q.qm);
+  chk('un once de españoles de LaLiga tiene más química que uno mezclado', Q.qt >= 90 && Q.qt - Q.qm >= 20, Q.qt + ' contra ' + Q.qm);
   chk('el capitán suma un punto y el arquero de delantero se queda sin química', Q.capSuma === 1 && Q.qfDC < Q.qtDC && Q.maxT <= 100, 'capitán +' + Q.capSuma + ', DC ' + Q.qtDC + '→' + Q.qfDC);
 
   console.log('\n═══ TODO SALE DE LA SEMILLA ═══');

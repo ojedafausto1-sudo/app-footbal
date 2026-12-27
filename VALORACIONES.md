@@ -1,5 +1,22 @@
 # Cómo se calculan las valoraciones (la media de cada jugador)
 
+> ## ⚠️ Desde la Fase 184 (v184) la cuenta es otra
+>
+> Lo de abajo es la escala anterior: sigue valiendo sólo para las partidas guardadas de antes. La nueva:
+>
+> **media = escala( precio en plata de hoy + edad + puesto + temporada + trayectoria )**
+>
+> - **Precio**: la misma curva (€1M → 66, €10M → 77, €50M → 84, €180M → 91), ahora sin tope: Messi 2012 valía €318M de hoy.
+> - **Edad**: 17 años −6, 20 −3, 23 −0,7, de 25 a 28 nada, 30 +1,3, 32 +3,2, 34 +5,2, 38 +8. Al pibe que ya vale como una figura se le
+>   perdona hasta la mitad. El arquero envejece dos o tres años más tarde.
+> - **Puesto**: arquero +4, defensor +1,4, el resto nada.
+> - **Temporada**: goles, asistencias y partidos contra lo normal de su puesto (al caro se le pide más).
+> - **Trayectoria**: sus tres mejores años de alrededor. Hasta +5 o −2.
+> - **Escala**: 74 → 74 · 80 → 79 · 84 → 82 · 87 → 85 · 91 → 90 · 95 → 94 (el tope).
+>
+> Iwobi 2025 82 · Wirtz 2025 88 · Zidane 2001 92 · Ronaldinho 2005 92 · Messi 2012 93 · Cristiano 2014 94 · Haaland 2026 90.
+> El detalle está en `CLAUDE.md`, Fase 184.
+
 Todo lo que está acá está **medido contra el código de hoy**, corriendo
 `director-tecnico.html` de verdad. No es de memoria ni de la documentación
 vieja: donde hay un número, salió de una corrida.

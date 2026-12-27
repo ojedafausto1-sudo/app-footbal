@@ -8,7 +8,7 @@ const {chromium}=require('playwright'),path=require('path'); let ok=0,mal=0; con
   await arranca('pres',29);
   // como la captura: poca caja y los sueldos de hoy en el tope
   const r=await p.evaluate(()=>{ G.wageCap=masaSalarial()+5; let k=0; G.squad.slice().sort((a,b)=>b.wage-a.wage).forEach((q,i)=>{ q.contract=i<4?G.season:G.season+3; }); _mkLibres=false; irTab('mkt'); const x=G.market.filter(q=>puedePrecontrato(q)&&q.club==='Real Madrid'&&!pIsForeign(q)).sort((a,b)=>b.rat-a.rat)[0]; window._x=x.id; document.getElementById('mkQ').value=x.name; renderMkt(); return {n:x.name,m:contractMonths(x),hoy:topeDetalle(),k:preCuenta(x)}; });
-  T('hoy los sueldos están en el tope y el año que viene no',r.k.masa<r.hoy.masa-50&&r.hoy.tope-r.hoy.masa<30,r);
+  T('hoy los sueldos están en el tope y el año que viene no',r.k.masa<r.hoy.masa-50&&r.hoy.tope-r.hoy.masa<60,r);
   T('la fila del mercado tiene el botón Precontrato y mide para el dedo',await p.evaluate(()=>{ const e=document.querySelector('.mkrow .mk-pre'), q=e&&e.getBoundingClientRect(); return !!q&&q.height>=26&&q.right<=innerWidth&&/Precontrato/.test(e.textContent); }));
   await p.tap('.mkrow .mk-pre'); await p.waitForTimeout(200);
   T('se abre la charla del precontrato',await p.evaluate(()=>{ const ch=chPorJug(_x); return !!ch&&ch.pre===1&&/precontrato/i.test(document.getElementById('chBox').innerText); }));

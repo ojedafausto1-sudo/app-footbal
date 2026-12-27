@@ -156,7 +156,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
       top91, ord: ordP.map(p => p.name + ' ' + p.rat + '/' + p.val), ordOk: ordP.every((p, i) => i === 0 || p.rat < ordP[i - 1].rat || (p.rat === ordP[i - 1].rat && p.val <= ordP[i - 1].val)),
       ficha, fichaOtro, enzo2: { tr: enzo2.traspaso, rec: enzo2.valRec }, fns: fns.length };
   });
-  chk('Messi es 91 y lo ve el Valencia (misma liga)', va.messi.rat === 91 && va.messi.conocido, va.messi.rat + ' · €' + va.messi.val + 'M');
+  chk('Messi está arriba de todo y lo ve el Valencia (misma liga)', va.messi.rat >= 92 && va.messi.conocido, va.messi.rat + ' · €' + va.messi.val + 'M');
   chk('Enzo Pérez queda claramente abajo de Messi', va.enzo.rat <= 88 && va.enzo.rat < va.messi.rat, va.enzo.rat + ' · €' + va.enzo.val + 'M (llegó por €' + va.enzo.tr + 'M)');
   chk('en 91 hay pocos, no un amontonamiento', va.top91 <= 24, va.top91);
   chk('el mercado por media ordena por valor a igual media', va.ordOk && va.ord.length >= 3, va.ord.slice(0, 5).join(' | '));
@@ -169,12 +169,12 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   const h = await pg.evaluate(() => {
     aplicarTemporada(2026);
     const R = PLAYERS_DB.map(r => Math.min(91, Math.max(55, valToRat(valDeFila(r), r[3], r[2]) + perfAdj(r[1], r[3])))).sort((a, b) => a - b);
-    const top = PLAYERS_DB.map(r => [r[1], valToRat(valDeFila(r), r[3], r[2])]).filter(x => x[1] >= 91).map(x => x[0]);
-    return { med: R[R.length >> 1], n88: R.filter(x => x >= 88).length, n91: R.filter(x => x >= 91).length, top };
+    const top = PLAYERS_DB.map(r => [r[1], valToRat(valDeFila(r), r[3], r[2])]).filter(x => x[1] >= 89).map(x => x[0]);
+    return { med: R[R.length >> 1], n88: R.filter(x => x >= 88).length, n91: R.filter(x => x >= 89).length, top };
   });
   chk('mediana 61-66', h.med >= 61 && h.med <= 66, h.med);      // Fases 158 y 181: hay más jugadores del ascenso
-  chk('88 o más: entre 55 y 80 (antes 71)', h.n88 >= 55 && h.n88 <= 80, h.n88);
-  chk('Haaland y Mbappé siguen en 91', h.top.includes('Erling Haaland') && h.top.includes('Kylian Mbappé'), h.n91 + ' en 91');
+  chk('88 o más: pocos (Fase 184; antes 71)', h.n88 >= 4 && h.n88 <= 30, h.n88);
+  chk('Haaland y Mbappé siguen arriba', h.top.includes('Erling Haaland') && h.top.includes('Kylian Mbappé'), h.n91 + ' de 89 o más');
   chk('0 errores de página', errs.length === 0, errs.slice(0, 2).join(' | '));
 
   await b.close();

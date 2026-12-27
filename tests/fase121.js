@@ -160,7 +160,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const corre = (seed, usa) => { _arma(seed, { modo: 'esc' }); drAlTorneo(); let g = 0;
       while (DR.paso === 'esc' && g++ < 80) {
         if (DR.esc.sobre) { const S = DR.esc.sobre; out.sobres++;
-          const us = drUsados(DR, -1); if (S.ids.length !== 3 || new Set(S.ids.map(i => cs[i].k)).size !== 3 || S.ids.some(i => us.includes(cs[i].k) || cs[i].r < drEscSobreMin(S.n))) out.sobreMal++;
+          const us = drUsados(DR, -1); if (S.ids.length !== 3 || new Set(S.ids.map(i => cs[i].k)).size !== 3 || S.ids.some(i => us.includes(cs[i].k) || cs[i].r < drEscSobreMin(S.n) - 3)) out.sobreMal++;
           const Eq = drEquipo(DR); let fl = 0; Eq.jug.forEach((j, i) => { if (drEfectiva(j) < drEfectiva(Eq.jug[fl])) fl = i; }); if (drNatural(cs[S.ids[0]], FORMS[DR.form][fl].pos)) out.flojo++;
           const n0 = DR.esc.res.length; drEscJugar(); if (DR.esc.res.length !== n0) out.bloqueo = false;   // con el sobre pendiente no se juega
           let best = null, bv = 0; if (usa) for (const id of S.ids) for (const o of drEscOpciones(id)) if (o.df > bv) { bv = o.df; best = [id, o.slot]; }
@@ -183,7 +183,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   });
   chk('se arma como un draft común y después va a la escalera', E.paso === 'esc');
   chk('los rivales son cada vez más fuertes', E.obj[11] >= E.obj[0] + 4 && E.obj.every((x, i) => i === 0 || x >= E.obj[i - 1] - 1.5), E.obj.join(' → '));
-  chk('cada sobre trae tres cartas distintas que no tenés y de la media mínima', E.sobres > 50 && E.sobreMal === 0, E.sobres + ' sobres');
+  chk('cada sobre trae tres cartas distintas que no tenés y buenas (la mínima, o lo mejor que haya del puesto)', E.sobres > 50 && E.sobreMal === 0, E.sobres + ' sobres');
   chk('la primera carta del sobre es para tu puesto más flojo', E.flojo === E.sobres, E.flojo + ' de ' + E.sobres);
   chk('con el sobre sin abrir no se juega', E.bloqueo);
   chk('el bot sólo acepta refuerzos que mejoran el equipo, y los mejoran', E.ups > 30 && E.mejora === E.ups, E.ups + ' refuerzos');

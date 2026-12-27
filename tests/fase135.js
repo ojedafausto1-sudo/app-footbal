@@ -33,11 +33,11 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     await new Promise(res => cargarTemporada(2017, res)); aplicarTemporada(2017);
     const P = n => PLAYERS_DB.filter(r => r[1] === n).map(r => { const p = _filaAJugador(r); return { c: r[5], r: p.rat, v: p.val }; });
     const L = PLAYERS_DB.map(r => _filaAJugador(r).rat);
-    return { s: P('Luis Suárez').find(x => x.c === 'Barcelona'), a: P('Marko Arnautovic')[0], n91: L.filter(x => x >= 91).length };
+    return { s: P('Luis Suárez').find(x => x.c === 'Barcelona'), a: P('Marko Arnautovic')[0], n91: L.filter(x => x >= 90).length };
   });
   chk('Suárez 2017 (Barcelona) queda arriba de 88', r.s && r.s.r >= 88, r.s && `${r.s.r} (€${r.s.v}M)`);
   chk('Arnautovic 2017 queda abajo de Suárez', r.a && r.s && r.a.r < r.s.r, r.a && `${r.a.r} (€${r.a.v}M)`);
-  chk('2017 no se llena de 91', r.n91 >= 4 && r.n91 <= 30, r.n91 + ' jugadores');
+  chk('2017 no se llena de figuras de 90 (Fase 184)', r.n91 >= 3 && r.n91 <= 14, r.n91 + ' jugadores');
   const c = await pg.evaluate(async () => {
     await new Promise(res => { const s = document.createElement('script'); s.src = 'draft-cartas.js'; s.onload = res; document.head.appendChild(s); });
     const D = window.DRAFT_CARTAS, i = D.cols.indexOf('nombre'), a = D.cols.indexOf('anio'), md = D.cols.indexOf('media');
