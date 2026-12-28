@@ -54,7 +54,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184`, `fase185`, `fase186`, `fase187` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184`, `fase185`, `fase186`, `fase187`, `fase188` |
 
 ## Formato de `players-db.js`
 
@@ -13579,6 +13579,22 @@ colombianos) y no aparecía ninguno: el orden ponía primero a los de acá.
 - El técnico conoce a uno de cada tres de los que juegan en la región (`_visto187`): antes sólo nombraba gente de su liga. Y hay una oportunidad de afuera por semana (🌎).
 
 `tests/fase187.js`, **25 checks** (~50 s).
+
+## Fase 188 (v188): siendo DT te hablan como a un DT
+
+El presidente, con una captura del celular: *"me hablan como si fuera presidente y estoy en modo dt"* (el jefe de seguridad le contaba que un jugador "salió a criticar al técnico", que era él). Se jugaron seis
+carreras de DT anotando todo lo que llega: había unos 60 mensajes así, más las conferencias («Bancamos al técnico»), la Carpeta para firmar, «Despedir» en Cuerpo técnico y las decisiones del club que te preguntaban y contestaba él.
+
+- **Todo lo que entra pasa por un solo lugar**: `msg188` (celular), `txt188` (chats, «Lo último que pasó», ventanas). `MIO188` vale cuando el técnico sos vos (modo DT y presidente y DT a la vez); `DT188`, sólo en modo DT: con `null`
+  eso es del presidente y no te llega. Lo que no está en la tabla igual cambia «Presidente,» por «Profe,» (`voc188`). ⚠️ **Un mensaje nuevo que pida una decisión de presidente va a `DT188`**: si no, llega con «Profe,» y pidiendo algo que no podés hacer.
+- **Las decisiones**: multar, el suplente que se quiere ir y la fiesta son tuyas (`DIL188`) y al presidente le caen bien o mal; la barra, la cancha, el micro o los sueldos las toma él y te lo cuenta en un mensaje (`_CTA188`), sin ventana.
+  La oferta irrechazable por la figura no corre siendo DT: por un titular te pregunta (Fase 172).
+- **La prensa** le pregunta al técnico (`PRENSA188`, `repreg188`).
+- **Pantallas** (`pint188`, desde `modoUI`): sin Carpeta, sin contratar ni despedir técnicos, sin aprobación ni exigencias. En `HUBS`, `pres:1` saca la página del menú siendo DT.
+- La relación con el DT no se mueve siendo vos el técnico (`DTREL188`). Las ofertas de fin de temporada van con las otras (`presFinOfertas`): tenían botón de vender.
+- Los mensajes de una partida empezada se acomodan una vez (`dtLimpia188`, `G._dt188`).
+
+`tests/fase188.js`, **33 checks** (~20 s): dos temporadas enteras, y las 99 frases del código que empiezan con «Presidente».
 
 ## Deploy
 
