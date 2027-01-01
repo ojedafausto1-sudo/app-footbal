@@ -162,7 +162,7 @@ const apagar = () => new Promise(r => { srv.close(() => r()); sockets.forEach(s 
   const fm = await mp.evaluate(async () => { G.calendar.forEach(m => { if (m.friendly) m.played = true; });
     const m = G.calendar.find(x => !x.played); G.week = m.week; G.day = 7; startFullMatch(true);
     await new Promise(r => setTimeout(r, 1200)); try { fmCloseHelp(); } catch (e) {}
-    const bs = [...document.querySelectorAll('#fm-ov .fm-btns button')].map(x => x.getBoundingClientRect());
+    const bs = [...document.querySelectorAll('#fm-ov .fm-btns button')].map(x => x.getBoundingClientRect()).filter(x => x.width);   // desde la Fase 189 los demás están en el menú
     const msg = document.getElementById('fm-msg');
     const r = { alto: Math.min(...bs.map(x => x.height)), adentro: bs.every(x => x.right <= innerWidth), msg: getComputedStyle(msg).whiteSpace };
     try { fmClean(); } catch (e) {} try { document.getElementById('fm-ov').remove(); } catch (e) {} return r; });

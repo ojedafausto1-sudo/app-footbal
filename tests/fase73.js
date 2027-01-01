@@ -53,10 +53,10 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     return { fr, jugado: m.played, score: m.score, sinLiga: G.wins + G.draws + G.losses === pj0, semana: G.week > w0 };
   });
   chk('un amistoso jugado en el 11v11 se cierra como amistoso', !amis.fr || (amis.jugado && amis.sinLiga && amis.semana), JSON.stringify(amis));
-  await pg.evaluate(() => { localStorage.removeItem('dt_fm3dcamW'); G.day = 7; startFullMatch(true); });
+  await pg.evaluate(() => { localStorage.removeItem('dt_camW189'); G.day = 7; startFullMatch(true); });
   await pg.waitForTimeout(1500);
   const w = await pg.evaluate(() => { const r = { on: _FM3.on, modo: _FM3.modo }; try { fmQuit(); } catch (e) {} document.getElementById('fm-ov')?.remove(); closeMod(); return r; });
-  chk('mirando, la cámara arranca en la de TV', w.modo === 'tv', JSON.stringify(w));
+  chk('mirando, la cámara arranca en la lateral de cerca', w.modo === 'lat', JSON.stringify(w));
 
   console.log('\n═══ NEGOCIACIÓN ═══');
   const ng = await pg.evaluate(() => {

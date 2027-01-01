@@ -54,7 +54,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184`, `fase185`, `fase186`, `fase187`, `fase188` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184`, `fase185`, `fase186`, `fase187`, `fase188`, `fase189` |
 
 ## Formato de `players-db.js`
 
@@ -13595,6 +13595,25 @@ carreras de DT anotando todo lo que llega: había unos 60 mensajes así, más la
 - Los mensajes de una partida empezada se acomodan una vez (`dtLimpia188`, `G._dt188`).
 
 `tests/fase188.js`, **33 checks** (~20 s): dos temporadas enteras, y las 99 frases del código que empiezan con «Presidente».
+
+## Fase 189 (v189): la cámara baja de atrás, los botones con dibujo y la cancha de cerca
+
+El presidente, con diez videos (un juego de celular, un futsal, uno de "doce palabras" de gráficos, otros): *"seguir mejorando cómo se ve, que se asemeje más a esto el modo jugable, las situaciones y la simulación"*.
+Comparado foto contra foto, **lo que nos separaba no eran los jugadores: era la cámara**, alta y de costado: medían un décimo de la pantalla y no se veía ni el arco ni el cielo. Se tomó la técnica y el género; los dibujos, el marcador y los nombres son propios.
+
+- **⚠️ Es todo dibujo**: el arnés da los mismos partidos que la 188. Banderas `FM189` (cámara y pantalla) y `FM189G` (imagen).
+- **Cámara `atras`** (`fm189Cam`, la que arranca jugando y en las jugadas clave): a 11 m y 4 de alto, mirando al arco rival. **El stick sale de hacia dónde mira** (`_FM3.yaw189` en `fm3DEntrada`). Defendiendo se aleja; cerca de tu arco se
+  va para atrás por arriba de la primera fila; en el córner y el lateral va detrás del que saca. Mirando arranca `lat` (la lateral, más baja y cerca). Las preferencias viven en `dt_camJ189` / `dt_camW189` (claves nuevas: la elegida antes no tapa ésta).
+- **Botones** (`_ICO189`, `fm189Botones`): Remate, Pase, Al hueco, Regate y Pique; sin la pelota, Presionar, Cambiar, Barrer. ⚠️ El dibujo sale del TEXTO de `fm-capA…`: si agregás un nombre, sumale su ícono; «—» lo esconde. En la compu cada uno muestra su tecla.
+  Regate es el doble toque de siempre (`_autoPReq`) y Pique, `keys.sprint` con el aire que queda alrededor.
+- **Un solo botón arriba** (☰, `fm189Menu`) con las otras nueve opciones; abrirlo frena el partido. ⚠️ Una opción nueva lleva `data-t` con su nombre.
+- Marcador con escudos y siglas (`sig189`), tarjeta del que manejás con **nota en vivo** (`fm189Nota`, sale de la planilla de la 182), cartel del gol con distancia y velocidad, y **los carteles de la cancha** muestran el resultado y gritan el gol (`fm189Leds`).
+- **Imagen**: pasto más claro y parejo; **hojas** cerca de la cámara (`e3dHojas189`, 12.100 matas en una placa que no se desliza); cielo con nubes (`e3dCielo189`); la sombra de la tribuna también cae sobre los jugadores (`uSom`, lee la lámina de `piso9`); pasto que salta (`fm189Vuela`).
+- Medido sin placa de video, acostado: el cuadro pasa de 84 a 161 ms en calidad alta y de 70 a 103 en liviana (se ve más tribuna y los jugadores son más grandes); parado, igual que antes. Por eso la liviana ahora saca las hojas y las nubes y dibuja la gente a grandes rasgos (`_LI189`).
+- Jugador en pantalla: 26% del alto acostado (antes ~10) y 11% parado.
+- 🛑 Sin medir en un celular de verdad.
+
+`tests/fase189.js`, **28 checks** (~20 s).
 
 ## Deploy
 

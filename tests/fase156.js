@@ -17,7 +17,7 @@ async function partido(b, o = {}) {
     Math.random = _rng(77); document.getElementById('teamSelect').style.display = 'none'; startGame(club || 'boca'); autoFill(); try { preseasonSaltear(); closeMod(); } catch (e) { }
     G.calendar.forEach(x => { if (x.friendly || /Amistoso/.test(x.comp || '')) x.played = true; }); const nx = G.calendar.find(x => !x.played && x.home === G.teamName); G.week = nx.week; G.day = 7;
     window.fmHora143 = () => hora || 'noche'; window.weatherPick = () => { window.matchWeather = 'soleado'; return 'soleado'; }; window.matchWeather = 'soleado';
-    if (set) (0, eval)(set); localStorage.setItem('dt_fm3dcamW', cam || 'tv');
+    if (set) (0, eval)(set); localStorage.setItem('dt_camW189', cam || 'tv');
     const oI = window.fmInit; window.fmInit = function () { Math.random = _rng(4242); return oI.apply(this, arguments); };
     window.requestAnimationFrame = cb => { if (!window._arm) { window._arm = 1; cb(performance.now()); window._arm = 0; } return 0; };
     startFullMatch(true);

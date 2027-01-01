@@ -304,7 +304,7 @@ const ARRANCAR = (watch) => {
   await pg.evaluate(() => { try { fmClean(); } catch (e) { } FM = null; document.getElementById('fm-ov')?.remove(); closeMod(); });
 
   console.log('\n═══ EL 3D ═══');
-  await pg.evaluate(() => { localStorage.setItem('dt_fm3d', '1'); localStorage.setItem('dt_fm3dcam', 'tv');
+  await pg.evaluate(() => { localStorage.setItem('dt_fm3d', '1'); localStorage.setItem('dt_camJ189', 'tv');
     const d = G.calendar.find(x => !x.played); G.week = d.week; G.day = 7; window.matchWeather = 'soleado'; startFullMatch(false); });
   await pg.waitForTimeout(800); await pg.evaluate(() => fmCloseHelp());
   await pg.waitForFunction(() => typeof _FM3 !== 'undefined' && _FM3.on && _FM3.E && _FM3.J, null, { timeout: 60000 });

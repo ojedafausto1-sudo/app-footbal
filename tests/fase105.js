@@ -175,7 +175,7 @@ const ARRANCAR = (watch) => {
   await pg.evaluate(() => { try { fmQuit(); } catch (e) { } try { fmClean(); } catch (e) { } FM = null; document.getElementById('fm-ov')?.remove(); closeMod(); });
 
   console.log('\n═══ LA CANCHA 3D ═══');
-  await pg.evaluate(() => { localStorage.setItem('dt_fm3d', '1'); localStorage.setItem('dt_fm3dcam', 'cerca'); localStorage.setItem('dt_replay', '0');
+  await pg.evaluate(() => { localStorage.setItem('dt_fm3d', '1'); localStorage.setItem('dt_camJ189', 'cerca'); localStorage.setItem('dt_replay', '0');
     const d = G.calendar.find(x => !x.played); G.week = d.week; G.day = 7; window.matchWeather = 'soleado'; startFullMatch(false); });
   await pg.waitForTimeout(800); await pg.evaluate(() => fmCloseHelp());
   await pg.waitForFunction(() => typeof _FM3 !== 'undefined' && _FM3.on && _FM3.E, null, { timeout: 60000 });
@@ -189,7 +189,7 @@ const ARRANCAR = (watch) => {
     o.texturas = tex.size; o.noSrgb = [...tex].filter(t => t.colorSpace !== T.SRGBColorSpace).length;   // la sombra (sólo alfa) queda afuera
     o.redes = mallas.filter(m => m.material && m.material.map && m.material.map.wrapS === T.RepeatWrapping && m.material.transparent && m.material.side === T.DoubleSide).length;
     o.carteles = mallas.filter(m => m.material && m.material.map === E.pub).length;
-    o.cielo = mallas.some(m => m.material && m.material.side === T.BackSide && m.material.vertexColors);
+    o.cielo = mallas.some(m => m.material && m.material.side === T.BackSide && (m.material.vertexColors || m.material.type === 'ShaderMaterial'));
     o.gente = mallas.some(m => m.name === 'gente143') || mallas.some(m => m.isInstancedMesh && typeof m.material.onBeforeCompile === 'function' && m.material.customProgramCacheKey() === 'hinchas105');
     const t0 = E.hinchas.uT.value, off0 = E.pub.offset.x;
     // 0 Math.random al dibujar

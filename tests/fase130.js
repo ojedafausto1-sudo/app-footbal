@@ -315,7 +315,7 @@ function cuerpo(src, nombre) {
 
   console.log('\n═══ 8 · EL 3D ═══');
   await pg.evaluate(() => { try { fmClean(); } catch (e) { } FM = null; document.getElementById('fm-ov')?.remove(); closeMod();
-    localStorage.setItem('dt_fm3d', '1'); localStorage.removeItem('dt_fm3dcam');
+    localStorage.setItem('dt_fm3d', '1'); localStorage.removeItem('dt_camJ189');
     const d = G.calendar.find(x => !x.played); G.week = d.week; G.day = 7; startFullMatch(false); });
   await pg.waitForTimeout(800); await pg.evaluate(() => fmCloseHelp());
   await pg.waitForFunction(() => typeof _FM3 !== 'undefined' && _FM3.on && _FM3.E && _FM3.J, null, { timeout: 60000 });
@@ -368,7 +368,7 @@ function cuerpo(src, nombre) {
     o.bf = malos;
     return o;
   });
-  chk('jugando, la cámara arranca en la lateral (DLS)', D8.cam === 'dls', D8.cam);
+  chk('jugando, la cámara arranca atrás del que juega (Fase 189)', D8.cam === 'atras', D8.cam);
   chk('en los últimos 30 m la cámara se acerca 12-15%', D8.zk[0] < 0.05 && D8.zk[1] > 0.95 && D8.zoom > 0.10 && D8.zoom < 0.16, `zk ${D8.zk.join('→')} · ${(D8.zoom * 100).toFixed(1)}%`);
   chk('el arco de potencia aparece al cargar, crece y se va al soltar', D8.arco[0] > 0 && D8.arco[1] > D8.arco[0] && D8.arco[1] === 24 && D8.arco[2] === 0, D8.arco.join(' · '));
   chk('el aro punteado marca al receptor sugerido (y no se ve defendiendo)', D8.rx && D8.rxDef);

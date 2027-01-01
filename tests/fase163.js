@@ -19,7 +19,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     const p = await b.newPage({ viewport: { width: o.w || 640, height: o.h || 360 } });
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load/.test(m.text())) errs.push(m.text().slice(0, 200)); });
     if (o.sin) await p.route('**/mov3d.js', r => r.abort());
-    await p.addInitScript(() => { localStorage.clear(); localStorage.setItem('dt_fondo3d', '0'); localStorage.setItem('dt_cine', '0'); localStorage.setItem('dt_fm3dcamW', 'dls'); });
+    await p.addInitScript(() => { localStorage.clear(); localStorage.setItem('dt_fondo3d', '0'); localStorage.setItem('dt_cine', '0'); localStorage.setItem('dt_camW189', 'dls'); });
     await p.goto(F);
     await p.evaluate(({ set }) => {
       const rng = s => { let a = s >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
