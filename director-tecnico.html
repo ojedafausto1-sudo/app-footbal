@@ -31679,7 +31679,7 @@ function fmCtrl(dt){
           // continua (de palo a palo), con el mismo error que antes según el TIR
           const cal=Math.max(0,Math.min(1,(shotAttr-55)/40));
           const cerca=Math.max(0.42,Math.min(1.25,dist/(f.VW*0.20)));
-          off=Math.max(-1,Math.min(1,lat))*GMh*0.82+(Math.random()*2-1)*GMh*(0.24-cal*0.13)*cerca;
+          off=(FM192.on?Math.sign(lat)*(0.42+0.44*Math.min(1,Math.abs(lat))):Math.max(-1,Math.min(1,lat))*0.82)*GMh+(Math.random()*2-1)*GMh*(0.24-cal*0.13)*cerca;
         } else if(Math.abs(lat)>0.25){
           const cal=Math.max(0,Math.min(1,(shotAttr-55)/40));
           const cerca=Math.max(0.42,Math.min(1.25,dist/(f.VW*0.20)));
@@ -32818,10 +32818,11 @@ var FM192={ on:true,
   pique:0.42,                     // lo que le queda de velocidad al pelotazo cuando pica (era 0,62: rodaba 12 metros más)
   llega:2.2, llegaF:1.7, mano:0.22,   // jugando vos: a qué velocidad le llega el pase raso y el filtrado (px/paso), y cuánto corrige el joystick al que va a recibir
   tapada:330, arribaD:230,        // jugando vos: cuánto le resta a un compañero tener a uno que corta el pase, y desde qué distancia sale por arriba
-  gk:{cuerpo:0.985, d:[0.95,1.55], medio:0.06, cae:0.30, min:0.05},   // m de estirada: hasta ahí la saca siempre · desde ahí depende de él; y cuánto pierde por metro
-  palo:1.30,                      // los remates buscan más el rincón: al medio ya no entran
+  gk:{cuerpo:0.985, d:[0.95,1.55], medio:-0.25, cae:0.45, min:0.05},   // m de estirada: hasta ahí la saca siempre · desde ahí depende de él; y cuánto pierde por metro
+  palo:1.55,                      // los remates buscan más el rincón: al medio ya no entran
   airePx:95, manosMax:200, sacaT:16,   // el arquero con la pelota en las manos: a cuánto lo dejan (px), cuánto espera con uno encima, y cuánto tarda en poder tocarla el rival
-  segundo:1.9, marcaY:0.45, junta:0.34 };
+  queda:0.62, acomp:0.84,         // atacando: hasta dónde sube el lateral del otro lado y el de la jugada (parte del camino a la pelota)
+  cambio:13, segundo:1.9, marcaY:0.45, junta:0.34 };
 function fm192Linea(f,team,players,aR,B){
   const K=FM192, C=f._li192||(f._li192={}), h=C[team]; if(h&&h.a===aR&&f.ticks>=h.t&&f.ticks-h.t<3) return h;
   const M=fmPxM, s=aR?1:-1, own=aR?f.leftGL:f.rightGL, mid=f.VH/2, H=fm171Orden(f,team,players,aR), b=f.ball, bD=Math.abs(b.x-own)/M, L=[], R=[];
@@ -32903,7 +32904,7 @@ const MS182=26.4*0.0093*0.0093/(0.55*0.55), VS182=26.4*0.0093/0.55;   // m/s² y
 // entonces se la lleva para el costado, se toca atrás, no se la juega al hueco y el
 // arquero sale más en corto. De contra, no. Con menos ataques se remata más seguido.
 var FM186M={ on:true,
-  lag:5, lagH:4, lagHasta:16, lagTr:30, lagTrC:300, lagRiv:60, lado:-0.1, paso:0.5, lejosAtras:0.04, atras:60, gkCorto:0.22, tiro:1.5, gk:0.09, gkHum:0, gkRiv:0, hueco:0.25, largo:0.25, pica:0.3 };
+  lag:5, lagH:4, lagHasta:16, lagTr:30, lagTrC:300, lagRiv:60, lado:-0.1, paso:0.5, lejosAtras:0.04, atras:60, gkCorto:0.22, tiro:3.0, gk:0.09, gkHum:0, gkRiv:0.10, hueco:0.25, largo:0.25, pica:0.3 };
 const lin182=(a,x)=>a[0]+(a[1]-a[0])*cl142((x-50)/45,-0.35,1.12);
 function fm182Cal(p){ const k=(p.attrs&&p.attrs.pac)+'|'+(p.attrs&&p.attrs.dri)+'|'+(p.attrs&&p.attrs.phy)+'|'+p.alt; if(p._k182===k) return; p._k182=k; const K=FM182, c=(p.alt||180)-180;
   p._a182=lin182(K.arr,at142(p,'pac'))*(1-c*0.004); p._f182=lin182(K.fre,at142(p,'phy')*0.5+at142(p,'dri')*0.5)*(1-c*0.003); p._g182=lin182(K.lat,at142(p,'dri')*0.75+at142(p,'pac')*0.25)*(1-c*0.007); }
@@ -33885,7 +33886,7 @@ function fm153Cambio(f){
   if(f.poss===cur||T-(f._swT||-99)<K.cambioCada) return;
   const own=f.myAttRight?f.leftGL:f.rightGL, s=f.myAttRight?1:-1, riv=f.possSide==='opp', q=b.air>9?b.air-8:riv?9:12;
   let x=b.x+b.vx*q, y=b.y+b.vy*q; if(riv&&f.poss) x-=s*24;
-  const cs=p=>Math.hypot(p.x-x,p.y-y)/(0.75+at142(p,'pac')/280)+(riv&&(p.x-b.x)*s>20?95:0)+(p._desT>8||p._tiradoT>0?120:0);
+  const cs=p=>Math.hypot(p.x-x,p.y-y)/(0.75+at142(p,'pac')/280)+(riv&&(p.x-b.x)*s>20?95:0)+(p._desT>8||p._tiradoT>0?120:0)+(FM192.on&&riv&&p!==cur&&p._r192<FM192.rango&&p._l192?Math.max(0,(b.x-p._l192[0])*s/fmPxM-FM192.sale)*FM192.cambio:0);   // Fase 192: lejos del fondo te da un volante, no te saca un central de la línea
   const c0=cur._sentOff||cur.isGK?1e9:cs(cur); let m=-1, md=1e9; f.my.forEach((p,i)=>{ if(p.isGK||p._sentOff||i===f.ctrl) return; const c=cs(p); if(c<md){ md=c; m=i; } });
   if(m<0||md>c0-(f.keys.z&&c0<150?110:K.cambioGana)) return;
   f.ctrl=m; f._swT=T; f._cont130=0;
@@ -35084,6 +35085,8 @@ function fmAI(p,team,idx,dt){
     if(FM142.on&&FM146.on){ const _ad=fm146Ade(f,p,team); tx=fm146Tope(f,team,tx); if(_ad>4){ fmMove(p,tx-dirF*20-p.x,(ty-p.y)*0.35,dt,FM146.vuelve); p.x=Math.max(p.r,Math.min(f.VW-p.r,p.x)); p.y=Math.max(p.r,Math.min(f.VH-p.r,p.y)); return; } }
     const _sube8=FM148.on&&(isAttacker||isMid&&p.role!=='MCD')&&ballPct>(FM155.on?FM155.sube:FM148.sube)&&(tx-p.x)*dirF>(FM155.on?isMid?FM155.medM:FM155.subeM:FM148.subeM)*fmPxM; if(_sube8){ acc2=Math.max(acc2,FM155.on?FM155.subeAcc:FM148.subeAcc); if(!FM171.on&&FM154.on&&ballPct>(FM155.on?FM155.pique:FM154.acompP)&&!(FM155.on&&FM155.calma&&(isMid||f._es155&&f._es155[team]&&f._es155[team].v&&f.ticks-f._es155[team].t<20))) pide153(p); }   // Fase 148: acompañan la jugada
     const _acomp=FM155.on&&FM154.on&&(isDef||p.role==='MCD')&&!vaAlArea&&(tx-p.x)*dirF>FM155.defM*fmPxM&&ballPct>FM155.defDesde; if(_acomp) acc2=Math.max(acc2,FM155.defAcc);   // Fase 155: la defensa sube con el equipo
+    // Fase 192: atacando, el lateral del otro lado se queda: subían los dos y cada contra encontraba media cancha vacía
+    if(FM192.on&&p._r192<FM192.rango&&p._l192&&!(p._ord&&p._ord.sube>0)&&supRank!==0){ const _bD=Math.abs(b.x-ownGX), _ot=Math.abs(b.y-mid)>120?Math.sign(p.hy-mid)!==Math.sign(b.y-mid):p._r192>1.7&&p.hy>mid, _tp=_bD*(_ot?FM192.queda:FM192.acomp); if((tx-ownGX)*dirF>_tp) tx=ownGX+dirF*_tp; }
     if(FM171.on&&FM142.on) fm171Va(p,tx-p.x+sepX*0.6,ty-p.y+sepY*0.6,dt,acc2,(tx-p.x)*dirF,ballPct,bd,vaAlArea,isDef||p.role==='MCD',_trans146,FM171.conOrd?ordContra(f,ordT(f,team),team):0); else
     if(FM142.on) fm142Ir(p,tx-p.x+sepX*0.6,ty-p.y+sepY*0.6,dt,acc2,_acomp||vaAlArea||supRank>=0&&supRank<2||(_trans146&&(isAttacker||isMid))||_sube8); else
     fmMove(p,tx-p.x+sepX*0.6,ty-p.y+sepY*0.6,dt,acc2);
