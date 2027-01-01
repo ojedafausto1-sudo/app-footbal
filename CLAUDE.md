@@ -48,13 +48,13 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `draft-cartas.js` + `tools/draft-cartas.js` | Las 9.104 cartas del modo Draft (Fase 113, regeneradas en la 135 con `v:3`), **generadas**: `node tools/draft-cartas.js` las saca con las medias del juego de cada temporada. No se editan a mano (los índices son el código de un equipo) |
 | `trayectorias.js` + `tools/trayectorias.js` | Los ex clubes de los 12.721 jugadores de la base de hoy que pasaron por 2+ clubes o salieron de una cantera (Fase 136), **generados** cruzando las temporadas históricas: `node --max-old-space-size=4096 tools/trayectorias.js`. Se carga a demanda al arrancar una partida (0,9 MB) |
 | `jugador3d.js` + `tools/jugador3d.js` | El jugador 3D (Fase 140), **generado**: un cuerpo propio esculpido con cuentas (SDF → malla → huesos). `node tools/jugador3d.js` lo rehace en ~15 s (`--rapido` para probar). No se edita a mano |
-| `mov3d.js` + `tools/movimientos.js` | Cuatro minutos de movimientos de personas reales (Fase 162), **generado** desde las capturas de la Carnegie Mellon (uso libre, piden nombrarlos) |
+| `mov3d.js` + `tools/movimientos.js` | Cinco minutos de movimientos de personas reales (Fase 162), **generado** desde las capturas de la Carnegie Mellon (uso libre, piden nombrarlos) |
 | `three.min.js` | three.js r160, **local** (el juego no pide nada por red). Se carga recién cuando hace falta 3D (Fase 71) |
 | `sw.js` + `manifest.webmanifest` | Service worker e instalación: el juego se guarda en el celular y abre **sin internet** (Fase 79). Subí `DT_VER` en cada deploy |
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184`, `fase185`, `fase186`, `fase187`, `fase188`, `fase189`, `fase190` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184`, `fase185`, `fase186`, `fase187`, `fase188`, `fase189`, `fase190`, `fase191` |
 
 ## Formato de `players-db.js`
 
@@ -13630,6 +13630,21 @@ El presidente, sobre la 189 (que salió junto con ésta): *"lo que yo quería qu
 - ⚠️ Para mirar movimiento: una tira de cuadros de cerca con reloj falso, como hace el test. Una foto suelta engaña.
 
 `tests/fase190.js`, **14 checks** (~1 minuto).
+
+## Fase 191 (v191): el arquero en guardia, los saltos y los gestos
+
+El presidente, con un video de un juego de barrio: *"ahora los movimientos de los jugadores tienen que ser más naturales, los del arquero también"*. Se filmaron los mismos gestos en el nuestro, de cerca, y se compararon
+cuadro por cuadro. **Es todo dibujo** (`FM191`, `on:false` lo apaga): el partido es el mismo.
+
+- **`mov3d.js` tiene capturas nuevas al final** (las de antes no se movieron): tag 4 saltos (`act`: clavados al momento en que están más arriba), 5 en guardia, 6 parado esperando. Para sumar una, al final de la lista `L`.
+- **El arquero trotaba de costado como uno de campo.** Con la pelota a menos de 27 m (también en el penal, el tiro libre y el córner) está en guardia: agachado, de frente a la pelota, las manos afuera (`J.md191=5`).
+- **El cabezazo salía de golpe** (subía 73 cm sin agacharse). `fm191Mira` anota con 38 ticks de anticipación quién va a saltar (`p._pre191`, sólo para el dibujo): se agacha, sube 50 cm, le da con la frente y amortigua.
+- **Dos tirones viejos del arquero**: si la pelota salía mientras estaba en el aire, se paraba en una décima de segundo (ahora termina de caer y se levanta); y cuando el motor corregía el momento de la atajada, el cuerpo saltaba un metro y medio.
+- El pecho cede y acompaña la pelota, la volea es una patada de verdad con la pierna a la altura de la pelota, la barrida se levanta por la rodilla, el festejo de rodillas tiene tres tiempos y el que está parado cambia el peso y acomoda los pies.
+- ⚠️ La pelota dibujada quedaba en NaN si aparecía ya en el aire (`b._d3` sin `g0`).
+- Sin las capturas nuevas (un `mov3d.js` viejo) anda con los movimientos de antes.
+
+`tests/fase191.js`, **23 checks** (~20 s). 🛑 Sin medir en un celular de verdad.
 
 ## Deploy
 
