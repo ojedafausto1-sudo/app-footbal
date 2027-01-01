@@ -27847,7 +27847,7 @@ function fmAim(f,p,shotAttr,gk,mid,anchoFactor,dist){
   // más adentro y el crack afina de verdad.
   // Medido: de los remates que le ganaban al arquero, la mitad se iba igual
   // afuera — apuntaban demasiado al palo y con demasiada dispersión.
-  const palo = GH*(anchoFactor===undefined?0.46:anchoFactor*0.57);
+  const palo = GH*(anchoFactor===undefined?0.46:anchoFactor*0.57)*(FM192.on?FM192.palo:1);
   const disp = GH*(0.21-cal*0.12)*cerca;
   return lado*palo + (Math.random()*2-1)*disp;
 }
@@ -27923,7 +27923,7 @@ function fmBodyBall(p,b,team){
     // a cruzar la línea, así que con la pelota a 390 px (medido) ya la
     // "embolsaba" y aparecía en sus manos desde 15 metros.
     const _llego=Math.abs(b.x-p.x)<p.r+26+Math.abs(b.vx)*2.2;
-    if((vaAlArco?(estirada<reachG&&_llego):dG<p.r+26)&&b.air<=6&&(towardGoal||power<3.5)&&!(_hGK131>fm147GKalto(p))){
+    if((vaAlArco?(estirada<reachG&&_llego):dG<p.r+26)&&(b.air<=6||FM192.on&&_rem131)&&(towardGoal||power<3.5)&&!(_hGK131>fm147GKalto(p))){
       const ref=(p.attrs&&(p.attrs.REF||p.attrs.ATA||p.rat))||70;
       const _h106=fmAlturaM(b.air||0,b._air0||0);     // Fase 106: a qué altura la agarra (sólo para el dibujo)
       // ANTES: tope 0.66 y −0.05 por cada punto de potencia. Un arquero de 75
@@ -27971,7 +27971,7 @@ function fmBodyBall(p,b,team){
                     - (FM147.on&&f._fmScorer&&(shooter==='my'?f.my:f.opp).indexOf(f._fmScorer)>=0?(at142(f._fmScorer,'sho')-FM147.tiroC)*FM147.tiroGK:0)
                     - (FM146.on&&!FM.watch&&!FM._auto&&shooter==='my'?h155('humG'):0)
                     - (_rem131?FM131.altoAtaja*Math.max(0,_hGK131-FM131.altoDesde):0)));   // Fase 131: el ángulo de arriba cuesta
-      if(Math.random()>=llega*(f._clv&&shooter==='my'&&FM186.gk[f._clv.tipo]||1)){
+      if(Math.random()>=(FM192.on?fm192Ataja(llega+lejos*0.26,estirada/23.5,power):llega)*(f._clv&&shooter==='my'&&FM186.gk[f._clv.tipo]||1)){
         b.isShot=null; b._hL=_hL131;                    // se le escapó: sigue de largo (con su altura)
         // ═══ Y NO SE LA PUEDE VOLVER A AGARRAR ═══
         // Sin esto, al tick siguiente la pelota seguía dentro de su alcance,
@@ -30330,7 +30330,7 @@ function fmAlturaM(air,air0){
   const H=T<=16?0.05*T+0.1:Math.min(11,2.2*T*T/(52*(T-13)));
   return 4*H*u*(1-u);
 }
-function fmPatea(p){ if(FM&&FM.ball) FM.ball._sotT=0; if(!p)return; p._kickT=9; const f=FM; if(f){ p._ut165=f.ticks; p._uk165='pie'; (f._kq||(f._kq=[])).push(p); if(f.ball){ f.ball._spin=0; f.ball._hL=null; f.ball._fk142=null; } } }   // Fase 109: cada patada nueva borra la comba (Fase 131: y la altura del remate)   // Fase 109: cada patada nueva borra la comba
+function fmPatea(p){ if(FM&&FM.ball) FM.ball._sotT=0; if(!p)return; p._kickT=9; const f=FM; if(f){ if(FM192.on&&f._gkPass&&f._gkPass.gk!==p) f._gkPass=null;   /* Fase 192: le pegaron de nuevo: el arquero puede atajar ésta */ p._ut165=f.ticks; p._uk165='pie'; (f._kq||(f._kq=[])).push(p); if(f.ball){ f.ball._spin=0; f.ball._hL=null; f.ball._fk142=null; } } }   // Fase 109: cada patada nueva borra la comba (Fase 131: y la altura del remate)   // Fase 109: cada patada nueva borra la comba
 function fmToqueAereo(p){ const f=FM; if(f&&p)(f._kqA||(f._kqA=[])).push(p); }
 function fmToqueArquero(p,h){ const f=FM; if(!f||!p)return; p._toqK=TOQ106.atrapa; p._toqT=f.ticks; if(!p._dvT0||f.ticks-p._dvT0>(p._dvTc||0)+6) p._dvH=h; }
 function _fm106Rel(f,txt,fuerte){
@@ -31045,6 +31045,7 @@ function fmTick(dt){
     f.opp.forEach(q=>{if(q===_no153||_fu(q))return;const d=Math.hypot(q.x-f.ball.x,q.y-f.ball.y);if(d<bd0&&d<_al(q)&&!(_pasa&&fm147Escapa(f,q,'opp'))){bd0=d;f.poss=q;f.possSide='opp';}});
     // Fase 142: el que la lleva la sigue teniendo aunque el marcador esté más cerca de la pelota
     if(FM142.on&&f._due142&&f._due142._cb&&f.ticks-f._due142._cb.u<6&&f.poss!==f._due142&&Math.hypot(f._due142.x-f.ball.x,f._due142.y-f.ball.y)<46){ f.poss=f._due142; f.possSide=f.my.indexOf(f.poss)>=0?'my':'opp'; }
+    if(FM192.on&&f._gkHold&&f._gkHold.gk){ f.poss=f._gkHold.gk; f.possSide=f.my.indexOf(f.poss)>=0?'my':'opp'; }   // Fase 192: en las manos es de él, aunque haya uno más cerca
     f._due142=f.poss;
     if(f.ball.air>2||fm164Alta(f.ball)){f.poss=null;f.possSide=null;}
     // ═══ LA POSESIÓN NO SE CORTA MIENTRAS LA PELOTA VIAJA ═══
@@ -31075,7 +31076,7 @@ function fmTick(dt){
       if(dd<minD){const push=(minD-dd)*0.45,px=dx/dd*push,py=dy/dd*push;a.x+=px;a.y+=py;c.x-=px;c.y-=py;}
     }
   }
-  fm145Espacio(f,dt);
+  fm145Espacio(f,dt); fm192Manos(f,dt);
   fm182Peso(f,dt);                  // Fase 182: nadie cambia de velocidad más de lo que le da el cuerpo
   allP.forEach(p=>{p.x=Math.max(p.r,Math.min(f.VW-p.r,p.x));p.y=Math.max(p.r,Math.min(f.VH-p.r,p.y));});
   f.my.forEach(p=>{ if(fmBodyBall(p,f.ball,'my')) fm165Toco(p,'cuerpo'); });     // Fase 165: quién la tocó último
@@ -31510,7 +31511,8 @@ function fmCtrl(dt){
   // SOBRE el jugador que controlás (en modo mirar son 7 entre los dos) y 30-48
   // tiros libres a favor: el partido se cortaba todo el tiempo.
   const robada=b._quiteDe===p&&f.ticks-(b._quiteT||-99)<16;
-  let hasBall=bd<=KICK_R&&!(b.air>2)&&!robada;
+  const _suya=FM192.on&&f._gkHold&&f._gkHold.gk&&f._gkHold.gk!==p||FM192.on&&f._saca192&&f.ticks-f._saca192.t<FM192.sacaT&&f.my.indexOf(f._saca192.gk)<0;   // Fase 192: la tiene agarrada el arquero: no se la saca nadie
+  let hasBall=bd<=KICK_R&&!(b.air>2)&&!robada&&!_suya;
 
   // === INPUT: joystick analógico (dirección + magnitud) o teclado ===
   let ix=k.rt-k.lf,iy=k.dn-k.up,mag=(ix||iy)?1:0;
@@ -32382,7 +32384,7 @@ function fmArqueroSaca(p,team,idx,modo){
       const pr=(m.x-b.x)*ux+(m.y-b.y)*uy; if(pr<14||pr>d+30)continue;
       const pe=Math.abs((m.x-b.x)*uy-(m.y-b.y)*ux);
       if(Math.max(0,pe-26)/Math.max(0.7,m.spd||1.5)<pr/vel+4)corta++; }
-    if(d>110&&d<fw*0.36&&adel<fw*0.50&&rivCerca>165&&!corta){
+    if(d>110&&!(FM192.on&&rivals.some(o=>!o.isGK&&!o._sentOff&&Math.hypot(o.x-b.x,o.y-b.y)<130&&((o.x-b.x)*ux+(o.y-b.y)*uy)>0.3*Math.hypot(o.x-b.x,o.y-b.y)))&&d<fw*0.36&&adel<fw*0.50&&rivCerca>165&&!corta&&!(FM192.on&&fm192Corta(b,t.x+(t.vx||0)*8,t.y+(t.vy||0)*8,rivals.filter(o=>!o.isGK)))){
       const banda=Math.abs(t.y-mid)/(f.VH/2);
       corto.push({t,i,d,sc:rivCerca*0.15+banda*40-d*0.04+adel*0.05+Math.random()*25});
     }
@@ -32427,7 +32429,7 @@ function fmArqueroSaca(p,team,idx,modo){
   b.isShot=null;b._hL=null;
   // la suelta de verdad y no vuelve a agarrar su propio saque
   if(f._gkHold&&f._gkHold.gk===p) f._gkHold=null;
-  f._gkPass={gk:p,until:f.ticks+30};
+  f._gkPass={gk:p,until:f.ticks+30}; if(FM192.on) f._saca192={gk:p,t:f.ticks};
   f._lastTouch=team; f._lastPasser={team,i:idx};
   fmPatea(p); p._saqueCorto=0; fmSndKick(tipo==='corto'?0.4:0.7);
   if(tipo!=='despeje') fmStat(team,'pass');
@@ -32816,6 +32818,9 @@ var FM192={ on:true,
   pique:0.42,                     // lo que le queda de velocidad al pelotazo cuando pica (era 0,62: rodaba 12 metros más)
   llega:2.2, llegaF:1.7, mano:0.22,   // jugando vos: a qué velocidad le llega el pase raso y el filtrado (px/paso), y cuánto corrige el joystick al que va a recibir
   tapada:330, arribaD:230,        // jugando vos: cuánto le resta a un compañero tener a uno que corta el pase, y desde qué distancia sale por arriba
+  gk:{cuerpo:0.985, d:[0.95,1.55], medio:0.06, cae:0.30, min:0.05},   // m de estirada: hasta ahí la saca siempre · desde ahí depende de él; y cuánto pierde por metro
+  palo:1.30,                      // los remates buscan más el rincón: al medio ya no entran
+  airePx:95, manosMax:200, sacaT:16,   // el arquero con la pelota en las manos: a cuánto lo dejan (px), cuánto espera con uno encima, y cuánto tarda en poder tocarla el rival
   segundo:1.9, marcaY:0.45, junta:0.34 };
 function fm192Linea(f,team,players,aR,B){
   const K=FM192, C=f._li192||(f._li192={}), h=C[team]; if(h&&h.a===aR&&f.ticks>=h.t&&f.ticks-h.t<3) return h;
@@ -32856,6 +32861,21 @@ function fm192Recibe(f,p,ix,iy,mag){
 function fm192Corta(b,x,y,V){
   const dx=x-b.x, dy=y-b.y, d=Math.hypot(dx,dy)||1, ux=dx/d, uy=dy/d, v=FM192.llega+d*0.0112;
   return V.some(o=>{ if(o._sentOff||o._tiradoT>0||o._desT>12) return false; const q=(o.x-b.x)*ux+(o.y-b.y)*uy; if(q<6||q>d-10) return false; const pe=Math.abs((o.x-b.x)*uy-(o.y-b.y)*ux); return Math.max(0,pe-24)/((o.spd||1.6)*0.8)+(pe>24?5:0)<=fm192T(q,v); });
+}
+// ¿Llega el arquero? Manda cuánto se tiene que estirar. Antes era un dado casi igual para la que iba al
+// cuerpo que para la del rincón: jugando vos, la mitad de los goles le pasaban a menos de un metro, o sea
+// por adentro. Al cuerpo la saca; al rincón, mucho menos que antes.
+function fm192Ataja(p,d,pot){
+  const K=FM192.gk, c=K.cuerpo-Math.max(0,pot-8.5)*0.012; if(d<=K.d[0]) return c;
+  const m=cl142(p+K.medio,0.10,0.94); if(d<K.d[1]) return c+(m-c)*(d-K.d[0])/(K.d[1]-K.d[0]);
+  return cl142(m-K.cae*(d-K.d[1]),K.min,0.94);
+}
+// Con la pelota en las manos del arquero los rivales le dan aire, y él no la suelta con uno encima. Jugando
+// vos se la sacabas de las manos: se veía a tu jugador pasar por adentro del arquero y hacer el gol.
+function fm192Manos(f,dt){
+  const h=f._gkHold; if(!FM192.on||!h||!h.gk||!h.enMano||f.phase!=='play') return; const g=h.gk, V=f.my.indexOf(g)>=0?f.opp:f.my, R=FM192.airePx, s=g.x<f.VW/2?1:-1; let uno=0;
+  for(const q of V){ if(q.isGK||q._sentOff) continue; let dx=q.x-g.x, dy=q.y-g.y, d=Math.hypot(dx,dy); if(d<R*1.2) uno=1; if(d<R){ if(d<4){ dx=s; dy=0; d=1; } const k=(R-d)*0.10*dt; q.x+=(dx/d*0.6+s*0.6)*k; q.y+=dy/d*k; } }
+  if(uno&&f.ticks-h.t0<FM192.manosMax){ h.until=Math.max(h.until,f.ticks+10); h.pausa=Math.max(h.pausa||0,f.ticks-h.t0+4); }
 }
 // <<fin fase 192>>
 // <<fase 182>>
