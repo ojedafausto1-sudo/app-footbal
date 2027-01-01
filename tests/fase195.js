@@ -1,0 +1,42 @@
+// VERIFICACIÓN FASE 195: el modo jugador (modo-jugador.js)
+//   NODE_PATH=/opt/node22/lib/node_modules node tests/fase195.js
+const path = require('path'), { chromium } = require('playwright'), F = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
+let ok = 0, fail = 0; const chk = (n, c, d) => { c ? ok++ : fail++; console.log(`  ${c ? '✓' : '✗'} ${n}${d ? ' — ' + d : ''}`); };
+(async () => {
+  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' }), errs = [];
+  const abre = async (w, h, bar) => { const p = await (await b.newContext({ viewport: { width: w, height: h } })).newPage(); p.on('pageerror', e => errs.push(e.stack.slice(0, 200))); p.on('dialog', d => d.accept()); p.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load/.test(m.text())) errs.push(m.text().slice(0, 200)); });
+    await p.addInitScript(bar => { localStorage.setItem('dt_fondo3d', '0'); localStorage.setItem('dt_mute', '1'); localStorage.setItem('dt_yo', 'Fausto'); if (bar) localStorage.setItem('dt_mjbar', bar); }, bar); await p.goto(F); await p.click('#tsJugBtn'); await p.waitForSelector('#jgOv select'); return p; };
+  const p = await abre(1280, 860), c = await abre(360, 740, '1');
+
+  console.log('\n═══ LAS SITUACIONES ═══');
+  const S = await p.evaluate(() => { const o = { n: {}, mal: [] }, K = ['gol', 'asi', 'bien', 'salva', 'pierna', 'roja', 'penal', 'penalya'], ctx = { ri: 'Rival', r: 'Gómez', co: 'Pérez' }; for (const g in MJ_S) { o.n[g] = MJ_S[g].length; const AT = Object.keys(MJ_AT[g] || MJ_AT.X); MJ_S[g].forEach((s, i) => { const t = s[0](ctx); if (!t || /undefined/.test(t)) o.mal.push(g + i + ' texto'); if (s[1].length < 2) o.mal.push(g + i + ' opciones'); s[1].forEach((q, j) => { if (!(AT.includes(q[1]) || q[1] === 'POS2')) o.mal.push(g + i + j + ' atributo ' + q[1]); if (!K.includes(q[3])) o.mal.push(g + i + j + ' tipo'); if (!q[4] || !q[5] || !(q[2] > 0 && q[2] < 1)) o.mal.push(g + i + j + ' datos'); }); }); } const ids = MJ_E.map(e => e[0]); o.ev = ids.length; if (new Set(ids).size !== ids.length) o.mal.push('vida repetida'); MJ_E.forEach(e => { if (!e[3].some(q => !(q[1].pl < 0))) o.mal.push(e[0] + ' todo cuesta'); e[3].forEach(q => { if (!q[2] && !q[1].az) o.mal.push(e[0] + ' sin texto'); }); }); return o; });
+  chk('cada puesto tiene las suyas, completas', Object.values(S.n).every(x => x >= 10) && S.ev >= 14 && !S.mal.length, JSON.stringify(S.n) + ', vida ' + S.ev + ' ' + S.mal.slice(0, 3).join(' | '));
+
+  console.log('\n═══ EMPEZAR Y JUGAR ═══');
+  const A = await p.evaluate(() => { const o = { n: document.querySelector('#jgOv input').value }; Object.assign(_mjo, { pos: 'DC', lg: 'Liga ARG', club: 'Boca Juniors', tal: 1 }); mjEmpieza(); o.rol = mjRol(); o.ed = JG.edad; o.r = mjRat(); o.fx = JG.fx.length; const cu = {}; JG.fx.forEach(P => P.forEach(x => x.forEach(i => cu[i] = (cu[i] || 0) + 1))); o.par = Object.values(cu).every(x => x === JG.fx.length) && Object.keys(cu).length === 30; mjNuevo(Object.assign({}, _mjo, { club: 'Gimnasia' })); JG.dt = 99; JG.at.TIR = 80; o.rol2 = mjRol(); mjArranca(); mjRender(); o.sit = document.querySelectorAll('.jg-op button').length; const M = JG.m; let g = 0; while (!M.fin && g++ < 9) mjElige(0); o.fin = M.fin && M.no >= 1 && M.no <= 10; o.nt = document.querySelectorAll('.co193').length; const gc = M.lg.filter(l => /gol/i.test(l[1]) || 1).length; o.lg = gc; mjSemana(); const T = JG.tb; o.tb = T.reduce((a, t) => a + t[1] - t[2], 0) === 0 && T.reduce((a, t) => a + t[3], 0) === 30; o.pj = JG.s.pj; return o; });
+  chk('el nombre ya viene puesto y arrancás a los 17', A.n === 'Fausto' && A.ed === 17 && A.r > 55 && A.r < 72, 'media ' + A.r);
+  chk('en Boca, a la Reserva; en uno más chico y con el técnico de tu lado, adentro', /Reserva|banco/.test(A.rol) && /titular/.test(A.rol2), A.rol + ' / ' + A.rol2);
+  chk('el fixture es de verdad: todos contra todos', A.par && A.fx === 29);
+  chk('jugás tus jugadas, te ponen nota y la tabla cierra', A.sit >= 2 && A.fin && A.nt === 2 && A.tb && A.pj === 1);
+  const P = await p.evaluate(() => { const o = {}; mjArranca(); const M = { su: 70, ev: [] }; JG.m = Object.assign(JG.m || {}, { su: 70 }); const q = ['', 'TIR', .45, 'gol']; JG.fi = 80; JG.mo = 60; JG.at.TIR = 50; const a = mjP(q); JG.at.TIR = 90; const z = mjP(q); JG.fi = 20; o.v = [a, z, mjP(q)]; JG.fi = 90; return o; });
+  chk('la chance sale de tu atributo, el rival y las piernas', P.v[1] > P.v[0] + .15 && P.v[2] < P.v[1] - .04, P.v.map(x => x.toFixed(2)).join(' · '));
+
+  console.log('\n═══ LA BARRA ═══');
+  await c.evaluate(() => { Object.assign(_mjo, { pos: 'ARQ', lg: 'Liga ARG', club: 'Gimnasia' }); mjEmpieza(); JG.dt = 99; mjArranca(); let g = 0; while (JG.m.fin && g++ < 9) { mjSemana(); JG.ev = null; mjArranca(); } mjRender(); });
+  const B = await c.evaluate(async () => { const o = {}, ya = JG.m.i; mjElige(0); o.hay = !!document.getElementById('jgCur'); const t0 = performance.now(); while (performance.now() - t0 < 6000) { const x = mjBx(), q = MJ.bar; if (x > q.a + q.w * .3 && x < q.a + q.w * .7) break; await new Promise(r => setTimeout(r, 4)); } mjFrena(); await new Promise(r => setTimeout(r, 700)); o.si = JG.m.lg.some(l => /yo si/.test(l[2] || '')); o.sig = JG.m.i > ya; o.ancho = document.documentElement.scrollWidth <= innerWidth + 1; return o; });
+  chk('frenarla en la zona clara lo hace salir, en un celular', B.hay && B.si && B.sig && B.ancho);
+
+  console.log('\n═══ UNA CARRERA ENTERA ═══');
+  const C = await p.evaluate(() => { const o = { pan: [] }; MJ.nr = 1; mjNuevo(Object.assign({}, _mjo, { club: 'Gimnasia' })); let k = 0, mu = 0; while (!JG.ret && k++ < 2500) { if (JG.ev) { const E = MJ_E.find(e => e[0] === JG.ev); mjVidaElige(E[3].findIndex(z => (z[1].pl || 0) >= 0 || -z[1].pl <= JG.pl)); continue; } if (JG.sl) { if (!JG.m) mjArranca(); while (JG.m && !JG.m.fin) mjHace(0, true); mjSemana(); continue; } if (JG.fin) { if (JG.fin.sel && !JG.fin.seOk) { mjSele(1); mu++; continue; } if (JG.fin.re > 0 && !JG.fin.rs) { mjRenueva(1); continue; } if (JG.of.length && JG.ct <= 0) { mjOferta(0); continue; } if (JG.edad >= 35) { mjRetiro(1); continue; } mjOtra(); continue; } mjRapido(3); if (JG.t === 2 && JG.f > 10 && !o.pan.length) { MJ.nr = 0; ['ini', 'vos', 'vida', 'plata', 'temp'].forEach(t => { mjVe(t); const x = document.querySelector('#jgOv main').textContent; o.pan.push(x.length > 60 && !/undefined|NaN/.test(x)); }); MJ.nr = 1; } } MJ.nr = 0; mjRender(); const H = JG.hi; o.an = H.length; o.max = Math.max(...H.map(h => h.r)); o.ini = H[H.length - 1].r; o.ult = H[0].r; o.pj = JG.ca.pj; o.g = JG.ca.g; o.no = H.filter(h => h.pj > 9).map(h => h.no); o.kb = JSON.stringify(JG).length / 1024; o.ret = /colg|Fuiste|estatua|barrio|tapa/i.test(document.querySelector('#jgOv main').textContent); o.vit = JSON.parse(localStorage.getItem('dt_jugador_vit')).length; o.fn = JSON.stringify(JG) === JSON.stringify(JSON.parse(JSON.stringify(JG))); o.mu = mu; return o; });
+  chk('se juega hasta el retiro, año por año', C.an >= 17 && C.ret && C.vit === 1, C.an + ' temporadas, ' + C.pj + ' partidos, ' + C.g + ' goles');
+  chk('crece de pibe y baja de grande', C.max > C.ini + 7 && C.ult < C.max - 2, C.ini + ' → ' + C.max + ' → ' + C.ult);
+  chk('las notas y los goles son de fútbol', C.no.every(n => n > 4.8 && n < 8.6) && C.g / C.pj < .95, (C.g / C.pj).toFixed(2) + ' por partido');
+  chk('las cinco pantallas, sin textos rotos', C.pan.length === 5 && C.pan.every(Boolean));
+  chk('es liviano y son datos planos', C.kb < 30 && C.fn, C.kb.toFixed(1) + ' KB');
+  const D = await p.evaluate(() => { mjADT(); return { v: document.getElementById('teamSelect').dataset.v, m: _modoSel, n: document.getElementById('tsYo').value, c: getComputedStyle(document.getElementById('jgOv')).display }; });
+  chk('al retirarte podés seguir de técnico, con tu nombre', D.v === 'carrera' && D.m === 'dt' && D.n === 'Fausto' && D.c === 'none');
+  const G0 = await c.evaluate(() => { mjCierraOv(); const e = document.getElementById('mjSeguir'); const o = { s: getComputedStyle(e).display !== 'none', t: e.textContent, g: typeof G === 'undefined' || !G }; JG = null; mjAbrir(); o.v = !!JG && JG.club === 'Gimnasia'; return o; });
+  chk('se sigue desde el menú y no toca la otra partida', G0.s && /Gimnasia/.test(G0.t) && G0.g && G0.v, G0.t.trim());
+  chk('0 errores de página', !errs.length, [...new Set(errs)].slice(0, 3).join(' | '));
+  await b.close(); console.log(`\n${ok} bien, ${fail} mal`); process.exit(fail ? 1 : 0);
+})();

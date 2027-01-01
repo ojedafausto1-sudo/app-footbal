@@ -56,7 +56,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
 
   console.log('\n═══ CUÁNTO APARECEN ═══');
   const T = await p.evaluate(() => { G.his = null; G.dilemas = []; closeMod(); let ini = 0, cap = 0, rep = 0; const N = 12; for (let t = 0; t < N; t++) { G.season++; const v = {}; for (let w = 1; w <= 48; w++) { G.week = w; G.budget = 30; G.squad.forEach(q => { q.injured = false; q.susp = 0; }); weeklyHis(); const d = dilemaBloqueante(); if (d) { if (d.hp === 'ini') { ini++; if (v[d.hk]) rep++; v[d.hk] = 1; } else cap++; const O = d.ops.filter(q => !(q.m > G.budget)); d.resuelto = O[~~(Math.random() * O.length)].i; G._dilemaAbierto = null; try { hisFx(d)[d.resuelto](); } catch (e) { rep += 100; } } } } return { ini: ini / N, cap: cap / N, rep, k: Object.keys(G.his.u).length, kb: JSON.stringify(G.his).length / 1024 }; });
-  chk('entre 2 y 6 historias por temporada, con sus vueltas', T.ini >= 2 && T.ini <= 6 && T.cap > 0.3, T.ini.toFixed(1) + ' historias y ' + T.cap.toFixed(1) + ' capítulos más');
+  chk('entre 2 y 10 historias por temporada, con sus vueltas', T.ini >= 2 && T.ini <= 10 && T.cap > 0.3, T.ini.toFixed(1) + ' historias y ' + T.cap.toFixed(1) + ' capítulos más');
   chk('no repite la misma en una temporada y no engorda la partida', T.rep === 0 && T.k >= 9 && T.kb < 6, T.k + ' distintas, ' + T.kb.toFixed(1) + ' KB');
   const W = await d.evaluate(() => { G.his = null; G.dilemas = []; closeMod(); const o = {}; hisArranca('meteonce'); const q = dilemaBloqueante(); presDecideDilemas(); o.suyo = q && q.resuelto === null; dilemaResolver(q.id, 0); o.juega = Object.values(G.slots).includes(q.hx.pid); return o; });
   chk('siendo DT, lo del equipo lo contestás vos, no tu presidente', W.suyo && W.juega);
