@@ -1,0 +1,45 @@
+// Fase 192: la pelota no atraviesa al arquero, la defensa no deja huecos, los pases van a alguien y las edades viejas
+//   node tests/fase192.js   (~1,5 minutos)
+const path = require('path'), { chromium } = require('playwright'), H = require('../tools/huecos.js');
+const FILE = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html'); let ok = 0, mal = 0; const chk = (t, v, x) => { v ? ok++ : mal++; console.log(`  ${v ? '✓' : '✗'} ${t}${x !== undefined ? ' — ' + x : ''}`); };
+const juntar = L => { const o = {}; for (const k in L[0]) o[k] = L.reduce((a, b) => a + b[k], 0) / L.length; return o; };
+(async () => {
+  const errs = [];
+  const escenas = (async () => { const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => errs.push(e.message));
+    await p.addInitScript(() => { localStorage.clear(); localStorage.setItem('dt_fondo3d', '0'); localStorage.setItem('dt_fm3d', '0'); }); await p.goto(FILE); await p.waitForTimeout(250);
+    const r = await p.evaluate(() => { const o = {}; document.getElementById('teamSelect').style.display = 'none'; startGame('boca'); autoFill(); try { preseasonSaltear(); closeMod(); } catch (e) { }
+      G.calendar.forEach(x => { if (x.friendly || /Amistoso/.test(x.comp || '')) x.played = true; }); const nx = G.calendar.find(x => !x.played); G.week = nx.week; G.day = 7; let a = 0; window.requestAnimationFrame = cb => { if (!a) { a = 1; cb(performance.now()); a = 0; } return 0; };
+      startFullMatch(false); fmCloseHelp(); window.matchWeather = 'soleado'; const f = FM, mid = f.VH / 2, PM = 26.4; f.phase = 'play';
+      // 1. darse vuelta: corre para un lado y tiene que ir para el otro
+      const vuelta = on => { FM192.on = on; const q = f.opp.find(z => !z.isGK); q.x = f.VW / 2; q.y = 200; q.vx = 1.5; q.vy = 0; q._vx182 = 1.5; q._vy182 = 0; q._mv142 = 1; f.ball.x = q.x - 300; f.ball.y = 200; let t = 0; for (; t < 400; t++) { f.ticks++; q._x182 = q.x; q._y182 = q.y; q._xe182 = q.x; q._ye182 = q.y; q._t182 = f.ticks - 1; fm171Ir(q, -600 + (f.VW / 2 - q.x), 0, 1, 4.6); fm182Peso(f, 1); if (q._vx182 < -0.8) break; } return t; };
+      o.vAntes = vuelta(false); o.vAhora = vuelta(true);
+      // 2. cuánto ataja según la estirada
+      o.cuerpo = fm192Ataja(0.5, 0.4, 9); o.medio = fm192Ataja(0.75, 1.7, 8); o.rincon = fm192Ataja(0.75, 2.6, 8);
+      // 3. la tiene en las manos: nadie se la saca
+      const gk = f.opp.find(q => q.isGK), yo = f.my.find(q => !q.isGK), der = f.myAttRight, gx = der ? f.rightGL : f.leftGL, s = der ? -1 : 1; f.ctrl = f.my.indexOf(yo); f._sw130 = f.ticks + 9999;
+      f.my.forEach(q => { if (q !== yo) { q.x = f.VW / 2 - (der ? 400 : -400); } }); gk.x = gx + s * 200; gk.y = mid; yo.x = gk.x + s * 30; yo.y = mid; Object.assign(f.ball, { x: gk.x + s * 15, y: mid, vx: 0, vy: 0, air: 0, isShot: null }); f._gkPass = null; f._gkHold = { gk, until: f.ticks + 60, t0: f.ticks, pausa: 34, enMano: true };
+      let suya = 0, n = 0, robo = 0; for (let t = 0; t < 150; t++) { f.ctrl = f.my.indexOf(yo); f.joyVec = { x: Math.sign(gk.x - yo.x) || 1, y: (gk.y - yo.y) / 200, mag: 1 }; const h = !!f._gkHold; fmTick(1); if (f.phase !== 'play') break; if (h) { n++; if (f.poss === gk || !f.poss) suya++; } else { if (f.poss === yo) robo = 1; break; } }
+      o.suya = suya / Math.max(1, n); o.nHold = n; o.robo = robo; o.dist = Math.hypot(yo.x - gk.x, yo.y - gk.y) / PM;
+      // 4. jugando: pasás con el joystick para adelante y el que recibe va a buscarla
+      const pase = on => { FM192.on = on; let ll = 0; for (let k = 0; k < 12; k++) { f.restart = null; f.phase = 'play'; f._gkHold = f._gkPass = f._due142 = f._pase109 = f._saca192 = null; f.poss = null; const A = f.my.filter(q => !q.isGK), p0 = A[0], t0 = A[1]; f.my.concat(f.opp).forEach((q, i) => { if (!q.isGK) { q.x = f.VW / 2 - (der ? 1 : -1) * 900; q.y = 60 + i * 60; } q.vx = q.vy = 0; q._vx182 = q._vy182 = 0; q._recvTick = 0; q._solto = undefined; q._cb = null; q._t182 = undefined; });
+          f.opp.forEach((q, i) => { if (!q.isGK) { q.x = f.VW / 2 + (der ? 1 : -1) * 1000; q.y = 80 + i * 130; } }); p0.x = f.VW / 2 - 200 * (der ? 1 : -1); p0.y = mid; t0.x = p0.x + (der ? 1 : -1) * 380; t0.y = mid + 90 + k * 12; Object.assign(f.ball, { x: p0.x + (der ? 20 : -20), y: mid, vx: 0, vy: 0, air: 0, isShot: null }); f.ctrl = f.my.indexOf(p0); f._sw130 = 0; f.possSide = 'my';
+          const j = { x: (der ? 1 : -1) * 0.95, y: 0.25, mag: 1 }; f.joyVec = null; fmPass(f.ctrl, false, { x: j.x, y: j.y, dado: true }); const i = f.ctrl; let m = 99; for (let t = 0; t < 130 && f.phase === 'play'; t++) { f.joyVec = j; fmTick(1); const q = f.my[i]; m = Math.min(m, Math.hypot(q.x - f.ball.x, q.y - f.ball.y) / PM); if (f.poss === q) { ll++; break; } } } return ll; };
+      o.pAntes = pase(false); o.pAhora = pase(true); FM192.on = true;
+      // 5. el gol se dibuja por afuera de la mano, sin pasarse del palo
+      { f.ticks += 500; const P = [gk.x + s * 250, mid + 30, -s * 9, 0.6, 0.5, gk.x + s * 400, gx, 0, 0]; gk.x = gx + s * 60; gk.y = mid; fm163Gk(gk, 4, P); const v = f._vn192; o.vn = v && v.A > 0 && v.l === 1; const P2 = [gk.x + s * 250, mid + 78, -s * 9, 0, 0.5, gk.x + s * 400, gx, 0, 0]; fm163Gk(gk, 4, P2); o.vnPalo = mid + 78 + f._vn192.A <= mid + (f.GM || 86); }
+      try { fmClean(); } catch (e) { } FM = null; return o; });
+    // las edades
+    r.ed = await p.evaluate(async () => { const o = {}; for (const y of [2012, 2024]) { await new Promise(s => cargarTemporada(y, s)); aplicarTemporada(y); const F = n => window.PLAYERS_DB.filter(r => r[1] === n && r[7] > 1).sort((a, b) => b[7] - a[7])[0], q = n => { const r = F(n), p = _filaAJugador(r, 10, r[5]), e0 = edadDeFila; window.edadDeFila = r => r[3]; const v = _filaAJugador(r, 10, r[5]); window.edadDeFila = e0; return [p.age, p.rat, v.rat, Math.abs(p.val - v.val) < 1e-9]; }; o[y] = { cr: q('Cristiano Ronaldo'), me: q('Lionel Messi') }; } aplicarTemporada(null); const r = window.PLAYERS_DB.find(r => r[1] === 'Lionel Messi'); o.hoy = _filaAJugador(r, 10, r[5]).age === r[3]; return o; });
+    await b.close(); return r; })();
+  const jug = (o) => (async () => { const b = await chromium.launch(), r = await H.jugar(b, o); await b.close(); errs.push(...r.errs); return r; })();
+  const r = await escenas;
+  console.log('\nMoverse'); chk('darse vuelta corriendo', r.vAhora < 90 && r.vAhora < r.vAntes * 0.7, `${(r.vAhora / 59).toFixed(1)} s (antes ${r.vAntes >= 400 ? 'más de 6' : (r.vAntes / 59).toFixed(1)} s)`);
+  console.log('\nEl arquero'); chk('la que va al cuerpo la saca siempre', r.cuerpo === 1); chk('al rincón, mucho menos', r.rincon < r.medio && r.medio < 0.7, `${r.medio.toFixed(2)} → ${r.rincon.toFixed(2)}`); chk('en las manos es de él, con un rival encima', r.nHold > 20 && r.suya === 1 && !r.robo, `${r.nHold} pasos`); chk('y el rival le da aire', r.dist > 2, r.dist.toFixed(1) + ' m'); chk('la que entra se ve pasar por afuera de la mano', r.vn && r.vnPalo);
+  console.log('\nLos pases, jugando vos'); chk('con el joystick para adelante, el que la recibe va a buscarla', r.pAhora >= 11 && r.pAhora > r.pAntes, `${r.pAhora} de 12 (antes ${r.pAntes})`);
+  console.log('\nLas edades'); const E = r.ed; chk('2024: Cristiano 39 y Messi 37', E[2024].cr[0] === 39 && E[2024].me[0] === 37, `${E[2024].cr[0]} y ${E[2024].me[0]}`); chk('2012: 27 y 25', E[2012].cr[0] === 27 && E[2012].me[0] === 25, `${E[2012].cr[0]} y ${E[2012].me[0]}`); chk('la media y el precio no cambian', [2012, 2024].every(y => ['cr', 'me'].every(k => E[y][k][1] === E[y][k][2] && E[y][k][3]))); chk('las de hoy, igual', E.hoy);
+  const [a1, a2, j1, v1] = await Promise.all([jug({ n: 5, seed: 1 }), jug({ n: 5, seed: 2 }), jug({ n: 5, seed: 3, hum: true }), jug({ n: 5, seed: 1, set: 'FM192.on=false' })]);
+  const A = juntar([H.huecos(a1.tramos), H.huecos(a2.tramos)]), V = H.huecos(v1.tramos), Jm = H.huecos(j1.tramos), g = L => { const K = L.flatMap(r => r.K), G = K.filter(k => k.g); return [G.filter(k => Math.min(Math.abs(k.d), Math.abs(k.c === undefined ? 9 : k.c)) < 0.8 && k.h < 2.3).length, G.length]; }, x = (k) => `${A[k].toFixed(1)} (antes ${V[k]} · real ${H.REAL[k].join(' y ')})`;
+  console.log('\nEn partidos enteros'); let k = 'defensores entre la pelota y el arco'; chk('hay gente entre la pelota y el arco', A[k] > 4.4 && A[k] > V[k] + 0.4, x(k)); k = 'línea despareja: del último al cuarto (m)'; chk('la línea va junta', A[k] < 9.5 && A[k] < V[k] * 0.8, x(k)); k = 'el hueco más grande (radio, m)'; chk('el hueco más grande, como en un partido real', A[k] < 16.6 && A[k] < V[k], x(k));
+  k = 'pases a nadie (el más cercano a más de 5 m) %'; chk('pases a nadie', A[k] < 9.5 && A[k] < V[k], x(k)); const g1 = g([a1, a2]), g2 = g([j1]); chk('ningún gol atraviesa al arquero', g1[0] <= 1 && g2[0] <= 1, `mirando ${g1.join(' de ')} · jugando ${g2.join(' de ')}`); const go = (a1.st.gF + a1.st.gC + a2.st.gF + a2.st.gC) / 2; chk('los goles de siempre', go > 1 && go < 4.2, go.toFixed(1) + ' por partido'); chk('0 errores de página', !errs.length, errs[0]);
+  console.log(`\n${mal ? '❌' : '✅'} ${ok} en verde · ${mal} en rojo`); process.exit(mal ? 1 : 0);
+})();

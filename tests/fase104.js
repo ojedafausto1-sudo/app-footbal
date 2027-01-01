@@ -55,7 +55,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
       f.opp.forEach(q => { if (q !== gk) { q.x = f.VW * 0.2; q.vx = q.vy = 0; } });
       gk.x = f.rightGL - 20; gk.y = mid; gk.vx = gk.vy = 0;
       st.x = f.rightGL - metros * mPx - 22; st.y = mid + (y0 || 0); st.vx = st.vy = 0;
-      Object.assign(f.ball, { x: st.x + 20, y: st.y, vx: 0, vy: 0, air: 0, isShot: null, _quiteDe: null }); f._gkHold = null; f._gkPass = null;
+      Object.assign(f.ball, { x: st.x + 20, y: st.y, vx: 0, vy: 0, air: 0, isShot: null, _quiteDe: null }); f._gkHold = null; f._gkPass = null; f._saca192 = null;
       f.keys = { up: 0, dn: 0, lf: 0, rt: 0, z: 0, x: 0, c: 0, tab: 0, sprint: 0 }; f.joyVec = joy ? { x: joy[0], y: joy[1], mag: 1 } : null;
       f.chargeA = carga; f.zWas = 1;
     };
@@ -63,7 +63,8 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     prep(16, 0, null, 0.4); fmCtrl(1);
     o.marca = f.ball.isShot === 'my' && st._solto === f.ticks;
     const cruce = y => y + f.ball.vy * ((f.rightGL - f.ball.x) / f.ball.vx);
-    o.alArco = Math.abs(cruce(f.ball.y) - mid) < (f.GM || 86) * 1.05;
+    // Fase 192: se busca más el palo, así que alguno se va: se miran 20
+    let _al = 0; for (let i = 0; i < 20; i++) { prep(16, 0, null, 0.4); fmCtrl(1); if (Math.abs(cruce(f.ball.y) - mid) < (f.GM || 86) * 1.05) _al++; } o.alArco = _al >= 12;
     o.vel = Math.hypot(f.ball.vx, f.ball.vy);
     prep(16, 0, [0.8, -0.6], 0.4); fmCtrl(1); o.paloArriba = cruce(f.ball.y) < mid;
     prep(16, 0, [0.8, 0.6], 0.4); fmCtrl(1); o.paloAbajo = cruce(f.ball.y) > mid;

@@ -4037,9 +4037,14 @@ function squadFromDB(clubName, fallbackFn, overrides, liga){
 }
 // La fila de la base convertida en jugador: el ÚNICO lugar donde se lee el
 // valor de una fila (lo usan el plantel y el mercado).
+// ⚠️ Fase 192: en los años viejos la edad venía a distinta fecha según la liga (Cristiano 40 y Messi 36 en la
+// misma temporada 2024). Ver tools/edades.js. Las que juegan de enero a diciembre:
+const EDAD_CAL=new Set(['Liga ARG','Primera Nacional','Primera B Metro','Brasil','Série B','Série C','MLS','USL','Colombia','Chile','Chile 2','Perú','Perú 2','Uruguay','Uruguay 2','Paraguay','Paraguay 2','Ecuador','Bolivia','Venezuela','Venezuela 2','Noruega','Noruega 2','Suecia','Suecia 2','Corea','Corea 2','China']);
+function edadDeFila(r){ const y=typeof _DB_SEASON==='undefined'?0:_DB_SEASON, a=r[3]; if(!(y>=1900&&y<2026)||!(a>0)) return a; return r[24]>0?r[24]:Math.max(14,EDAD_CAL.has(r[6])?a+1:a-1); }
 function _filaAJugador(r,num,club,ratOv){
   const v=valDeFila(r);
   const pl=P(num,r[1],r[2],r[3],r[4],club,r[6],v,ratOv||0,0,0,r[9],r[10],r[11],r[12],r[13],r[14],r[15],r[16],r[23]);
+  const _ed=edadDeFila(r); if(_ed!==r[3]) pl.age=_ed;      // Fase 192: la media sale de r[3]; la edad que se ve y con la que sigue la carrera, de acá
   // Fase 184: cuánto cuesta contra lo que «diría» su media. Sin esto, al primer cambio de media el precio saltaba.
   if(!nivVieja()&&v>0.3){ const k=Math.round(v/ratToVal(pl.rat,pl.age,pl.pos)*100)/100; if(k<0.87||k>1.15) pl.vk=Math.max(0.2,Math.min(4,k)); }
   if(r[8])pl.foot=r[8];
@@ -40750,7 +40755,7 @@ function offlineRegistrar(){
 // presidente estaba mirando la 140 con la 147 ya publicada. El navegador revisa
 // sw.js; si hay uno nuevo, aparece un aviso para actualizar (nunca adentro de un
 // partido, y guarda antes). ⚠️ DT_VERSION va igual que DT_VER de sw.js.
-const DT_VERSION='v191';
+const DT_VERSION='v192';
 function verTxt(){ return 'Versión '+DT_VERSION.replace(/^v/,'').replace(/-1$/,'').replace('-','.'); }
 async function verMirar(){
   if(!offlineSoportado()) return false;

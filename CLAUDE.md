@@ -30,6 +30,8 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `tools/ritmo11.js` | ¿A qué ritmo se juega? (Fase 153): en segundos de PANTALLA, cuánto corren, a cuánto va la pelota y cuánto del rato es juego, contra los dos partidos reales. `node tools/ritmo11.js 6 1 [--set=] [--file=] [--real=<carpeta>]` |
 | `tools/cinematica.js` | ¿Se mueven como personas? (Fase 182): cuánto aceleran, frenan y giran, contra los dos partidos reales. `node tools/cinematica.js 4 1 [--set=] [--file=]` |
 | `tools/llegadas.js` | ¿Con cuántos se llega al área? (Fase 183): por llegada y con su error, contra los dos partidos reales. `node tools/llegadas.js 1,5,9,13 [--set=] [--file=]` |
+| `tools/huecos.js` | ¿Defienden ordenados, la pasan a alguien y ataja de verdad? (Fase 192): el hueco más grande de la defensa, los pases a nadie (contra los dos partidos reales) y por dónde le pasa al arquero la que entra. `node tools/huecos.js 5 1 [--jugar] [--set=] [--file=]` |
+| `tools/edades.js` | La edad de los años viejos, a la misma fecha en todas las ligas (Fase 192): `node --max-old-space-size=6000 tools/edades.js --escribir`. **Va última**, después de `trayectoria-nivel.js` (que borra r[24]) |
 | `tools/trayectoria-nivel.js` | La trayectoria de cada jugador (Fase 184): escribe r[23] en `players-hist-*.js` y `players-db.js`. `node --max-old-space-size=6000 tools/trayectoria-nivel.js --escribir`. **Correrla después de cualquier cambio de base** (detrás de `hist-valores.js`) y, después, `draft-cartas.js`, `online-clubes.js` y `online-historicas.js` |
 | `tools/traspasos-reales.js` | ¿Cómo son los pases de verdad? (Fase 187): cruza las temporadas de la carpeta de a dos y dice cuánto sube o baja de nivel el que cambia de club, según qué era y su edad. De ahí salen los números de `F187`. `node --max-old-space-size=7000 tools/traspasos-reales.js 2005 2024` |
 | `tools/traspasos-origen.js` | ¿De qué países compra cada liga? (Fase 187): imprime la tabla `ORI187` del juego. `node --max-old-space-size=4000 tools/traspasos-origen.js` |
@@ -54,7 +56,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184`, `fase185`, `fase186`, `fase187`, `fase188`, `fase189`, `fase190`, `fase191` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184`, `fase185`, `fase186`, `fase187`, `fase188`, `fase189`, `fase190`, `fase191`, `fase192` |
 
 ## Formato de `players-db.js`
 
@@ -13645,6 +13647,36 @@ cuadro por cuadro. **Es todo dibujo** (`FM191`, `on:false` lo apaga): el partido
 - Sin las capturas nuevas (un `mov3d.js` viejo) anda con los movimientos de antes.
 
 `tests/fase191.js`, **23 checks** (~20 s). 🛑 Sin medir en un celular de verdad.
+
+## Fase 192 (v192): el arquero que no se atraviesa, la línea junta y los pases que llegan
+
+El presidente: *"la pelota traspasa al arquero, los jugadores se posicionan en cualquier lado y siempre hay un hueco gigante en la defensa; siguen haciéndose pases a cualquier lado"*. Las tres eran ciertas y ninguna
+herramienta las miraba (`tools/huecos.js` es nueva). Todo cuelga de `FM192`.
+
+| | antes | ahora | real |
+|---|---|---|---|
+| goles que le pasan al arquero a menos de un metro, jugando vos | 16 de 31 | **0 de 17** | |
+| defensores entre la pelota y el arco | 3,8 | **5,2** | 6,3 |
+| la línea, del último al cuarto | 13,3 m | **6,8** | 4,4 |
+| el hueco más grande (radio) | 17,3 m | **14,5** | 14,9 |
+| pases a nadie | 11-17% | **6%** | 4,4 |
+| corren (más de 4 m/s) | 24% | 19% | 13 |
+| goles · remates mirando | 2,2 · 16 | 2,4 · 18 | |
+
+- **El arquero**: la agarraba y, jugando vos, **tu jugador se la sacaba de las manos** y pasaba por adentro de él (`hasBall` y `f.poss` no miraban `_gkHold`). Ahora es suya, el rival le da aire y no la suelta con uno encima
+  (`fm192Manos`). Además atajar era un dado casi igual al cuerpo que al rincón: `fm192Ataja` mira cuánto se tiene que estirar. La que entra se dibuja por afuera de la mano (`_vn192`).
+- 🛑 **Nadie se podía dar vuelta corriendo.** `fm171Ir` y `fm142Ir` frenaban hasta 1,8 m/s, ahí doblaban de a poco, volvían a acelerar para el mismo lado y quedaban así **segundos enteros corriendo para donde no era** (los topes de
+  la 182 lo hicieron posible). Ahora se empuja derecho para el otro lado y el cuerpo frena lo que puede. Era la mitad del desorden.
+- **La línea** (`fm192Linea`): los del fondo, a la misma altura y con un hueco máximo entre uno y otro; vuelven corriendo desde 2 m de atraso; sale uno solo a apretar y si está lejos sale un volante; si falta alguien, baja otro.
+  Atacando, el lateral del otro lado se queda.
+- **Los pases**: el que recibía no contaba el pique ni su arranque (`fm192Lee`); el pelotazo rodaba 12 m de más; se tiraban centros sin nadie en el área. **Jugando vos**, al pasarla manejabas al que la recibe con el joystick
+  todavía para adelante y se escapaba de la pelota: en la escena del test llegaban 0 de 12. Ahora va solo (`fm192Recibe`), y si hay uno que la corta busca a otro o sale por arriba.
+- Con la defensa ordenada no se hacían goles (1,2): se recalibró con menos espera (`FM186M.lag` 7), remates más al palo y el arquero. ⚠️ Subir la chance de patear no movía nada: lo que falta es llegar.
+- ⚠️ Un bot que apunta mal hace parecer que la defensa propia es peor: en `--jugar` la primera columna es tu equipo con el bot adentro.
+- **Las edades de los años viejos** (*"Ronaldo 40 y Messi 36 en 2024"*): las ligas europeas traían la edad al final de la temporada y las de año calendario la del 1 de enero. `edadDeFila` la lleva al 30 de junio; r[24] anota las que no
+  salen con la cuenta. La media se sigue calculando con r[3] (no cambió ninguna). Las de una partida ya empezada no se tocan.
+
+`tests/fase192.js`, **18 checks** (~1,5 minutos). 🛑 Sin medir en un celular de verdad.
 
 ## Deploy
 
