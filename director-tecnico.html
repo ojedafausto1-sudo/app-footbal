@@ -31265,13 +31265,13 @@ function fmFiltrado130(fromIdx,carga,dir){
   let dx=tx-b.x, dy=ty-b.y; const d=Math.hypot(dx,dy)||1;
   const tapada=fmLineaTapada(b,{x:tx,y:ty});
   const air=(d>FM130.chipD||tapada)?Math.max(8,Math.min(12,Math.round(8+(d-FM130.chipD)/160-(pas-70)/20))):0;
-  const pwr=(4.4+d*0.011)*(air?0.95:1);
+  const pwr=(FM192.on?FM192.llegaF+d*.0112:4.4+d*0.011)*(air?0.95:1);
   const ang=(Math.random()*2-1)*Math.max(0.02,0.11-pas/99*0.08), c=Math.cos(ang), s=Math.sin(ang);
   const ux=dx/d, uy=dy/d;
   b.vx=(ux*c-uy*s)*pwr; b.vy=(ux*s+uy*c)*pwr; b.air=air; b.isShot=null;b._hL=null;
   f._lastTouch='my'; fmStat('my','pass'); f.learn.passes++;
   fmPatea(p); p._solto=f.ticks; fmSndKick(0.35);
-  f.ctrl=best; f._pase109={i:best,hasta:f.ticks+Math.min(110,d/pwr+12)};
+  f.ctrl=best; f._pase109={i:best,hasta:f.ticks+(FM192.on?fm192T(d,pwr)+30:Math.min(110,d/pwr+12))}; if(FM192.on) t._recvTick=f.ticks;
 }
 // Autopase: se la tira adelante y la corre. Lo lejos lo da la VEL; lo preciso, el REG.
 function fmAutopase(p,ix,iy){
@@ -31582,9 +31582,10 @@ function fmCtrl(dt){
   if(FM142.on&&hasBall&&f.slideRec<=0){ p._cb=p._cb&&f.ticks-p._cb.u<10?p._cb:{t0:f.ticks,u:f.ticks,a:null}; p._cb.u=f.ticks;
     const _pide=dls&&((k.e&&!f.eWas)||f._autoPReq); if(fm142HumRegate(p,b,ix,iy,mag,dt,_pide)){ if(_pide){ f._autoPReq=false; f.eWas=1; } p.x=Math.max(p.r,Math.min(f.VW-p.r,p.x)); p.y=Math.max(p.r,Math.min(f.VH-p.r,p.y)); return; } }
   // === MOVIMIENTO (sprint con SHIFT o joystick al borde; cargar te frena) ===
-  const sprint=(k.sprint||mag>0.93||contSpr)&&recMul===1, _aFondo=FM153.on?_pique&&recMul===1:sprint;
+  let _rec192=0; const sprint=(k.sprint||mag>0.93||contSpr)&&recMul===1, _aFondo=FM153.on?_pique&&recMul===1:sprint;
   let frena109=false;
-  if(FM109.on&&FM109.inercia) frena109=fmMoverHumano(p,ix,iy,mag,sprint,dt,{accMul:recMul*(chargingNow?0.5:1),conPelota:hasBall});
+  if(FM192.on&&!hasBall&&fmVienePase(f)){ const A=fm192Recibe(f,p,ix,iy,mag); if(A){ fmMoverHumano(p,A[0],A[1],A[2],A[3],dt,{accMul:recMul,conPelota:false}); _rec192=1; } }
+  if(_rec192){} else if(FM109.on&&FM109.inercia) frena109=fmMoverHumano(p,ix,iy,mag,sprint,dt,{accMul:recMul*(chargingNow?0.5:1),conPelota:hasBall});
   else {
     const acc=(sprint?0.106:0.077)*(moving?(0.45+0.55*mag):1)*recMul*(chargingNow?0.5:1);
     fmMove(p,ix,iy,dt,acc);
@@ -31858,6 +31859,7 @@ function fmPaseDir(p,ix,iy,moving){
 }
 // ¿Hay un rival parado en la línea del pase? (sobre el tramo del medio)
 function fmLineaTapada(b,t){
+  if(FM192.on) return fm192Corta(b,t.x+(t.vx||0)*10,t.y+(t.vy||0)*10,FM.opp);
   const f=FM,dx=t.x-b.x,dy=t.y-b.y,L2=dx*dx+dy*dy||1;
   return f.opp.some(q=>{ if(q._sentOff)return false;
     const u=((q.x-b.x)*dx+(q.y-b.y)*dy)/L2; if(u<0.08||u>0.92)return false;
@@ -31871,7 +31873,7 @@ function fmLineaTapada(b,t){
 // un compañero sólo le gana al apuntado si está casi en la misma línea.
 function fmReceptor(fromIdx,dir,o){
   const f=FM,b=f.ball; o=o||{};
-  const cono=o.cono!=null?o.cono:(dir.dado?0.40:0.15), tap=o.tapada!=null?o.tapada:160;
+  const cono=o.cono!=null?o.cono:(dir.dado?0.40:0.15), tap=o.tapada!=null?o.tapada:FM192.on?FM192.tapada:160;
   let best=-1,bs=Infinity;
   f.my.forEach((t,i)=>{
     if(i===fromIdx||t._sentOff)return;
@@ -32001,7 +32003,7 @@ function fmPass(fromIdx,through,dir){
     b.vx=(dx/d)*pwr;b.vy=(dy/d)*pwr;
     f._lastTouch='my';fmStat('my','pass');
     fmPatea(p); p._solto=f.ticks;
-    f.ctrl=best; f._pase109={i:best,hasta:f.ticks+Math.min(90,d/pwr+10)};
+    f.ctrl=best; f._pase109={i:best,hasta:f.ticks+(FM192.on?fm192T(d,pwr)+30:Math.min(90,d/pwr+10))}; if(FM192.on) t._recvTick=f.ticks;
     return;
   }
   const t=f.my[best];
@@ -32014,12 +32016,13 @@ function fmPass(fromIdx,through,dir){
   const _e=_dls?(1.3-_q*0.6):1;
   const dx=leadX-b.x+(Math.random()*16-8)*_e,dy=leadY-b.y+(Math.random()*14-7)*_e;
   const d=Math.hypot(dx,dy)||1;
-  const _v=Math.min(FM153.on?10.5:99,(3.2+d*.0115)*(_dls?(0.94+_q*0.1):1));   // Fase 153: con tope (a 50 m salía a 160 km/h)
+  const _v=Math.min(FM153.on?10.5:99,(FM192.on?FM192.llega+d*.0112:3.2+d*.0115)*(_dls?(0.94+_q*0.1):1));   // Fase 153: con tope (a 50 m salía a 160 km/h)
   b.vx=(dx/d)*_v;b.vy=(dy/d)*_v; if(_dls){ b.air=0; b.isShot=null;b._hL=null; }
+  if(FM192.on&&!t.isGK&&d>FM192.arribaD&&fm192Corta(b,leadX,leadY,f.opp)){ const v=4.6+d*0.0022; b.vx=dx/d*v; b.vy=dy/d*v; b.air=Math.min(110,d/v*0.92); b.isShot=null; b._hL=null; }   // si se la cortan, por arriba
   f._lastTouch='my';fmStat('my','pass');
   fmPatea(p); p._solto=f.ticks; f._par175=null; if(!_w175) fm175Pared(f,'my',p,t,1);
   fmSndKick(0.3);
-  f.ctrl=best; f._pase109={i:best,hasta:f.ticks+Math.min(90,d/_v+10)};
+  f.ctrl=best; f._pase109={i:best,hasta:f.ticks+(FM192.on?fm192T(d,_v)+30:Math.min(90,d/_v+10))}; if(FM192.on) t._recvTick=f.ticks;
 }
 
 // Fase 105: con F apretado y sin la pelota, el compañero más cercano a la
@@ -32810,6 +32813,9 @@ var FM192={ on:true,
   sale:9, pesa:0.055,             // a cuántos metros por delante de la línea sale tranquilo un defensor a apretar; más lejos, que vaya un volante
   vuelta:1.2,                     // rad: para darse vuelta empuja derecho para el otro lado y el cuerpo frena lo que puede. Antes frenaba hasta 1,8 m/s, volvía a acelerar para el mismo lado, y así quedaba corriendo segundos enteros para donde no era
   arranca:1.5, aire:0.45,         // el que vuelve a defender arranca con todo y aguanta más el pique
+  pique:0.42,                     // lo que le queda de velocidad al pelotazo cuando pica (era 0,62: rodaba 12 metros más)
+  llega:2.2, llegaF:1.7, mano:0.22,   // jugando vos: a qué velocidad le llega el pase raso y el filtrado (px/paso), y cuánto corrige el joystick al que va a recibir
+  tapada:330, arribaD:230,        // jugando vos: cuánto le resta a un compañero tener a uno que corta el pase, y desde qué distancia sale por arriba
   segundo:1.9, marcaY:0.45, junta:0.34 };
 function fm192Linea(f,team,players,aR,B){
   const K=FM192, C=f._li192||(f._li192={}), h=C[team]; if(h&&h.a===aR&&f.ticks>=h.t&&f.ticks-h.t<3) return h;
@@ -32823,6 +32829,33 @@ function fm192Linea(f,team,players,aR,B){
   const yc=mid+(b.y-mid)*K.junta; let c=0; T.forEach((z,i)=>{ if(Math.abs(z.y-yc)<Math.abs(T[c].y-yc)) c=i; });
   for(let i=c+1;i<T.length;i++) T[i].y=Math.min(T[i].y,T[i-1].y+g); for(let i=c-1;i>=0;i--) T[i].y=Math.max(T[i].y,T[i+1].y-g);
   const m=new Map(); for(const z of T) m.set(z.q,z.y); return C[team]={t:f.ticks,a:aR,m,x};
+}
+// Dónde se la puede alcanzar: la cuenta de la pelota de verdad (vuelo, pique, rozamiento) contra lo que
+// tarda una persona en arrancar. Antes no contaba el pique ni el arranque, y el que recibía un pase por
+// arriba salía corriendo de más: la pelota le pasaba por al lado y seguía hasta la raya.
+function fm192Lee(p,b){
+  let x=b.x, y=b.y, vx=b.vx||0, vy=b.vy||0, air=b.air||0; const a0=(b._air0||0)>16, h=2, W=wxNow().ballFric, F=Math.pow(wFric(.9908),h), FL=Math.pow(wFric(.97),h), FA=Math.pow(wFric(.999),h), D=0.004*W*h;
+  fm182Cal(p); const A=Math.max(0.012,p._a182*MS182*0.9), top=(p.spd||1.7)*1.24, ux0=p._vx182===undefined?p.vx||0:p._vx182, uy0=p._vy182===undefined?p.vy||0:p._vy182;
+  for(let t=h;t<=240;t+=h){
+    if(air>0){ air-=h; vx*=FA; vy*=FA; if(air<=0&&a0&&!b.isShot){ vx*=FM192.pique; vy*=FM192.pique; } } else { const s=Math.hypot(vx,vy), k=s>0.3?F:FL, q=s*k<=D?0:(s*k-D)/(s||1); vx*=q; vy*=q; }
+    x+=vx*h; y+=vy*h; if(air>12||t%4) continue; const dx=x-p.x, dy=y-p.y, d=Math.hypot(dx,dy); if(d<18) return [x,y];
+    const v0=(ux0*dx+uy0*dy)/d, t1=Math.max(0,(top-v0)/A), al=t<t1?v0*t+A*t*t/2:v0*t1+A*t1*t1/2+top*(t-t1); if(al+14>=d) return [x,y];
+    if(vx===0&&vy===0) break; }
+  return [x,y];
+}
+// cuánto tarda en recorrer d una pelota que sale a v, por el piso
+function fm192T(d,v){ const q=1-d*0.0112/Math.max(0.1,v); return q>0.06?Math.min(200,-Math.log(q)/0.0105):200; }
+// Jugando vos: la pasás y pasás a manejar al que la recibe, con el joystick todavía para adelante: se
+// iba corriendo y la pelota no le llegaba a nadie. Ahora va a buscarla solo; el joystick lo corrige un
+// poco, y si tirás claro para otro lado manda lo tuyo.
+function fm192Recibe(f,p,ix,iy,mag){
+  const b=f.ball, L=fm192Lee(p,b), dx=L[0]-p.x, dy=L[1]-p.y, d=Math.hypot(dx,dy), m=Math.hypot(ix,iy)||1; if(d<8) return [dx,dy,0,false];
+  const w=mag>0.06?FM192.mano:0, x=dx/d*(1-w)+ix/m*w, y=dy/d*(1-w)+iy/m*w, k=Math.hypot(x,y)||1; return [x/k,y/k,Math.min(1,d/46),d>70];
+}
+// ¿algún rival llega a cortar un pase raso hasta (x,y)? Tiempo de la pelota contra tiempo de cada uno
+function fm192Corta(b,x,y,V){
+  const dx=x-b.x, dy=y-b.y, d=Math.hypot(dx,dy)||1, ux=dx/d, uy=dy/d, v=FM192.llega+d*0.0112;
+  return V.some(o=>{ if(o._sentOff||o._tiradoT>0||o._desT>12) return false; const q=(o.x-b.x)*ux+(o.y-b.y)*uy; if(q<6||q>d-10) return false; const pe=Math.abs((o.x-b.x)*uy-(o.y-b.y)*ux); return Math.max(0,pe-24)/((o.spd||1.6)*0.8)+(pe>24?5:0)<=fm192T(q,v); });
 }
 // <<fin fase 192>>
 // <<fase 182>>
@@ -33024,6 +33057,7 @@ function fm146Fondo(f,team){ const C=f._fo146||(f._fo146={}), h=C[team]; if(h&&f
 // dónde va a poder alcanzar la pelota suelta: la lee y va a ESE lugar (corrían
 // siempre atrás de ella y quedaba muerta con todos llegando tarde)
 function fm146Lee(p,b){
+  if(FM192.on&&FM182.on) return fm192Lee(p,b);
   const vx=b.vx||0, vy=b.vy||0, v=(p.spd||1.7)*1.05; let x=b.x, y=b.y;
   for(let t=6;t<=170;t+=8){ const ta=Math.min(t,b.air||0), tr=t-ta, q=ta+(1-Math.pow(0.9895,tr))/0.0105; x=b.x+vx*q; y=b.y+vy*q; if(Math.hypot(x-p.x,y-p.y)<=v*t+16&&!((b.air||0)-t>12)) break; }
   return [x,y];
@@ -33250,7 +33284,7 @@ function fm142Lleva(p,team,idx,dt,C){
   // el centro desde la banda
   if(lat>11&&D<30&&!(D<16.5&&lat<14)&&th>7&&(prof.flank||0.5)>0.22){
     const hay=players.some(q=>q!==p&&!q.isGK&&Math.abs(tgx-q.x)<fieldW*(FM146.on?0.245:0.20)&&Math.abs(q.y-mid)<f.GH*2.1);
-    if((hay||(O&&O.centros>0))&&(!FM171.on||fm171Area(f,team,p)>=FM171.centroN||th>FM171.centroEsp||apr&&D<12)&&R()<(0.022+(prof.flank||0.5)*0.040)*(apr?1.5:1)*(D<17?1.8:1)*(FM146.on?FM146.centro:1)*ordCentro(O)*dt){ fm142Centro(p,f,team,C); p._cb=null; return; }
+    if((hay||(O&&O.centros>0))&&(!FM171.on||fm171Area(f,team,p)>=FM171.centroN||th>FM171.centroEsp||apr&&D<12)&&R()<(0.022+(prof.flank||0.5)*0.040)*(apr?1.5:1)*(D<17?1.8:1)*(FM146.on?FM146.centro:1)*ordCentro(O)*dt&&fm142Centro(p,f,team,C)!==false){ p._cb=null; return; }
   }
   // sacársela de encima
   if(cerca>=2&&tercio&&R()<0.030*dt&&fmSinSalida(team,p)){ fmDespejeEmergencia(team,p); p._recvTick=0; p._solto=f.ticks; p._cb=null; fmPatea(p); fmSndKick(0.72); return; }
@@ -33301,7 +33335,7 @@ function ang142(a,b){ let d=a-b; while(d>Math.PI)d-=6.283185; while(d<-Math.PI)d
 function fm142Centro(p,f,team,C){
   const b=f.ball, {players,rivals,attRight,fieldW,mid,tgx}=C, pas=at142(p,'pas'); let T=null, m=-1e9;
   for(const q of players){ if(q===p||q.isGK||q._sentOff) continue; if(Math.abs(tgx-q.x)>fieldW*(FM146.on?0.245:0.20)||Math.abs(q.y-mid)>f.GH*2.1) continue; let l=200; for(const o of rivals) if(!o.isGK) l=Math.min(l,Math.hypot(o.x-q.x,o.y-q.y)); const s=at142(q,'phy')*0.6+l*0.35+Math.random()*30+(Math.sign(q.y-mid)!==Math.sign(b.y-mid)?14:0); if(s>m){ m=s; T=q; } }
-  const pasado=Math.random()<0.20+(75-Math.min(90,pas))/220; let tx=tgx-C.dirF*fieldW*0.085, ty=mid+(b.y<mid?1:-1)*(f.GM||86)*0.7;
+  if(FM192.on&&!T) return false; const pasado=Math.random()<(FM192.on?0.07:0.20)+(75-Math.min(90,pas))/220; let tx=tgx-C.dirF*fieldW*0.085, ty=mid+(b.y<mid?1:-1)*(f.GM||86)*0.7;
   if(T){ tx=T.x+(T.vx||0)*26; ty=T.y+(T.vy||0)*26; if(FM146.on){ const h=Math.abs(tgx-tx), m=11.5*fmPxM; if(h>m) tx=tgx-C.dirF*(m+(h-m)*0.35); else if(h<5*fmPxM) tx=tgx-C.dirF*6.5*fmPxM; ty=mid+(ty-mid)*0.8; } } if(pasado){ tx=tgx+C.dirF*70; ty=mid+(b.y<mid?1:-1)*f.GH*(0.9+Math.random()); T=null; }
   const dx=tx-b.x, dy=ty-b.y, dd=Math.hypot(dx,dy)||1, er=(Math.random()*2-1)*(1.12-Math.min(95,pas)/100)*0.20, ce=Math.cos(er), se=Math.sin(er), v=6.0+dd*0.0016;
   b.vx=(dx*ce-dy*se)/dd*v; b.vy=(dx*se+dy*ce)/dd*v; b.air=Math.min(120,dd/v+(pasado?-10:6)); b.isShot=null; b._hL=null;
@@ -33848,8 +33882,8 @@ function fm153Espera(f,r,dt){
   const listo=r.type==='goalkick'?r._gs>=5||f.phaseT>520:r.type==='corner'?f.phaseT>70&&(r._listo||f.phaseT>200):f.phaseT>50&&(r._listo142||f.phaseT>150);
   const toca=st.m||K.z||K.x||K.c; if(toca) r._toco=1;
   const tk=r.type==='goalkick'?f.my.find(q=>q.isGK&&!q._sentOff):r._taker, ti=f.my.indexOf(tk); if(ti<0) return null; f.ctrl=ti;
-  if(modo==='marca'){ const X=fmPxM; if(r._mx===undefined){ r._mx=gx-s*11*X; r._my=f.VH/2; }
-    if(st.m){ r._mx=cl142(r._mx+st.x*9*st.m*dt,Math.min(gx-s*2*X,gx-s*38*X),Math.max(gx-s*2*X,gx-s*38*X)); r._my=cl142(r._my+st.y*9*st.m*dt,40,f.VH-40); }
+  if(modo==='marca'){ const X=fmPxM, _bl=FM192.on?4.5:2; if(r._mx===undefined){ r._mx=gx-s*11*X; r._my=f.VH/2; }
+    if(st.m){ r._mx=cl142(r._mx+st.x*9*st.m*dt,Math.min(gx-s*_bl*X,gx-s*38*X),Math.max(gx-s*_bl*X,gx-s*38*X)); r._my=cl142(r._my+st.y*9*st.m*dt,40,f.VH-40); }
     let m=-1, d=230; f.my.forEach((q,i)=>{ if(i===ti||q.isGK||q._sentOff) return; const w=Math.hypot(q.x-r._mx,q.y-r._my); if(w<d){ d=w; m=i; } }); f._blanco153={x:r._mx,y:r._my,i:m,t:f.ticks}; }
   else fm153Apunta(f,ti,st,r);
   if(!r._av153&&f.phaseT>14){ r._av153=1; const A=fmTecla('z'), B=fmTecla('x'); fm153Aviso(r.type==='corner'?`🚩 Tu córner: mové el blanco, mantené ${A} para mandarla y soltá. Con ${B} la tocás al más cercano.`:r.type==='goalkick'?`🧤 Tu saque: apuntá. ${B} en corto, ${A} mantenido la manda larga.`:modo==='marca'?`🎯 Tu tiro libre: mové el blanco y mandala con ${A}. Con ${B} la tocás al más cercano.`:`🎯 Tu tiro libre: apuntá. ${B} corto, ${A} mantenido largo.`); }
@@ -34907,7 +34941,7 @@ function fmAI(p,team,idx,dt){
         // al punto donde va a llegar, no a donde está
         const vel=Math.hypot(b.vx,b.vy);
         const pasos=vel>0.4?Math.min(26,bd/vel):0;
-        let cx=b.x+b.vx*pasos*0.55, cy=b.y+b.vy*pasos*0.55; if(FM146.on&&FM142.on&&FM146.lee&&!f.poss){ [cx,cy]=fm146Lee(p,b); fm153Suelta(p,b); }
+        let cx=b.x+b.vx*pasos*0.55, cy=b.y+b.vy*pasos*0.55; if(FM146.on&&FM142.on&&FM146.lee&&(!f.poss||FM192.on&&voyYo)){ [cx,cy]=fm146Lee(p,b); fm153Suelta(p,b); }
         fmMove(p,cx-p.x,cy-p.y,dt,0.100+((p.attrs&&p.attrs.pac)||70)/2600);
         p.x=Math.max(p.r,Math.min(f.VW-p.r,p.x));
         p.y=Math.max(p.r,Math.min(f.VH-p.r,p.y));
@@ -35320,7 +35354,8 @@ function fmTeamPass(team,fromIdx){
       // fondo, del lado opuesto al que centró (que es como se pasa un centro
       // de verdad). `fmBall` lo resuelve solo: último toque del que ataca →
       // saque de arco. No hace falta tocar `fmBall`.
-      const _pas=Math.random()<FM52.pasado;
+      if(FM192.on&&!_tg){ if(fromP) fromP._solto=0; return; }   // Fase 192: sin nadie en el área no se tira el centro
+      const _pas=Math.random()<(FM192.on?0.06:FM52.pasado);
       if(_pas){
         _tx=_gx+(attRight?1:-1)*fieldW*FM52.largo;
         _ty=mid5+(fromP.y<mid5?1:-1)*f.GH*(1.6+Math.random()*1.2);
@@ -35694,7 +35729,7 @@ function fmBall(dt){
   // Ball spin rotation (visual)
   f._ballRot=(f._ballRot||0)+Math.hypot(b.vx,b.vy)*0.09*dt;
   // Vuelo (pase elevado): casi sin fricción mientras está en el aire
-  if(b.air>0){ const _a0=b.air; b.air=Math.max(0,b.air-dt); if(FM142.on&&b.air<=0&&_a0>0&&!b.isShot&&(b._air0||0)>16){ const _q=FM142.pique0; b.vx*=_q; b.vy*=_q; } }
+  if(b.air>0){ const _a0=b.air; b.air=Math.max(0,b.air-dt); if(FM142.on&&b.air<=0&&_a0>0&&!b.isShot&&(b._air0||0)>16){ const _q=FM192.on?FM192.pique:FM142.pique0; b.vx*=_q; b.vy*=_q; } }
   // Friction — slower decay (more realistic roll)
   const spd=Math.hypot(b.vx,b.vy);
   // El CLIMA escala la pérdida por tick: lluvia = patina, barro = se clava.

@@ -22,7 +22,8 @@ function huecos(tramos, quien) {
     }
     M += s[s.length - 1].t - s[0].t;
     R.forEach((r, k) => { if (r.gk || quien !== undefined && r.tm !== quien) return; const nx = R[k + 1]; if (nx && nx.id === r.id) return; const a = s[r.i1], e = nx ? s[nx.i0] : s[s.length - 1], len = Math.hypot(e.bx - a.bx, e.by - a.by); if (len < 6) return;
-      const dir = (r.tm === 0 ? 1 : -1) * a.d, gx = dir > 0 ? 105 : 0; if (Math.abs(gx - a.bx) < 32 && Math.abs(gx - e.bx) < 9 && Math.abs(e.by - 34) < 14) return;   // eso fue un remate
+      const dir = (r.tm === 0 ? 1 : -1) * a.d, Q = x => dir > 0 ? x : 105 - x, fin = Math.abs(105 - Q(e.bx)), fue = !nx && (e.bx < 2 || e.bx > 103); if (Q(a.bx) > 73 && (fin < 9 && Math.abs(e.by - 34) < 14 || fue)) return;   // eso fue un remate, o la sacó el arquero al córner
+      if (!k && (a.by < 4 || a.by > 64) && Q(a.bx) > 100 || fue && Q(a.bx) < 20) return;   // un córner, y el defensor que la tira afuera en su área
       const mate = e.p.filter(p => p[4] === r.tm && p[3] !== r.id && !p[2]).reduce((m, p) => Math.min(m, Math.hypot(p[0] - e.bx, p[1] - e.by)), 99); P.n++;
       if (!nx) { if (e.by < 2 || e.by > 66 || e.bx < 2 || e.bx > 103) { P.fuera++; P.mal++; if (mate > 5) P.nadie++; } else P.n--; return; }
       if (nx.tm !== r.tm) { P.mal++; lejos.push(mate); if (mate > 5) P.nadie++; } });
