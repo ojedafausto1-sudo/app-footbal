@@ -30322,7 +30322,7 @@ const FM106={interp:true, salto:70, anim:true, estela:true, relato:true,
   achique:true, achD:1.6, achMin:0.8, achK:0.3, achMax:0.42, achCono:70, achVel:0.09, angulo:true, angK:1};
 const TOQ106={pie:1,taco:2,cabeza:3,chilena:4,volea:5,pecho:6,lateral:7,atrapa:8, amague:9,freno:10,croqueta:11,bicicleta:12,cano:13,ruleta:14,pierde:15,quite:16,achique:17,palmas:18,salta:19,hombro:20,protesta:21,calma:22,oido:23,rectangulo:24, elastica:25,sombrero:26,lambreta:27,sienta:28};
 const TOQ106_NOM=['','pie','taco','cabeza','chilena','volea','pecho','lateral','atrapa','amague','freno','croqueta','bicicleta','cano','ruleta','pierde','quite','achique','palmas','salta','hombro','protesta','calma','oido','rectangulo','elastica','sombrero','lambreta','sienta'];
-const TOQ106_DUR=[0,10,16,22,40,20,16,22,30,24,28,20,26,20,30,34,14,44,40,30,24,40,40,40,40,24,26,30,64];   // ticks que dura cada animación
+const TOQ106_DUR=[0,10,22,22,40,32,30,22,30,24,28,20,26,20,30,34,14,44,40,30,24,40,40,40,40,24,26,30,64];   // ticks que dura cada animación
 // Altura de la pelota en metros. air = ticks que le quedan, air0 = con cuántos salió.
 function fmAlturaM(air,air0){
   if(!(air>0))return 0;
@@ -30413,6 +30413,7 @@ function fm106Post(f){
   fmBote109(f,pateo);
   fmAltRemate131(f);
   fm153Alto(f);
+  fm191Mira(f);
 }
 // ═══ FASE 131: LA ALTURA DEL REMATE, DIBUJADA (no toca el partido) ═══
 // El remate sube hasta la altura con la que llega a la línea (b._hL). Va en
@@ -40654,7 +40655,7 @@ function offlineRegistrar(){
 // presidente estaba mirando la 140 con la 147 ya publicada. El navegador revisa
 // sw.js; si hay uno nuevo, aparece un aviso para actualizar (nunca adentro de un
 // partido, y guarda antes). ⚠️ DT_VERSION va igual que DT_VER de sw.js.
-const DT_VERSION='v190';
+const DT_VERSION='v191';
 function verTxt(){ return 'Versión '+DT_VERSION.replace(/^v/,'').replace(/-1$/,'').replace('-','.'); }
 async function verMirar(){
   if(!offlineSoportado()) return false;
@@ -43127,7 +43128,7 @@ function e3dPosar140(J,o){
   // fundido al cambiar de gesto
   const M2=o.mm&&!salta?mov162():null, mm=M2&&!(an&&SOLO162[an.k]&&!(FM163.on&&an.k==='lleva'))&&!o.barrida&&!o.caido&&!o.tirado&&!o.brazosArriba&&!(o.salto>0.03);
   const ke=mm?'mm'+(o.animo||''):an?an.k+(an.tipo||''):o.barrida?'barr':o.caido?'caido':o.toque?'toque':o.animo||(o.tirado?'tir':'n');
-  if(ke!==J.ke){ J.todos.forEach((b,i)=>J.de[i].copy(b.quaternion)); J.dey=J.yy||0; J.dep=B.pelvis.position.y; J.w=J.ke?1:0; J.dur=an&&an.k==='estirada'?0.03:ke==='toque'?0.05:0.13; J.ke=ke; }
+  if(ke!==J.ke){ J.todos.forEach((b,i)=>J.de[i].copy(b.quaternion)); J.dey=J.yy||0; J.dep=B.pelvis.position.y; J.w=J.ke?1:0; J.dur=an&&an.k==='estirada'?0.03:ke==='toque'?0.05:ke==='barr'&&J.ba191?0.17:0.13; J.ke=ke; }
   if(mm){ e3dMover162(J,o,M2,ah,dts,x,z,esc,cerca,sem); return; }
   // ── tronco ──
   const br=Math.sin(ah*1.7+sem), lista=o.lista?1:0, gkq=o.gk?1:0, quieto=1-m;
@@ -43170,7 +43171,8 @@ function e3dPosar140(J,o){
   if(o.patada>0||o.toque) _e3dPatada140(J,o.toque||{u:1-o.patada,f:0.8,sim:1},o);
   if(o.animo) _e3dAnimo140(J,o.animo,ah,sem);
   if(o.brazosArriba){ [[B.homI,-1],[B.homD,1]].forEach(([h,s])=>h.rotation.set(-0.15,0,s*2.78)); B.codoI.rotation.x=B.codoD.rotation.x=-0.18; }
-  if(o.barrida) yR=_e3dBarrida140(J,o);
+  if(o.barrida&&FM191.on&&J.ba191){ const Z=J.ba191; yR=_m191Barrida(J,ah-Z.t,Z.f?ah-Z.f:0); }
+  else if(o.barrida) yR=_e3dBarrida140(J,o);
   else if(o.caido) yR=_e3dCaido140(J,o,ah);
   else if(o.tirado){ J.rz=(J.rz||0)+((o.roll!=null?o.roll:(J.yaw>0?1:-1)*1.35)-(J.rz||0))*Math.min(1,dts*13); J.raiz.rotation.z=J.rz; J.cuerpo.rotation.set(0,0,0); yR=0.12; if(o.gk||o.roll!=null) _e3dVuelo140(J,1,Math.sign(-J.raiz.rotation.z)||1); }
   if(!o.tirado) J.rz=0;
@@ -43306,6 +43308,11 @@ const FM162={on:true, busca:0.14, medio:0.11, sesgo:0.40, pie:0.055, lean:0.45, 
 // adelante, la pierna no seguía de largo al patear, el pie no llegaba a la pelota
 // y nadie ponía el cuerpo. Todo es dibujo. (FM190G, la imagen, está más abajo.)
 const FM190={on:true, erguido:0.33, guarda:0.14, tiro:1, pie:1, cuerpo:1, apoyo:1.70};
+// Fase 191 — lo que faltaba al lado de un jugador de verdad: el arquero espera en guardia y
+// se corre de costado (antes trotaba), el que cabecea se agacha, salta y amortigua, el que
+// está parado se mueve, y el pecho, la volea y la barrida tienen un antes y un después.
+// Sale de capturas de personas (mov3d.js, tags 4, 5 y 6). Todo es dibujo.
+const FM191={on:true, guardia:640, sal:720, rapido:2.5, quieto:0.10, lead:38, toca:8, arq:1, gesto:1, fest:1};
 const SOLO162={estirada:1,chilena:1,atrapa:1,levanta:1,mira:1,latEspera:1,lateral:1,lleva:1,fest:1,sienta:1};
 let _M162=null;
 const _M162_H=['pelvis','cintura','pecho','cuello','cabeza','homI','codoI','homD','codoD','cadI','rodI','pieI','cadD','rodD','pieD'];
@@ -43324,7 +43331,7 @@ function mov162(){
   for(let i=0;i<n;i++){ for(let k=0;k<3;k++){ r[i*6+k]=ri[i*6+k]/10000; r[i*6+3+k]=ri[i*6+3+k]/1000; } }
   const fin=new Int32Array(n), ini=new Int32Array(n), tag=new Uint8Array(n);
   D.cl.forEach(([,a,b,t])=>{ for(let i=a;i<b;i++){ ini[i]=a; fin[i]=b; tag[i]=t; } });
-  const M={n,q,r,c,fin,ini,tag,pat:D.pat,cl:D.cl};
+  const M={n,q,r,c,fin,ini,tag,pat:D.pat,cl:D.cl,act:D.act||[]};
   // dónde queda cada tobillo (en el marco de la raíz)
   const pies=new Float32Array(n*6), P={};
   for(let i=0;i<n;i++){ _m162Pies(M,i,P); for(let k=0;k<3;k++){ pies[i*6+k]=P.I[k]; pies[i*6+3+k]=P.D[k]; } } M.pies=pies;
@@ -43338,7 +43345,9 @@ function mov162(){
     F[k]=r[R+3];F[k+1]=r[R+4]; va(i,10,o); F[k+2]=o[0];F[k+3]=o[1];F[k+6]=Math.sin(o[2]);F[k+7]=Math.cos(o[2]); va(i,20,o); F[k+4]=o[0];F[k+5]=o[1];F[k+8]=Math.sin(o[2]);F[k+9]=Math.cos(o[2]);
     for(let e=0;e<6;e++) F[k+10+e]=pies[R+e]; F[k+16]=(pies[b]-pies[a])/dt;F[k+17]=(pies[b+2]-pies[a+2])/dt;F[k+18]=(pies[b+3]-pies[a+3])/dt;F[k+19]=(pies[b+5]-pies[a+5])/dt; F[k+20]=r[R+1]; }
   for(let i=0;i<F.length;i++) F[i]*=_WF[i%_NF];
-  M.F=F; M.cand=[]; for(let i=0;i<n;i+=2) if(tag[i]!==3&&i-ini[i]>=2&&fin[i]-i>9) M.cand.push(i); M.cand=Int32Array.from(M.cand);
+  M.F=F; M.cand=[]; for(let i=0;i<n;i+=2) if(tag[i]<3&&i-ini[i]>=2&&fin[i]-i>9) M.cand.push(i); M.cand=Int32Array.from(M.cand);
+  M.g5=[]; for(let i=0;i<n;i++) if(tag[i]===5&&i-ini[i]>=1&&fin[i]-i>8) M.g5.push(i); M.g5=Int32Array.from(M.g5);
+  M.g6=D.cl.filter(c=>c[3]===6).map(c=>{ const L=[]; for(let i=c[1]+1;i<c[2]-45;i++) L.push(i); return Int32Array.from(L); });
   return _M162=M;
 }
 function _m162Pies(M,i,P){ const q=M.q, B=i*60, g=(h,o)=>{ o[0]=q[B+h*4];o[1]=q[B+h*4+1];o[2]=q[B+h*4+2];o[3]=q[B+h*4+3]; return o; }, qp=g(0,[]), t=[],a=[],b=[],v=[];
@@ -43349,9 +43358,9 @@ function _m162Pose(M,f,esp,Q,rt){ const i=Math.min(M.fin[Math.floor(f)]-1,Math.f
   for(let h=0;h<15;h++){ const s=esp?_M162_ESP[h]:h, a=(i*15+s)*4, b=(j*15+s)*4, d=q[a]*q[b]+q[a+1]*q[b+1]+q[a+2]*q[b+2]+q[a+3]*q[b+3], g=d<0?-1:1, o=Q[h]; let l=0;
     for(let k=0;k<4;k++){ o[k]=q[a+k]*(1-u)+q[b+k]*u*g; l+=o[k]*o[k]; } l=1/Math.sqrt(l); for(let k=0;k<4;k++)o[k]*=l; if(esp){ o[1]=-o[1]; o[2]=-o[2]; } }
   for(let k=0;k<6;k++) rt[k]=r[i*6+k]*(1-u)+r[j*6+k]*u; if(esp){ rt[0]=-rt[0]; rt[3]=-rt[3]; rt[5]=-rt[5]; } return i; }
-function _m162Busca(M,S,q,qe,marca,act){ // q: lo que se busca · qe: lo mismo en el espejo
-  const F=M.F, C=M.cand, T=M.tag; let mejor=act, bi=-1, be=0;
-  for(let e=0;e<2;e++){ const Z=e?qe:q; for(let c=0;c<C.length;c++){ const i=C[c]; let s=T[i]===1?(marca?0:0.35):T[i]===2?0.02:(marca?0.12:0); if(s>=mejor)continue; const k=i*_NF;
+function _m162Busca(M,S,q,qe,marca,act,otros){ const t1=S.t1||0.35; // q: lo que se busca · qe: lo mismo en el espejo
+  const F=M.F, C=otros||M.cand, T=M.tag; let mejor=act, bi=-1, be=0;
+  for(let e=0;e<2;e++){ const Z=e?qe:q; for(let c=0;c<C.length;c++){ const i=C[c]; let s=T[i]===1?(marca?0:t1):T[i]===2?0.02:(marca?0.12:0); if(s>=mejor)continue; const k=i*_NF;
     for(let j=0;j<_NF;j+=3){ const a=F[k+j]-Z[j],b=F[k+j+1]-Z[j+1],d=F[k+j+2]-Z[j+2]; s+=a*a+b*b+d*d; if(s>=mejor)break; }
     if(s<mejor){ mejor=s; bi=i; be=e; } } }
   return bi<0?null:[bi,be,mejor]; }
@@ -43369,12 +43378,14 @@ function _m162Mover(M,J,o,dts){
   let lx=vx*cy-vz*sy, lz=vx*sy+vz*cy; const vr=Math.hypot(lx,lz); if(vr<0.10){ lx=lz=0; }
   const ax=(J.ax162||0)/E, az=(J.az162||0)/E, alx=_cl(ax*cy-az*sy,-7,7), alz=_cl(ax*sy+az*cy,-7,7), tope=vr>4.7?4.7/vr:1;
   const K=J.pat162, w1=J.dy162||0;
-  if(K){ // la patada: el clip va clavado al momento en que sale la pelota
+  S.t1=FM191.on&&J.mv<0.35?0.9:0.35; const A1=J.act191, md=A1||K?0:J.md191||0;
+  if(A1){ if(!A1.en){ A1.en=1; _m162Salta(M,S,A1.f,A1.e); } S.f=A1.f; S.rate=1; S.t=0; }
+  else if(K){ // la patada: el clip va clavado al momento en que sale la pelota
     const k=M.pat[K.k], f=k[0]+(K.ag<K.h?(K.ag-K.h)*0.80:FM190.on?Math.min(4,(K.ag-K.h)*0.5)+Math.max(0,K.ag-K.h-8)*0.30:(K.ag-K.h)*0.50); if(!K.en){ K.en=1; _m162Salta(M,S,Math.max(M.ini[k[0]],f),K.e); } S.f=Math.max(M.ini[k[0]],Math.min(M.fin[k[0]]-1.01,f)); S.rate=1; S.t=0; }
   else {
     if(S.f>=0){ S.f+=dts*30*S.rate; } S.t-=dts;
-    const fi=S.f<0?-1:Math.floor(S.f), muere=fi>=0&&(M.fin[fi]-fi<=3||M.tag[fi]===3);
-    if(S.f<0||S.t<=0||muere){ S.t=FM162.busca; const q=S.q, qe=S.qe, F=M.F, W=_WF;
+    const fi=S.f<0?-1:Math.floor(S.f), muere=fi>=0&&(M.fin[fi]-fi<=3||M.tag[fi]===3||M.tag[fi]===4||(md===0&&M.tag[fi]>3)||(md>3&&M.tag[fi]!==md));
+    if(S.f<0||muere||(S.t<=0&&md!==6)){ S.t=FM162.busca; const q=S.q, qe=S.qe, F=M.F, W=_WF;
       const pr=(T,k)=>{ const d=0.35, g=d*(T-d*(1-Math.exp(-T/d))); let px=lx*T+alx*g, pz=lz*T+alz*g; q[k]=px*tope; q[k+1]=pz*tope; };
       q[0]=lx*tope;q[1]=lz*tope; pr(1/3,2); pr(2/3,4);
       const g1=_cl(w1*0.9,-2.2,2.2), g2=_cl(w1*1.05,-2.6,2.6); q[6]=Math.sin(g1);q[7]=Math.cos(g1);q[8]=Math.sin(g2);q[9]=Math.cos(g2);
@@ -43383,8 +43394,8 @@ function _m162Mover(M,J,o,dts){
       const f0=[-q[0],q[1],-q[2],q[3],-q[4],q[5],-q[6],q[7],-q[8],q[9],-q[13],q[14],q[15],-q[10],q[11],q[12],-q[18],q[19],-q[16],q[17],q[20]];
       for(let j=0;j<_NF;j++){ q[j]*=W[j]; qe[j]=f0[j]*W[j]; }
       // cuánto le erra el cuadro en el que ya está: si sigue sirviendo, no se cambia
-      let act=1e9; if(fi>=0&&!muere){ const Z=S.e?qe:q, k=fi*_NF; act=M.tag[fi]===1&&!o.marca162?0.35:0; for(let j=0;j<10;j++){ const d=F[k+j]-Z[j]; act+=d*d; } act=act*0.9-FM162.sesgo*0.2; if(act<0.03) act=0; }
-      if(act>0){ const R=_m162Busca(M,S,q,qe,o.marca162,act>=1e9?1e9:act-FM162.sesgo*0.5); if(R&&!(fi>=0&&R[1]===S.e&&Math.abs(R[0]-S.f)<4)){ _m162Salta(M,S,R[0]+0.0001,R[1]); S.saltos=(S.saltos||0)+1; } else if(muere&&R) _m162Salta(M,S,R[0]+0.0001,R[1]); } } }
+      let act=1e9; if(fi>=0&&!muere){ const Z=S.e?qe:q, k=fi*_NF; act=M.tag[fi]===1&&!o.marca162?S.t1:0; for(let j=0;j<10;j++){ const d=F[k+j]-Z[j]; act+=d*d; } act=act*0.9-FM162.sesgo*0.2; if(act<0.03) act=0; }
+      if(act>0){ const R=_m162Busca(M,S,q,qe,o.marca162,act>=1e9?1e9:act-FM162.sesgo*0.5,md===5?M.g5:md===6?M.g6[(Math.floor(J.A.sem*131)+(S.n6=(S.n6||0)+1))%J.n191]:null); if(R&&!(fi>=0&&R[1]===S.e&&Math.abs(R[0]-S.f)<4)){ _m162Salta(M,S,R[0]+0.0001,R[1]); S.saltos=(S.saltos||0)+1; } else if(muere&&R) _m162Salta(M,S,R[0]+0.0001,R[1]); } } }
   const i=_m162Pose(M,S.f,S.e,S.Q,S.rt), Q=S.Q, rt=S.rt;
   // la inercia se apaga
   { const y=0.6931/FM162.medio*2, e=Math.exp(-y*dts); for(let k=0;k<48;k++){ const j=S.v[k]+S.x[k]*y; S.x[k]=e*(S.x[k]+j*dts); S.v[k]=e*(S.v[k]-j*y*dts); }
@@ -43392,9 +43403,9 @@ function _m162Mover(M,J,o,dts){
   // el ritmo y el largo del paso se ajustan a lo que avanza de verdad
   const vc=Math.hypot(rt[3],rt[4]), va=S.va=S.va==null?vr:S.va+(vr-S.va)*Math.min(1,dts*12); let s=1;
   if(vc>0.5&&va>0.3){ const x=va/vc; S.rate+=(_cl(Math.sqrt(x)*(x>1?1.06:1),0.72,1.32)-S.rate)*Math.min(1,dts*8); s=_cl(va/(vc*S.rate),0.55,1.55); } else S.rate+=(1-S.rate)*Math.min(1,dts*8);
-  S.s+=(s-S.s)*Math.min(1,dts*14); s=K?1:S.s;
+  S.s+=(s-S.s)*Math.min(1,dts*14); s=K||A1?1:S.s;
   // y si va para otro lado que el clip, las piernas giran hacia ahí
-  let gi=0; if(vc>0.6&&va>0.5&&!K) gi=_cl(_angd(Math.atan2(lx,lz),Math.atan2(rt[3],rt[4])),-0.9,0.9); S.gi=(S.gi||0)+(gi-(S.gi||0))*Math.min(1,dts*9); gi=S.gi;
+  let gi=0; if(vc>0.6&&va>0.5&&!K&&!A1) gi=_cl(_angd(Math.atan2(lx,lz),Math.atan2(rt[3],rt[4])),-0.9,0.9); S.gi=(S.gi||0)+(gi-(S.gi||0))*Math.min(1,dts*9); gi=S.gi;
   const px=rt[0]+S.x[45], py=rt[1]+S.x[46], pz=rt[2]+S.x[47], hp=S._hp||(S._hp=[0,0,0,1]); _qm(hp,_qexp(S._u,0,gi*0.45,0),Q[0]);
   if(FM190.on) _m190Recto(S,hp,Q);
   // se inclina un poco más de lo que ya trae el movimiento
@@ -43403,13 +43414,13 @@ function _m162Mover(M,J,o,dts){
   const PB=FM190.on&&FM190.pie&&!K&&o.bola190?_m190Bola(J,o,o.bola190,E,cy,sy):null;
   const ux=va>0.2?lx/(vr||1):0, uz=va>0.2?lz/(vr||1):0, cg=Math.cos(gi), sg=Math.sin(gi), ci=_q1.q||(_q1.q=new THREE.Quaternion()); ci.copy(J.cuerpo.quaternion).invert(); const CI=S._ci||(S._ci=[0,0,0,1]); CI[0]=ci.x;CI[1]=ci.y;CI[2]=ci.z;CI[3]=ci.w;
   const a1=S._a||(S._a=[0,0,0,1]), a2=S._b||(S._b=[0,0,0,1]), a3=S._c||(S._c=[0,0,0,1]), t1=S._d||(S._d=[0,0,0,1]), v=S._v||(S._v=[0,0,0]), w=S._w||(S._w=[0,0,0]), con=M.c[i];
-  let baja=0; const X=o.x, Z=o.z, metas=S._me||(S._me=[[0,0,0],[0,0,0]]), qpies=S._qp||(S._qp=[[0,0,0,1],[0,0,0,1]]);
+  S.q6=md===6?(S.q6||0)+dts:0; let baja=0; const X=o.x, Z=o.z, metas=S._me||(S._me=[[0,0,0],[0,0,0]]), qpies=S._qp||(S._qp=[[0,0,0,1],[0,0,0,1]]);
   for(let l=0;l<2;l++){ const D=l===1, h=D?12:9, sd=D?0.095:-0.095, pe=S.pies[D?'D':'I'], bit=(S.e?!D:D)?2:1, ap=!!(con&bit)&&!salta162(J);
     // el tobillo según el movimiento (cadera → rodilla → tobillo)
     _qv(v,hp,[sd,-0.02,0]); let hx=px+v[0],hy=py+v[1],hz=pz+v[2]; _qm(a1,hp,Q[h]); _qv(v,a1,[0,-0.43,0]); _qm(a2,a1,Q[h+1]); _qv(w,a2,[0,-0.42,0]); let tx=hx+v[0]+w[0],ty=hy+v[1]+w[1],tz=hz+v[2]+w[2]; _qm(qpies[l],a2,Q[h+2]);
     // más largo o más corto en la dirección en que va
     { const d=tx*ux+tz*uz; tx+=ux*d*(s-1); tz+=uz*d*(s-1); }
-    ty=Math.max(0.072,ty);
+    ty=Math.max(0.072,ty); if(md===6){ const m9=D?1:-1, an=0.118-m9*tx; if(an>0) tx+=m9*an*_ss(0,0.4,S.q6); }   // parado, los pies separados
     // el pie que va para adelante llega hasta la pelota
     if(PB||pe.w190>0.01){ const vz=pe.tz190==null?0:(tz-pe.tz190)/dts; pe.tz190=tz; const q=PB&&!ap&&(PB.lado===0||PB.lado===sd||sd*PB.lado>0)?_ss(-0.10,0.24,tz)*(vz>-0.4?1:0.25):0; pe.w190=(pe.w190||0)+(q-(pe.w190||0))*Math.min(1,dts*(q>(pe.w190||0)?16:9)); if(PB){ const e=pe.w190*FM190.pie, zb=Math.min(0.60,PB.z-0.265); if(zb>tz-0.06) tz=_lp(tz,zb,e*0.92); tx=_lp(tx,PB.x+sd*0.55,e*0.6); ty=_lp(ty,0.105,e*0.7); } }
     // clavado en el pasto mientras apoya
@@ -43417,10 +43428,13 @@ function _m162Mover(M,J,o,dts){
     if(ap&&!pe.on){ pe.on=true; pe.lx=wx+pe.ox; pe.lz=wz+pe.oz; } else if(!ap) pe.on=false;
     if(pe.on){ pe.ox=pe.lx-wx; pe.oz=pe.lz-wz; const d=Math.hypot(pe.ox,pe.oz); if(d>0.34*E){ pe.on=false; const k=0.34*E/d; pe.ox*=k; pe.oz*=k; } }
     else { const k=Math.exp(-dts/FM162.pie); pe.ox*=k; pe.oz*=k; }
+    if(md===6){ const ot=S.pies[D?'I':'D']; if(pe.st191==null&&ot.st191==null&&S.q6>0.06&&Math.hypot(pe.ox,pe.oz)>0.075*E){ pe.st191=0; pe.sx=pe.ox; pe.sz=pe.oz; }
+      if(pe.st191!=null){ pe.st191+=dts/0.30; const k=Math.min(1,pe.st191), g=1-k*k*(3-2*k); pe.ox=pe.sx*g; pe.oz=pe.sz*g; pe.lx=wx+pe.ox; pe.lz=wz+pe.oz; ty+=0.075*Math.sin(Math.PI*k); if(k>=1) pe.st191=null; } } else pe.st191=null;
     const ox=(pe.ox*cy-pe.oz*sy)/E, oz=(pe.ox*sy+pe.oz*cy)/E, me=metas[l]; me[0]=tx+ox; me[1]=ty; me[2]=tz+oz; _qv(me,CI,me);
     const dd=Math.hypot(me[0]-hx,me[1]-hy,me[2]-hz); if(dd>0.846&&ap) baja=Math.max(baja,dd-0.846); }
+  if(md===5){ const ex=Math.max(0,Math.min(metas[0][1],metas[1][1])-0.085); S.cae=(S.cae||0)+(ex-(S.cae||0))*Math.min(1,dts*30); } else S.cae=(S.cae||0)*Math.exp(-dts*14); if(S.cae>0.001){ metas[0][1]-=S.cae; metas[1][1]-=S.cae; }
   S.baja=(S.baja||0)+(Math.min(0.12,baja)-(S.baja||0))*Math.min(1,dts*18);
-  const PY=py-S.baja; B.pelvis.position.set(px,PY,pz); B.pelvis.quaternion.set(hp[0],hp[1],hp[2],hp[3]);
+  const PY=py-S.baja-S.cae-(J.baja191||0); B.pelvis.position.set(px,PY,pz); B.pelvis.quaternion.set(hp[0],hp[1],hp[2],hp[3]);
   for(let l=0;l<2;l++){ const h=l?12:9, sd=l?0.095:-0.095, P=l?J.pd:J.pi, me=metas[l]; _qv(v,hp,[sd,-0.02,0]); const hx=px+v[0],hy=PY+v[1],hz=pz+v[2]; let gx=me[0]-hx,gy=me[1]-hy,gz=me[2]-hz; const dr=Math.hypot(gx,gy,gz)||1, d=_cl(dr,0.24,0.8485);
     const th=Math.PI-Math.acos(_cl((0.43*0.43+0.42*0.42-d*d)/(2*0.43*0.42),-1,1)); _qm(a1,hp,Q[h]);
     // la rodilla se dobla lo que hace falta y la cadera apunta el tobillo a su lugar
@@ -43462,6 +43476,61 @@ function _m190Tiro(J,T,K){ const a=K.ag-K.h; if(a<=0.5||a>27) return; const s=J.
 function _m190Cuerpo(J,o,dts){ const R=FM190.cuerpo&&o.rival190; let w=0; if(R){ const E=J.raiz.scale.x, dx=(R[0]-o.x)/E, dz=(R[1]-o.z)/E, d=Math.hypot(dx,dz), cy=Math.cos(J.yaw), sy=Math.sin(J.yaw), x=dx*cy-dz*sy; w=(1-_ss(0.85,FM190.apoyo,d))*_ss(0.12,0.34,Math.abs(x)); if(w>0.02&&(J.cu190||0)<0.25) J.cuS=Math.sign(x)||1; J.cuZ=(J.cuZ||0)+(_cl((dx*sy+dz*cy)/0.7,-1,1)-(J.cuZ||0))*Math.min(1,dts*6); if(Math.sign(x)!==J.cuS) w=0; }
   J.cu190=(J.cu190||0)+(w-(J.cu190||0))*Math.min(1,dts*7); const k=J.cu190; if(k<0.02) return; const s=J.cuS||1, h=s>0?J.B.homD:J.B.homI, q=_q1.q2||(_q1.q2=new THREE.Quaternion()), u=_q1.e2||(_q1.e2=new THREE.Euler());
   h.quaternion.slerp(q.setFromEuler(u.set(-0.55*(J.cuZ||0)+0.10,0,s*1.02)),0.85*k); h.userData.codo.quaternion.slerp(q.setFromEuler(u.set(-0.95,0,0)),0.8*k); }
+// ── Fase 191 ── qué está haciendo: un salto (J.act191), en guardia (5), parado (6) o lo de siempre (0)
+function _m191Antes(M,J,o,dts,ah){
+  J.n191=M.g6.length>1&&!o.jarra191?M.g6.length-1:Math.max(1,M.g6.length); J.act191=null; J.baja191=0; const c=o.cab191;
+  if(c!=null&&M.act.length>3&&!J.pat162){ let Z=J.sal191; const n=o.cabK191;
+    if(!Z||Z.n!==n||c<Z.c-6){ const corre=J.mv>0.95; Z=J.sal191={n,k:corre?(J.mv>1.7?2:3):J.A.sem<0.5?0:1,e:J.A.sem*50%1<0.5?1:0,en:0,c}; }
+    Z.c=c; const A=M.act[Z.k], i0=M.ini[A[0]]+1, i1=M.fin[A[0]]-2, f=A[0]+c*0.508;
+    if(f>=i0&&f<=i1&&!(c>24&&J.mv>0.45)&&c<34) J.act191={f,e:Z.e,en:Z.en}; Z.en=J.act191?1:0; }
+  else J.sal191=null;
+  const q=J.mv<FM191.quieto&&!o.lleva&&!o.marca162&&!o.toque&&!o.anim&&!o.animo; J.q191=q?(J.q191||0)+dts:0;
+  const g=o.ges191; if(g&&g.k==='pecho') J.baja191=0.085*_ss(0,6,g.a)*(1-_ss(16,30,g.a));
+  J.md191=o.guard191&&M.g5.length?5:J.q191>0.22&&M.g6.length?6:0; }
+// lo que va encima: el golpe de cabeza y los brazos del arquero
+function _m191Despues(J,o,dts){ const B=J.B, c=o.cab191;
+  if(c!=null&&J.act191){ const X=[-24,-12,-5,-1,3,8,18], t=_curva(X,[0,-0.10,-0.95,-0.55,1,0.55,0],c); B.cintura.rotation.x+=0.20*t; B.pecho.rotation.x+=0.24*t; B.cuello.rotation.x+=0.16*t; B.cabeza.rotation.x+=0.26*t; }
+  const q=_q1.q2||(_q1.q2=new THREE.Quaternion()), u=_q1.e2||(_q1.e2=new THREE.Euler()), G=o.ges191, pon=(b,x,y,z,e)=>b.quaternion.slerp(q.setFromEuler(u.set(x,y,z)),e);
+  if(G&&G.k==='pecho'){ // la recibe con el pecho, cede y la acompaña con la mirada hasta el pie
+    const a=G.a, w=_ss(-1,4,a)*(1-_ss(18,30,a)), t=_curva([-1,4,10,18,30],[0.2,1,0.45,-0.55,0],a); B.cintura.rotation.x-=0.15*t; B.pecho.rotation.x-=0.22*t; B.cuello.rotation.x+=0.20*w; B.cabeza.rotation.x+=0.34*w;
+    for(const [h,m] of [[B.homI,-1],[B.homD,1]]){ pon(h,0.30-0.35*_ss(8,20,a),0,m*(1.02-0.35*_ss(8,22,a)),0.85*w); pon(h.userData.codo,-0.95,0,0,0.8*w); } }
+  if(G&&G.k==='volea'&&J.pat162) _m191Volea(J,G.a);
+  const g=J.g191=(J.g191||0)+((J.md191===5?1:0)-(J.g191||0))*Math.min(1,dts*6); if(g<0.02) return;
+  // las manos adelante y afuera, un poco más abiertas cuanto más cerca está la pelota
+  const k=g*0.62, n=o.cerca191||0, r=Math.sin(performance.now()/1000*2.3+J.A.sem*50)*0.05;
+  for(const [h,s] of [[B.homI,-1],[B.homD,1]]){ h.quaternion.slerp(q.setFromEuler(u.set(-0.42-0.20*n+r,0,s*(0.52+0.16*n))),k); h.userData.codo.quaternion.slerp(q.setFromEuler(u.set(-1.05+0.25*n-r,0,0)),k); } B.manoI.rotation.x=B.manoD.rotation.x=-0.35*g; }
+// La volea: la misma patada de una persona, con la pierna a la altura de la pelota y el cuerpo volcado al otro lado
+function _m191Volea(J,a){ const s=J.A.zurdo?-1:1, P=s>0?J.pd:J.pi, Q=s>0?J.pi:J.pd, B=J.B, X=[-3,0,4,10,18,30], w=_ss(-3,1,a)*(1-_ss(18,30,a)); if(w<=0) return;
+  const y=_curva(X,[0.40,0.66,0.84,0.66,0.30,0.08],a), z=_curva(X,[-0.16,0.40,0.64,0.46,0.20,0.05],a), x=s*_curva(X,[0.42,0.34,0.08,-0.10,0.04,0.11],a);
+  J.cuerpo.rotation.z+=s*0.30*w; J.cuerpo.rotation.x-=0.10*w; B.pecho.rotation.z-=s*0.12*w; B.pecho.rotation.y-=s*0.25*_ss(0,8,a)*w;
+  _mez163(J,w,()=>{ _ikPierna(J,Q,-s,-s*0.07,0.08+0.05*_ss(2,8,a)*(1-_ss(10,16,a)),-0.04,0.5*_ss(2,8,a)*(1-_ss(10,18,a)),0.15); _ikPierna(J,P,s,x,y,z,_lp(0.9,0.15,_ss(8,24,a)),0.35); }); }
+// La barrida: se tira (cadera al piso, una pierna estirada y la otra doblada abajo), se
+// desliza apoyado en una mano y se para por la rodilla. `a` segundos desde que se tiró · `b` desde que frenó
+function _m191Barrida(J,a,b){ const B=J.B, s=J.A.zurdo?-1:1, P=s>0?J.pd:J.pi, Q=s>0?J.pi:J.pd, hP=s>0?B.homD:B.homI, hQ=s>0?B.homI:B.homD, y=B.pelvis.position;
+  const tirado=()=>{ const d=_ss(0,0.24,a), r=Math.sin(a*9)*0.03; J.cuerpo.rotation.set(0,0,0); y.set(-s*0.03*d,_lp(0.62,0.185,d),-0.10*d); B.pelvis.rotation.set(-0.62*d,s*0.42*d,-s*0.62*d,'YXZ'); B.cintura.rotation.set(0.18*d,-s*0.10*d,s*0.26*d); B.pecho.rotation.set(0.24*d+r,-s*0.22*d,s*0.20*d); B.cuello.rotation.set(0.12*d,0,s*0.06*d); B.cabeza.rotation.set(0.16*d,-s*0.15*d,s*0.05*d);
+    P.cad.rotation.set(_lp(-0.9,-0.98,d),0,-s*0.06); P.rod.rotation.set(_lp(0.5,0.10,d),0,0); P.pie.rotation.set(_lp(0.1,-0.18,d),0,0); Q.cad.rotation.set(_lp(0.1,-0.92,d),0,-s*0.28*d); Q.rod.rotation.set(_lp(0.7,1.92,d),0,0); Q.pie.rotation.set(0.75*d,0,0);
+    hQ.rotation.set(0.72*d+0.1,0,-s*_lp(0.6,0.78,d)); hQ.userData.codo.rotation.set(-0.30,0,0); hP.rotation.set(-0.55*d-r*3,0,s*(0.5+0.72*d)); hP.userData.codo.rotation.set(-0.55,0,0); };
+  const rodilla=()=>{ J.cuerpo.rotation.set(0,0,0); y.set(-s*0.02,0.50,0.02); B.pelvis.rotation.set(0.28,s*0.12,-s*0.06,'XYZ'); B.cintura.rotation.set(0.26,0,0); B.pecho.rotation.set(0.20,-s*0.10,0); B.cuello.rotation.set(-0.12,0,0); B.cabeza.rotation.set(-0.20,0,0);
+    _ikPierna(J,P,s,s*0.13,0.08,0.30,0,0.15); _ikPierna(J,Q,-s,-s*0.12,0.12,-0.36,1.15,0.1); hQ.rotation.set(-0.30,0,-s*0.42); hQ.userData.codo.rotation.set(-0.35,0,0); hP.rotation.set(-0.62,0,s*0.20); hP.userData.codo.rotation.set(-0.85,0,0); };
+  tirado(); if(b>0){ const w=_ss(0.04,0.34,b), L=J.todos, S=J._ba191||(J._ba191=L.map(()=>new THREE.Quaternion())), y0=[y.x,y.y,y.z]; L.forEach((o,i)=>S[i].copy(o.quaternion)); rodilla(); L.forEach((o,i)=>{ const q=_g3q('ba').copy(o.quaternion); o.quaternion.copy(S[i]).slerp(q,w); }); y.set(_lp(y0[0],y.x,w),_lp(y0[1],y.y,w),_lp(y0[2],y.z,w)); } return 0; }
+// El vigía (sólo anota, para el dibujo): quién va a saltar y en qué tick le llega, así el
+// cuerpo tiene tiempo de agacharse antes.
+function fm191Mira(f){ const b=f.ball, T=f.ticks; if(!FM191.on||!(b.air>12)||b.air>12+FM191.lead||b.isShot||T-(b._aeT||-999)<34) return; const q=b.air-12, L=[];
+  for(const E of [f.my,f.opp]) for(const p of E){ const A=p._aer; if(A&&A.t===T) L.push([p,Math.hypot(p.x-A.x,p.y-A.y)]); }
+  if(!L.length) return; const dos=L.length>1&&Math.max(L[0][1],L[1][1])<62+q*1.6, fw=f.rightGL-f.leftGL;
+  for(const [p,d] of L){ if(d>=42+q*1.5) continue; if(!dos){ const r=(f.my.indexOf(p)>=0)===f.myAttRight, dG=Math.abs(p.x-(r?f.rightGL:f.leftGL)), dO=Math.abs(p.x-(r?f.leftGL:f.rightGL)); if(!(dG<fw*0.165&&Math.abs(p.y-f.VH/2)<f.GH*1.9)&&!(dO<fw*0.24&&(b._air0||0)>34)) continue; } p._pre191=T+q; p._preT191=T; } }
+// Lo que le toca a cada uno en este cuadro (desde sync)
+function fm191Pide(p,o,J,A,b0){ const f=FM, vivo=!f._rpOn, ac=vivo?Math.min(1,f.acc||0):0;
+  if(!p.isGK){ let c=null, n=0; if(p._toqK===TOQ106.cabeza){ c=f.ticks-(p._toqT||0)-FM191.toca+ac; n=vivo?p._toqT:1; if(!(c<56)) c=null; }
+    if(c==null&&vivo&&p._pre191&&f.ticks-p._preT191<=2){ const e=f.ticks-p._pre191+ac; if(e<-5&&e>-FM191.lead) c=e; }
+    if(c!=null){ o.cab191=c; o.cabK191=1; if(o.anim&&o.anim.k==='cabeza') o.anim=null; }
+    if(J.sal191&&c==null) J.sal191=null;
+    if(FM191.gesto&&A&&o.anim===A&&(A.k==='pecho'||A.k==='volea')){ const a=f.ticks-(p._toqT||0)+ac; o.ges191={k:A.k,a}; o.anim=null; if(A.k==='volea'){ o.ges191.a=a-2; o.toque={u:a/32,f:0.95,ag:a,t:p._toqT,rp:!vivo,h:2}; } }
+    // la barrida no termina de golpe: se levanta
+    if(FM191.gesto){ const T=performance.now()/1000; if(o.barrida){ if(!J.ba191||J.ba191.f) J.ba191={t:T,f:0}; } else if(J.ba191){ if(!J.ba191.f) J.ba191.f=T; if(T-J.ba191.f>0.34||T-J.ba191.t>4||o.caido){ J.ba191=null; J.dsal191=0.26; J.hsal191=T+0.3; } else { o.barrida=true; o.anim=null; } } } o.jarra191=f.phase==='restart'&&Math.hypot(p.x-b0.x,p.y-b0.y)>420; return; }
+  const d=Math.hypot(p.x-b0.x,p.y-b0.y), R=f.restart, rival=(f.my.indexOf(p)>=0)!==(f.possSide==='my'), pp=f.phase==='restart'&&R&&/penalty|freekick|corner/.test(R.type)&&(R.team==='my')!==(f.my.indexOf(p)>=0), H=f._gkHold, v=o.mv||0;
+  const g=(f.phase==='play'||pp)&&vivo!=null&&!J.of163&&!o.anim&&!o.toque&&!(H&&H.gk===p)&&!o.barrida&&!o.caido&&d<(J.gu191?FM191.sal:FM191.guardia)*(rival||pp?1:0.72)&&v<(J.gu191?FM191.rapido+0.3:FM191.rapido); J.gu191=g; J.gk162=false;
+  if(g){ o.guard191=true; o.cerca191=1-_ss(200,560,d); if(o.yaw==null&&o.mira){ o.yaw=Math.atan2(o.mira[0]-o.x,o.mira[1]-o.z); o.giro=0.22; } } }
 // lo que llama e3dPosar140 cuando no hay un gesto de cuerpo entero
 function e3dMover162(J,o,M,ah,dts,x,z,esc,cerca,sem){
   const B=J.B; J.raiz.rotation.set(0,J.yaw,0); J.rz=0;
@@ -43475,13 +43544,15 @@ function e3dMover162(J,o,M,ah,dts,x,z,esc,cerca,sem){
     if(T.f>=0.52&&J.mv<2.4){ const n=(Math.floor(J.A.sem*97)+(T.rp?0:T.t|0))%M.pat.length; let K=J.pat162; if(!K||(!T.rp&&K.t!==T.t)||T.ag<K.ag-1){ const k=((n%M.pat.length)+M.pat.length)%M.pat.length; K=J.pat162={k,t:T.t,e:(M.pat[k][1]==='D')!==(s>0)?1:0,h,en:0}; } K.ag=T.ag; if(K.ag>h+(FM190.on?J.mv<0.7?27:22:19)) J.pat162=null; }
     else { J.pat162=null; if(T.ag<h+18) pase={ag:T.ag,h:Math.max(1,h),f:T.f,s}; } }
   else J.pat162=null;
+  if(FM191.on) _m191Antes(M,J,o,dts,ah);
   _m162Mover(M,J,o,dts);
+  if(FM191.on) _m191Despues(J,o,dts);
   if(pase) _m162Pase(J,pase); else if(T&&(T.u<0||T.ag==null)) _e3dPatada140(J,T,o);
   else if(FM190.on&&J.pat162&&T) _m190Tiro(J,T,J.pat162);
   if(FM190.on) _m190Cuerpo(J,o,dts);
   if(o.animo) _e3dAnimo140(J,o.animo,ah,sem);
   const yR=o.anim?_e3dGesto140(J,o.anim)||0:0;
-  J.yy=yR; if(J.w>0){ J.w=Math.max(0,J.w-dts/0.18); const e=J.w*J.w*(3-2*J.w); if(e>0){ J.todos.forEach((b,i)=>b.quaternion.slerp(J.de[i],e)); J.yy=_lp(yR,J.dey,e); B.pelvis.position.y=_lp(B.pelvis.position.y,J.dep,e); } }
+  J.yy=yR; if(J.w>0){ J.w=Math.max(0,J.w-dts/(J.hsal191>ah?J.dsal191:0.18)); const e=J.w*J.w*(3-2*J.w); if(e>0){ J.todos.forEach((b,i)=>b.quaternion.slerp(J.de[i],e)); J.yy=_lp(yR,J.dey,e); B.pelvis.position.y=_lp(B.pelvis.position.y,J.dep,e); } }
   J.raiz.position.set(x,J.yy,z); J.som.position.set(x,0.02,z);
 }
 // ── la pelota acompaña al cuerpo (sólo dibujo) ──
@@ -43597,7 +43668,7 @@ function fm163Bola(f){
   const a=b.air||0, tiro=!(a>0)&&b._hL>0&&b._hLx!=null, v=Math.hypot(b.vx||0,b.vy||0), K=fm131PxM(f), play=f.phase==='play';
   let D=b._d3;
   const he=a>0?fmAlturaM(a,b._air0||a):tiro?fmRemateH(b):0;
-  if(!D||Math.hypot(b.x-D.ex,b.y-D.ey)>230){ b._d3={x:b.x,y:b.y,h:he,vh:0,w:[0,0,0],ex:b.x,ey:b.y,evx:b.vx||0,evy:b.vy||0,rx:0,ry:0,a,q:0,g:FM163.g,c:null,H:[],t:T}; return; }
+  if(!D||Math.hypot(b.x-D.ex,b.y-D.ey)>230){ b._d3={x:b.x,y:b.y,h:he,vh:0,w:[0,0,0],ex:b.x,ey:b.y,evx:b.vx||0,evy:b.vy||0,rx:0,ry:0,a,q:0,g:FM163.g,g0:FM163.g,vuela:0,c:null,H:[],t:T}; return; }
   const h0=D.h, x0=D.x, y0=D.y, ve=Math.hypot(D.evx,D.evy);
   D.H.push(b.x,b.y,he); if(D.H.length>120) D.H.splice(0,D.H.length-120);
   // lo que el motor la corrió de golpe se absorbe en unos cuadros
@@ -43745,13 +43816,15 @@ function _pose163(J,P,c,R,T,o){ const B=J.B, s=P.s, N=s>0?J.pd:J.pi, F=s>0?J.pi:
     set(B.cintura,(c<=ini?0.16*carga:-0.10*vu)+(tiene?0.26*_ss(tl*0.7,tl+14,D):0.05)*sG+0.22*Math.sin(Math.PI*g),0,-s*(0.12*carga*(1-vu)-0.05*vu)*(d>0?1-toca:1));
     set(B.pecho,(c<=ini?0.10*carga:-0.12*vu)+(tiene?0.24*_ss(tl*0.7,tl+14,D):0.04)*sG+0.16*Math.sin(Math.PI*g),s*0.12*vu,s*0.10*vu);
     // piernas: la de afuera empuja contra el piso, la otra sube la rodilla
-    const xn=s*0.40, xf=-s*0.26;
+    const A9=FM191.on&&FM191.arq, xn=s*(A9?0.50:0.40), xf=-s*(A9?0.30:0.26);
     const fijas=()=>{ _ikPierna(J,N,s,s*_lp(0.22,Math.abs(xn),carga),0.08+0.10*Math.sin(Math.PI*carga)*(c<ini?1:0),0.03,v>0?0.75*_ss(0,0.5,v):0,0.45); _ikPierna(J,F,-s,xf,0.08,-0.02,0.5*carga,0.35); };
     const fk=(n,f)=>{ N.cad.rotation.set(n[0],0,s*n[1]); N.rod.rotation.set(n[2],0,0); N.pie.rotation.set(n[3],0,0); F.cad.rotation.set(f[0],0,-s*f[1]); F.rod.rotation.set(f[2],0,0); F.pie.rotation.set(f[3],0,0); };
     fijas();
+    // Fase 191: la de arriba se abre en el vuelo y da el latigazo al caer; después se acomoda
+    const ab9=A9?0.34*_ss(0.25,0.9,v)*(1-_ss(tl-2,tl+3,D))+0.48*_ss(tl-5,tl+2,D)*(1-_ss(tl+3,tl+17,D)):0;
     if(v>0){ // vuelo: la de abajo estirada atrás, la de arriba flexionada; en el piso, las dos recogidas
       const w=_ss(0.08,0.42,v), k=_ss(0.05,0.55,v), e=_ss(tl*0.5,tl+10,D);
-      _mez163(J,w,()=>fk([_lp(_lp(0.05,0.16,v),-0.42,e),_lp(-0.02,0.04,v),_lp(_lp(0.20,0.34,v),0.72,e),0.65],[_lp(_lp(-1.15*k,-0.62,_ss(0.5,1,v)),-0.78,e),_lp(0.20,0.02,e),_lp(_lp(1.55*k,0.95,_ss(0.5,1,v)),1.05,e),0.50])); }
+      _mez163(J,w,()=>fk([_lp(_lp(0.05,0.16,v),-0.42,e),_lp(-0.02,0.04,v),_lp(_lp(0.20,0.34,v),0.72,e),0.65],[_lp(_lp(-1.15*k,-0.62,_ss(0.5,1,v)),-0.78,e),_lp(0.20,0.02,e)+ab9,_lp(_lp(1.55*k,0.95,_ss(0.5,1,v)),1.05,e),0.50])); }
     if(g>0) _mez163(J,_ss(0.10,0.42,g),()=>{ const X=x, r=_ss(0.62,0.95,g); _ikPierna(J,N,s,X+s*_lp(0.10,0.20,r),_lp(0.11,0.08,r),_lp(-0.44,0.0,r),_lp(1.15,0,r),0.15); _ikPierna(J,F,-s,X-s*0.22,0.08+0.05*Math.sin(Math.PI*_cl((g-0.1)/0.4,0,1)),_lp(-0.10,_lp(0.24,0.02,r),_ss(0.15,0.55,g)),0,0.2); });
     // ── manos ──
     const ab=0.105, sube=_ss(ini-2,ini*0.45,c), [pp,la]=pecho(0.26,0.00,ab), gu=pecho(0.40,-0.12,0.26), z2=_g3v('zz'), rec=tiene?_ss(3,tl+13,D):0, lejos=(R===2||R===3)&&P.ad>1.9||P.va===3&&!tiene;
@@ -43769,17 +43842,22 @@ function _pose163(J,P,c,R,T,o){ const B=J.B, s=P.s, N=s>0?J.pd:J.pi, F=s>0?J.pi:
 }
 // La atajada de un arquero, de punta a punta. Devuelve true si se encarga.
 function e3dArquero163(J,p,x,z,E,R,dts){ const f=FM, esc=J.raiz.scale.x, S=J.cuerpo.scale; let G=J.g163;
-  const lag=R.lag162||0, ac=f._rpOn?0:Math.min(1,f.acc||0), el=p._dvT0?f.ticks-p._dvT0+ac:-1;
-  if(el<0||(f.phase!=='play'&&!/^goal/.test(f.phase))){ if(G){ e3dSuelta163(J,x,z); } return false; }
-  const key=f._rpOn?'r'+Math.round((R.rpT||0)-el):'v'+p._dvT0;
-  const kx=E.L/((f.rightGL-f.leftGL)||1), fr=x<0?1:-1, mx0=x+fr*FM163.mano*fm131PxM(f)*kx, mz=(p._dvY/f.VH-0.5)*E.A, c=el-p._dvTc-lag, Rr=p._dvR||0, nuevoG=!G||(f._rpOn?!G.rp||el<G.el-3:G.key!==key);
+  const lag=R.lag162||0, ac=f._rpOn?0:Math.min(1,f.acc||0), el0=p._dvT0?f.ticks-p._dvT0+ac:-1;
+  // Fase 191: si la pelota salió, termina de caer y se para (antes se paraba de golpe)
+  const sigue=FM191.on&&FM191.arq&&G&&!G.fin&&!f._rpOn&&!G.rp&&(el0<0||f.phase==='restart')&&(f.phase==='restart'||f.phase==='play')&&Math.hypot(x-G.x,z-G.z)<9, el=sigue?G.el+dts*59:el0;
+  if(!sigue&&(el<0||(f.phase!=='play'&&!/^goal/.test(f.phase)))){ if(G){ e3dSuelta163(J,x,z); } return false; }
+  const key=sigue?G.key:f._rpOn?'r'+Math.round((R.rpT||0)-el):'v'+p._dvT0;
+  const kx=E.L/((f.rightGL-f.leftGL)||1), fr=x<0?1:-1, mx0=x+fr*FM163.mano*fm131PxM(f)*kx, mz=(p._dvY/f.VH-0.5)*E.A, tc9=sigue&&G.tc!=null?G.tc:p._dvTc, Rr=sigue?G.R||p._dvR||0:p._dvR||0; let c=el-tc9-lag; const nuevoG=!G||(f._rpOn?!G.rp||el<G.el-3:G.key!==key);
   // hasta que le toca moverse sigue suelto: acomodándose, achicando
   if(nuevoG&&(!G||G.fin)){ const O=J.of163, P=_plan163((mz-z-(O?O[1]:0))/(esc*S.x),(0.18+(p._dvH||0))/(esc*S.y),p._dvTc+lag,p._dvVa); if(c<-P.lead*(P.q||1)-2) return false; if(c>P.lead) return false; }
   if(nuevoG){ if(G&&!G.fin) e3dSuelta163(J,x,z); if(G&&G.key===key&&G.fin&&!f._rpOn) return false;
     // de dónde sale: donde se lo ve ahora, mirando a la pelota
     const X=x+(J.of163?J.of163[0]:0), Z=z+(J.of163?J.of163[1]:0), b=R.mira163||[0,Z], f0=x<0?Math.PI/2:-Math.PI/2; let y=Math.atan2(b[0]-X,b[1]-Z); y=f0+_cl(_angd(y,f0),-0.5,0.5);
-    G=J.g163={key,rp:!!f._rpOn,x:X,z:Z,yaw:J.yaw,yo:y,el,fin:false,P:null}; J.w163=0; J.todos.forEach((o,i)=>J.de[i].copy(o.quaternion)); G.dp=J.B.pelvis.position.clone(); G.d0=J.yy||0; G.en=0; }
-  if(G.fin) return false; G.el=el; G.en+=dts;
+    G=J.g163={key,rp:!!f._rpOn,x:X,z:Z,yaw:J.yaw,yo:y,el,fin:false,P:null}; J.w163=0; J.todos.forEach((o,i)=>J.de[i].copy(o.quaternion)); G.dp=J.B.pelvis.position.clone(); G.d0=J.yy||0; G.en=0;
+    // si reacciona tarde, no aparece ya estirado: arranca de atrás y va más rápido
+    if(FM191.on&&FM191.arq){ const P=_plan163((mz-Z)/(esc*S.x),(0.18+(p._dvH||0))/(esc*S.y),p._dvTc+lag,p._dvVa), s0=-P.lead*(P.q||1); if(c>s0+2){ G.c0=c; G.s0=s0; } } }
+  if(G.fin) return false; G.el=el; G.tc=tc9; G.en+=dts; if(G.c0!=null) c=Math.min(c,G.s0+(c-G.c0)*1.9+1);
+  if(FM191.on&&FM191.arq){ if(G.cu!=null) c=Math.max(c,G.cu+dts*59*(G.cu>1?1:0.35)); G.cu=c; }   // el motor corrige el momento del contacto: el cuerpo nunca va para atrás
   G.yaw+=_angd(G.yo,G.yaw)*Math.min(1,dts*9); J.yaw=G.yaw; const cy=Math.cos(J.yaw), sy=Math.sin(J.yaw);
   // la meta, en los ejes del cuerpo y en metros de su tamaño
   const aLoc=(X,Y,Z)=>{ const dx=X-G.x, dz=Z-G.z; return [(dx*cy-dz*sy)/(esc*S.x),Y/(esc*S.y),(dx*sy+dz*cy)/(esc*S.z)]; };
@@ -43789,13 +43867,13 @@ function e3dArquero163(J,p,x,z,E,R,dts){ const f=FM, esc=J.raiz.scale.x, S=J.cue
   if(!G.P||(c<-6&&Math.abs(G.P.ad*G.P.s-M[0])>0.12)||(c<0&&G.R!==Rr&&!G.P.usa)||(c<3&&(G.P.va0||0)!==(p._dvVa||0))){ const s0=G.P; G.P=_plan163(M[0],M[1],p._dvTc+lag,p._dvVa); G.P.va0=p._dvVa||0; if(s0&&s0.k==='vuelo'&&G.P.k==='vuelo'&&c>-G.P.T) G.P.usa=1; G.R=Rr; }
   // lo que le queda en las manos antes de sacar manda cuánto tarda en pararse
   const P=G.P; if(P.k==='vuelo') P.pr=Rr===1||Rr===5?_cl(59/Math.max(26,FM163.manosVuelo-14-P.tl),0.85,1.9):1;
-  const patea=p._toqK===TOQ106.pie&&p._toqT>p._dvT0+p._dvTc; if(patea&&c>6){ e3dSuelta163(J,x,z); return false; }
+  const patea=!sigue&&p._toqK===TOQ106.pie&&p._toqT>p._dvT0+p._dvTc; if(patea&&c>6){ e3dSuelta163(J,x,z); return false; }
   J.raiz.rotation.set(0,J.yaw,0); J.rz=0;
   // antes de cargar está en guardia: un saltito cuando le pegan
   _pose163(J,P,c,Rr,M);
   let yy=0; if(c<-P.lead*(P.q||1)){ yy=0.055*Math.sin(Math.PI*_cl((el-lag)/11,0,1)); }
   const e=1-_ss(0,0.15,G.en); if(e>0){ J.todos.forEach((o,i)=>o.quaternion.slerp(J.de[i],e)); J.B.pelvis.position.lerp(G.dp,e); yy=_lp(yy,G.d0,e); }
-  J.yy=yy; { const w=G.ade*esc*S.z*_ss(P.k==='vuelo'?-P.T*(P.q||1)-3:-P.lead,-1,c); G.rx=G.x+sy*w; G.rz=G.z+cy*w; } J.raiz.position.set(G.rx,yy,G.rz); J.som.position.set(G.rx+(J.B.pelvis.position.x*cy)*esc,0.02,G.rz-(J.B.pelvis.position.x*sy)*esc); J.lx=G.rx; J.lz=G.rz; J.vx=J.vz=0; J.mv=0; J.ke='gk163'; J.mm162=-9;
+  J.yy=yy; { const w=G.ade*esc*S.z*_ss(P.k==='vuelo'?-P.T*(P.q||1)-3:-P.lead,-1,c)*(FM191.on?_ss(0,0.28,G.en):1); G.rx=G.x+sy*w; G.rz=G.z+cy*w; } J.raiz.position.set(G.rx,yy,G.rz); J.som.position.set(G.rx+(J.B.pelvis.position.x*cy)*esc,0.02,G.rz-(J.B.pelvis.position.x*sy)*esc); J.lx=G.rx; J.lz=G.rz; J.vx=J.vz=0; J.mv=0; J.ke='gk163'; J.mm162=-9;
   if(J.fin163&&c>0){ e3dSuelta163(J,x,z,1); }
   return true; }
 // termina: queda donde está el cuerpo y vuelve caminando a donde lo tiene el motor
@@ -43871,6 +43949,11 @@ function fest164(p){ const n=String(p.full||p.name||''), h=_h99('fest|'+n), a=k=
 function _fest164(J,A){
   const B=J.B, t=A.t, v=A.v, PI=Math.PI, w=_ss(0,0.28,t), r=Math.sin(t*6.5+J.A.sem*9);
   const br=(xI,yI,zI,cI,xD,yD,zD,cD)=>{ B.homI.rotation.set(xI*w,-yI*w,-_lp(0.12,zI,w)); B.codoI.rotation.set(cI*w,0,0); B.homD.rotation.set(xD*w,yD*w,_lp(0.12,zD,w)); B.codoD.rotation.set(cD*w,0,0); }, br2=(x,y,z,c)=>br(x,y,z,c,x,y,z,c);
+  if(v==='rodillas'&&FM191.on&&FM191.fest){ // cae deslizándose, los brazos suben de a poco y mira al cielo
+    const b=_ss(0,0.34,t), up=_ss(2.5,3.2,t), q=b*(1-up), a=_ss(0.22,1.05,t)*(1-up), re=Math.exp(-Math.max(0,t-0.34)*3.2)*Math.sin(Math.max(0,t-0.34)*11)*_ss(0.34,0.45,t), z=Math.sin(t*1.9+J.A.sem*9), ancho=J.A.sem<0.5;
+    J.cuerpo.rotation.set((-0.30+0.16*_ss(0.3,0.9,t)+0.07*re)*q,0,0.02*z*q); B.pelvis.position.y=_lp(B.pelvis.position.y,0.50,q); B.pelvis.rotation.x=-0.10*a; _fkPiernas(J,0.10*q,0.02*q,1.66*q,1.60*q,q); J.pi.pie.rotation.x=J.pd.pie.rotation.x=1.1*q; J.pi.cad.rotation.z=-0.19*q; J.pd.cad.rotation.z=0.16*q;
+    const pu=_ss(1.55,1.85,t)*(1-up), go=pu*(0.5+0.5*Math.cos((t-1.85)*9.5))*_ss(0,1,1-(t-1.85)*0.35);   // y después los puños apretados, gritándolo
+    const X=_lp(_lp(0.75,ancho?-2.35:-1.0,a)+0.07*z*a,-0.45-0.55*go,pu), Z=_lp(_lp(0.42,ancho?0.62:1.28,a),0.52,pu), C=_lp(_lp(-0.45,ancho?-0.55:-0.30,a)+0.10*re,-1.95+0.35*go,pu); br(X+0.10*a,0,Z,C,X-0.06*a,0,Z+0.05*a,C-0.08*a); B.cintura.rotation.x+=(-0.10*a+0.08*re)*q; B.pecho.rotation.x+=(-0.20*a+0.14*re+0.02*z)*q; B.cuello.rotation.x=-0.16*a; B.cabeza.rotation.x=_lp(0.10,_lp(-0.42,-0.20,pu),a)*q+0.10*re; B.pecho.rotation.x+=(0.24*pu-0.16*go)*q; B.cintura.rotation.x+=0.10*pu*q; B.cabeza.rotation.z=0.05*z*a; return 0; }
   if(v==='rodillas'){ const b=_ss(0,0.20,t), up=_ss(2.3,2.9,t), q=b*(1-up); J.cuerpo.rotation.set(-0.22*q,0,0); B.pelvis.position.y=_lp(B.pelvis.position.y,0.50,q); B.pelvis.rotation.x=0; _fkPiernas(J,0.06*q,0.06*q,1.62*q,1.62*q,q); J.pi.pie.rotation.x=J.pd.pie.rotation.x=1.1*q; J.pi.cad.rotation.z=-0.16*q; J.pd.cad.rotation.z=0.16*q; br2(-0.35,0,1.45+0.08*r,-0.25); B.pecho.rotation.x-=0.16*q; B.cabeza.rotation.x=-0.42*q; return 0; }
   if(v==='voltereta'){ const T=0.74, c=_cl((t-0.30)/T,0,1); if(t<0.30){ const q=Math.sin(PI*_cl(t/0.34,0,1)); B.pelvis.position.y-=0.30*q; J.cuerpo.rotation.x+=0.28*q; _fkPiernas(J,-0.75*q,-0.75*q,1.25*q,1.25*q,q); br2(0.9,0,0.25,-0.2); return 0; }
     if(c<1){ const e=c*c*(3-2*c)*0.5+c*0.5, tu=Math.sin(PI*c), y=0.70*4*c*(1-c), g=-6.283*e, h=0.98; J.raiz.rotation.order='YXZ'; J.raiz.rotation.x=g; _fkPiernas(J,-1.5*tu,-1.5*tu,1.75*tu,1.75*tu,tu); B.cintura.rotation.x+=0.5*tu; br2(-2.3+0.9*tu,0,0.25,-0.8*tu); return y+h*(1-Math.cos(g)); }
@@ -45075,6 +45158,7 @@ function e3dJugadores(E){
         if(o.anim&&o.anim.k==='estirada'){ o.anim=null; o.x=gx3+(O?O[0]:0); o.z=gz3+(O?O[1]:0); } }
       if(F.es140){ // el arquero, con la pelota cerca y casi quieto, espera en guardia (su pose de siempre)
         if(p.isGK){ const d=Math.hypot(p.x-b0.x,p.y-b0.y), q=J.gk162; J.gk162=FM.phase==='play'&&!J.of163&&!(o.anim&&o.anim.k==='saca163')&&d<(q?1000:900)&&(o.mv||0)<(q?1.0:0.6); }
+        if(FM191.on&&_FM3.yawFijo==null&&mov162()) fm191Pide(p,o,J,A,b0);
         o.mm=_FM3.yawFijo==null&&!J.gk162; o.marca162=o.marca&&(o.mv||0)<1.7;
         if(FM190.on&&FM.phase==='play'&&!p.isGK&&!FM._rpOn){ if(o.lleva&&R.mira163) o.bola190=R.mira163; if(Math.hypot(p.x-b0.x,p.y-b0.y)<190){ let bd=1e9; const otros=i<FM.my.length?FM.opp:FM.my; for(const q of otros){ if(q.isGK||q._slideT>0||q._tiradoT>0) continue; const d=(q.x-p.x)*(q.x-p.x)+(q.y-p.y)*(q.y-p.y); if(d<bd&&d<2500){ bd=d; o.rival190=toW(q); } } } } }
       F.posar(J,o);
