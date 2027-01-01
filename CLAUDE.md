@@ -54,7 +54,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184`, `fase185`, `fase186`, `fase187`, `fase188`, `fase189` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184`, `fase185`, `fase186`, `fase187`, `fase188`, `fase189`, `fase190` |
 
 ## Formato de `players-db.js`
 
@@ -13614,6 +13614,22 @@ Comparado foto contra foto, **lo que nos separaba no eran los jugadores: era la 
 - 🛑 Sin medir en un celular de verdad.
 
 `tests/fase189.js`, **28 checks** (~20 s).
+
+## Fase 190 (v190): cómo se mueven y cómo se ven los jugadores
+
+El presidente, sobre la 189 (que salió junto con ésta): *"lo que yo quería que mejores son los movimientos de los jugadores y el motor gráfico"*. Se filmó a los nuestros cuadro por cuadro, de cerca, al lado de los videos.
+**Es todo dibujo** (`FM190` movimiento, `FM190G` imagen; `on:false` los apaga); el motor no se tocó.
+
+- **El pique se caía para adelante**: las capturas de arranque son de un velocista saliendo de los tacos (40 grados). `_m190Recto` lo endereza (22). ⚠️ Se corrige el tronco, no los pies: siguen clavados.
+- **La pierna no seguía de largo al patear** (los tiros capturados son suaves: el pie llega a 30 cm). `_m190Tiro` la sube hasta 77 cm, el cuerpo se va sobre la pelota y cruza el brazo; dura medio segundo.
+- **El pie llega a la pelota** al llevarla (`_m190Bola`, adentro de las metas de los pies) y **cuerpo a cuerpo apoyan el brazo** en el rival (`_m190Cuerpo`).
+- **La luz**: lado de sol y lado de sombra; el brazo le hace sombra al pecho y una pierna a la otra, sin mapas de sombras (diez cápsulas en los huesos, `uK`, sólo los 5 de más cerca y nunca en calidad liviana). Pliegues
+  que corren en diagonal, y la camiseta y el short se atrasan con un resorte al arrancar (`uTe`). Al atardecer la sombra en el pasto es el doble de larga (`_DIR190`: la misma dirección para el pasto y para el cuerpo).
+- **El córner en contra** se mira de costado, desde el otro palo (`_FM3.cc189`): con la cámara de atrás tu arco quedaba afuera del cuadro. Lo había marcado `fase186`.
+- Sin placa de video cuesta lo mismo que la 189 (la diferencia es ruido). 🛑 Sin medir en un celular de verdad.
+- ⚠️ Para mirar movimiento: una tira de cuadros de cerca con reloj falso, como hace el test. Una foto suelta engaña.
+
+`tests/fase190.js`, **14 checks** (~1 minuto).
 
 ## Deploy
 
