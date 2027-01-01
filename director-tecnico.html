@@ -32818,10 +32818,11 @@ var FM192={ on:true,
   pique:0.42,                     // lo que le queda de velocidad al pelotazo cuando pica (era 0,62: rodaba 12 metros más)
   llega:2.2, llegaF:1.7, mano:0.22,   // jugando vos: a qué velocidad le llega el pase raso y el filtrado (px/paso), y cuánto corrige el joystick al que va a recibir
   tapada:330, arribaD:230,        // jugando vos: cuánto le resta a un compañero tener a uno que corta el pase, y desde qué distancia sale por arriba
-  gk:{cuerpo:0.985, d:[0.95,1.55], medio:-0.42, cae:0.50, min:0.05},   // m de estirada: hasta ahí la saca siempre · desde ahí depende de él; y cuánto pierde por metro
+  gk:{cuerpo:1, d:[0.95,1.55], medio:-0.42, cae:0.50, min:0.05},   // m de estirada: hasta ahí la saca siempre · desde ahí depende de él; y cuánto pierde por metro
   palo:1.42,                      // los remates buscan más el rincón: al medio ya no entran
   airePx:95, manosMax:200, sacaT:16,   // el arquero con la pelota en las manos: a cuánto lo dejan (px), cuánto espera con uno encima, y cuánto tarda en poder tocarla el rival
   queda:0.62, acomp:0.84,         // atacando: hasta dónde sube el lateral del otro lado y el de la jugada (parte del camino a la pelota)
+  abre:0.34, corta:0.36, cortoX:0.38,          // (dibujo) en el gol, cuánto más abierta pasa la pelota y cuánto le falta a la mano (m)
   cambio:13, segundo:1.9, marcaY:0.45, junta:0.34 };
 function fm192Linea(f,team,players,aR,B){
   const K=FM192, C=f._li192||(f._li192={}), h=C[team]; if(h&&h.a===aR&&f.ticks>=h.t&&f.ticks-h.t<3) return h;
@@ -32867,7 +32868,7 @@ function fm192Corta(b,x,y,V){
 // cuerpo que para la del rincón: jugando vos, la mitad de los goles le pasaban a menos de un metro, o sea
 // por adentro. Al cuerpo la saca; al rincón, mucho menos que antes.
 function fm192Ataja(p,d,pot){
-  const K=FM192.gk, c=K.cuerpo-Math.max(0,pot-8.5)*0.012; if(d<=K.d[0]) return c;
+  const K=FM192.gk, c=K.cuerpo; if(d<=K.d[0]) return c;
   const m=cl142(p+K.medio,0.10,0.94); if(d<K.d[1]) return c+(m-c)*(d-K.d[0])/(K.d[1]-K.d[0]);
   return cl142(m-K.cae*(d-K.d[1]),K.min,0.94);
 }
@@ -43820,6 +43821,7 @@ function fm163Bola(f){
     }
     D.a=a; D.hx=tiro?b._hLx:null;
   }
+  const _vn=f._vn192; if(_vn){ const n=T-_vn.t, u=n<0?0:_ss(0,_vn.n,n)*(1-_ss(_vn.n+12,_vn.n+60,n)); if(n>_vn.n+62||n<0) f._vn192=null; else Y+=_vn.l*_vn.A*u; }
   D.px=x0; D.py=y0; D.ph=h0; D.x=X; D.y=Y; D.h=h; D.ex=b.x; D.ey=b.y; D.evx=b.vx||0; D.evy=b.vy||0; D.t=T; D.n=(D.n||0)+1;
   // al picar el pasto la agarra: pierde el giro raro y toma el de rodar
   function pica(D,b,v,K){ const w=v*fmMxPx(f)/(0.11*E3_ESC*FM162.bola), q=[w*(b.vy||0)/(v||1),0,-w*(b.vx||0)/(v||1)]; for(let i=0;i<3;i++) D.w[i]+=(q[i]-D.w[i])*0.45; D.w[1]*=0.6; D.pico=T; }
@@ -43832,7 +43834,9 @@ function fm163Pos(f){ const b=f&&f.ball; if(!FM163.on||!b||f._var) return null; 
 // 4 no llega · 5 toma una que venía mansa. El motor lo decide cuando la pelota
 // entra en su alcance (a un par de metros); acá se la ve llegar a las manos.
 function fm163Gk(p,k,P){ const f=FM; if(f&&f._ps182&&!f._ps182.at&&f.ticks-f._ps182.T<240&&P&&(f._ps182.t==='my')!==(f.my.indexOf(p)>=0)){ f._ps182.at=1; fm182L(p).at++; fm182Du(f,'ataja',p,f._ps182.p); } if(!FM163.on||!f||!P) return; const [x,y,vx,vy,hL,hLx,hLg,air,air0]=P, K=fm131PxM(f), v=Math.hypot(vx,vy), T=f.ticks||0.001;
-  if(k===4){ p._dvR=4; return; }
+  if(k===4){ p._dvR=4;
+    // Fase 192: la que le gana pasa por afuera de la mano, no por adentro: se dibuja un poco más abierta (sin pasarse del palo) y vuelve
+    if(FM192.on){ const n=Math.max(1,Math.abs((p.x-x)/(vx||1))), yc=y+vy*n, l=yc>=p.y?1:-1, M=f.GM||FM76.GM, yl=y+vy*Math.abs(((p.x<f.VW/2?f.leftGL:f.rightGL)-x)/(vx||1)); f._vn192={t:T,n,l,A:Math.max(0,Math.min(FM192.abre*K,(M-14)-(yl-f.VH/2)*l))}; } return; }
   let tau, X, Y; const s=p.x<f.VW/2?1:-1;
   if(k===5){ const d=Math.hypot(p.x+s*FM163.mano*K-x,p.y-y); tau=Math.round(_cl(v>0.4?d/v:14,9,16)); X=p.x+s*FM163.mano*K; Y=y+(p.y-y)*0.75; }
   else { tau=Math.round(_cl((Math.abs(p.x-x)-FM163.mano*K)/Math.max(1,Math.abs(vx)),0,12)); X=x+vx*tau; Y=y+vy*tau; }
@@ -43906,6 +43910,7 @@ function _pose163(J,P,c,R,T,o){ const B=J.B, s=P.s, N=s>0?J.pd:J.pi, F=s>0?J.pi:
       if(D>tl){ const e=enP/base; x=s*(P.xl+P.vx*0.55*6*(1-Math.exp(-e/6))); y=P.yl+0.035*Math.exp(-e/5)*Math.abs(Math.sin(e*0.55)); } }
     // pararse: gira sobre la pelota, apoya la rodilla, después el pie, y arriba
     if(g>0){ const S=[0,0.30,0.58,0.80,1]; y=_curva(S,[P.yl,0.34,0.52,0.66,0.88],g); fi=_curva(S,[1.60,1.12,0.42,0.12,0],g); tw=_curva(S,[0.10,0.78,0.40,0.10,0],g); pi=_curva(S,[-0.02,0.30,0.46,0.34,0.05],g); x-=s*0.42*_ss(0.05,0.75,g); z+=0.06*_ss(0,0.5,g); }
+    if(R===4&&FM192.on) x-=s*FM192.cortoX*_ss(-9,2,c)*(1-g);      // Fase 192: se queda corto: no alcanza a taparla con la cabeza
     J.px163=x; eq(x,y,z,fi,tw,pi);
     const vu=_ss(0.10,0.6,v)*(1-toca), sG=1-_ss(0,0.5,g);
     set(B.cintura,(c<=ini?0.16*carga:-0.10*vu)+(tiene?0.26*_ss(tl*0.7,tl+14,D):0.05)*sG+0.22*Math.sin(Math.PI*g),0,-s*(0.12*carga*(1-vu)-0.05*vu)*(d>0?1-toca:1));
@@ -43927,7 +43932,7 @@ function _pose163(J,P,c,R,T,o){ const B=J.B, s=P.s, N=s>0?J.pd:J.pi, F=s>0?J.pi:
     const ce=pecho(0.02,0.25,0)[0], dir=_g3v('di').subVectors(H,ce), dd=dir.length(); dir.divideScalar(dd||1);
     const per=_g3v('pe').set(-dir.y,dir.x,0).normalize(), al=Math.min(dd,_lp(0.42,0.76,_ss(0,0.8,v)));
     for(const [m,q] of [[mN,-1],[mF,1]]){ const g0=z2.copy(gu[0]).addScaledVector(gu[1],q<0?s:-s), t=_g3v('tt').copy(ce).addScaledVector(dir,al); t.addScaledVector(per,(s>0?1:-1)*q*ab);
-      if(R===4&&c>-9) t.addScaledVector(per,-(s>0?1:-1)*0.20*_ss(-9,-1,c)); if(lejos&&q<0) t.addScaledVector(per,-(s>0?1:-1)*0.26*_ss(-8,0,c)).addScaledVector(dir,-0.12);
+      if(R===4&&c>-9) t.addScaledVector(per,-(s>0?1:-1)*(FM192.on?FM192.corta:0.20)*_ss(-9,-1,c)); if(lejos&&q<0) t.addScaledVector(per,-(s>0?1:-1)*0.26*_ss(-8,0,c)).addScaledVector(dir,-0.12);
       m.lerpVectors(g0,t,sube); if(D>0){ if(tiene) m.lerp(_g3v('p2').copy(pp).addScaledVector(la,(q<0?s:-s)),rec); else { const b=_ss(tl*0.45,tl+3,D); const ap=_g3v('ap'); if(q<0) ap.set(x+s*_lp(0.80,0.36,_ss(0,0.4,g)),0.07,0.16+0.18*_ss(0,0.4,g)); else ap.copy(pecho(0.34,-0.05,0)[0]).setY(Math.max(0.09,0.42*(1-b))); m.lerp(ap,b*(1-_ss(0.45,0.85,g))); if(g>0.45) m.lerp(g0,_ss(0.45,0.95,g)); } } }
     if(D>=tl&&!tiene) for(const m of [mN,mF]) m.y=Math.max(m.y,0.06);
     brazos=1; J.fin163=g>=1;
