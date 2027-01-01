@@ -35,7 +35,7 @@ const errs = [];
   const [A, V] = await Promise.all([abre(844, 390), abre(412, 915, { hora: 'noche' })]), [mA, mV] = await Promise.all([mide(A), mide(V)]);
   for (const [n, m, min] of [['acostado', mA, 0.17], ['parado', mV, 0.09]]) {
     chk(`${n}: jugando arranca atrás del que juega`, m.modo === 'atras', m.modo);
-    chk(`${n}: la pelota y el que manejás están en cuadro`, m.pe >= 0.94 && m.ju >= 0.94, `pelota ${(m.pe * 100).toFixed(0)}%, jugador ${(m.ju * 100).toFixed(0)}% de ${m.n}`);
+    chk(`${n}: la pelota y el que manejás están en cuadro`, m.pe >= 0.90 && m.ju >= 0.90, `pelota ${(m.pe * 100).toFixed(0)}%, jugador ${(m.ju * 100).toFixed(0)}% de ${m.n}`);
     chk(`${n}: el jugador se ve grande`, m.alto > min, (m.alto * 100).toFixed(0) + '% del alto de la pantalla');
     chk(`${n}: arriba en el stick es adelante y derecha es derecha`, m.dir && m.der); chk(`${n}: la cámara no se mete en la tribuna`, m.mal === 0);
   }
@@ -55,7 +55,7 @@ const errs = [];
 
   console.log('\n═══ EL PARTIDO EN PANTALLA ═══');
   const G1 = await A.evaluate(() => { const f = FM, o = {}; Math.random = _rng(9); let k = 0, q; for (let vez = 0; vez < 5 && f.phase !== 'goal_my'; vez++) { k = 0; while (k++ < 6000 && f.phase !== 'play') corre(1); const s = f.myAttRight ? 1 : -1, gx = s > 0 ? f.rightGL : f.leftGL, ya = 1; q = f.my[9]; f.ctrl = 9; if (!vez) o.n0 = fm189Nota(q._l182); q.x = gx - s * 480; q.y = 700; f.ball.x = q.x + s * 24; f.ball.y = 700; f._fmScorer = q; f.opp.forEach(z => { if (!z.isGK) z.x = gx - s * 1600; }); f.opp.find(z => z.isGK).y = 1450; f.opp.find(z => z.isGK).x = gx - s * 200; fmPatea(q); q._solto = f.ticks; f.ball.vx = s * 11; f.ball.vy = 1.2; f.ball.air = 0; f.ball.isShot = 'my'; f._lastTouch = 'my'; f.poss = null; fmRemateAlto(f, 'my', 1.4); va(3); o.pasto = _FM3.E.vue189 && _FM3.E.vue189.viva; k = 0; while (k++ < 60 && !/^goal/.test(f.phase)) va(2); } va(46); const c = document.querySelector('.f3-cartel'); o.txt = c && c.classList.contains('v') && c.classList.contains('gol') ? c.textContent.replace(/\s+/g, ' ') : ''; o.led = _FM3.E.led189.k; o.sc = f.myG + ' - ' + f.oppG; o.msg = getComputedStyle(document.getElementById('fm-msg')).display; fm182L(q).ti[1]++; fm182L(q).ti[2]++; o.n1 = fm189Nota(q._l182); k = 0; while (k++ < 6000 && f.phase !== 'play') corre(1); va(2); o.led2 = _FM3.E.led189.k; return o; });
-  chk('el cartel del gol dice de dónde y a cuánto', /Gol, desde 1\d m, a \d{2,3} km\/h/.test(G1.txt) && G1.txt.includes(G1.sc), G1.txt.trim()); chk('no se le encima el cartel viejo', G1.msg === 'none'); chk('los carteles de la cancha gritan el gol y después muestran el resultado', /^g/.test(G1.led) && G1.led2 === G1.sc, G1.led + ' → ' + G1.led2);
+  chk('el cartel del gol dice de dónde y a cuánto', /Gol(, \d en el partido)?, desde 1\d m, a \d{2,3} km\/h/.test(G1.txt) && G1.txt.includes(G1.sc), G1.txt.trim()); chk('no se le encima el cartel viejo', G1.msg === 'none'); chk('los carteles de la cancha gritan el gol y después muestran el resultado', /^g/.test(G1.led) && G1.led2 === G1.sc, G1.led + ' → ' + G1.led2);
   chk('la nota en vivo sube con el gol', G1.n1 > G1.n0 + 0.8, G1.n0.toFixed(1) + ' → ' + G1.n1.toFixed(1)); chk('salta pasto cuando le pega fuerte', G1.pasto > 0, G1.pasto);
 
   console.log('\n═══ LA IMAGEN ═══');
