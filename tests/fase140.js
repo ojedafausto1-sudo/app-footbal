@@ -81,7 +81,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'director-tecnico.html');
 
   console.log('\n═══ EL PARTIDO ═══');
   const M = await pg.evaluate(async () => {
-    const W = ms => new Promise(r => setTimeout(r, ms)), o = {}; localStorage.setItem('dt_fm3d', '1'); localStorage.setItem('dt_ctrl', 'dls');
+    const W = ms => new Promise(r => setTimeout(r, ms)), o = {}; localStorage.setItem('dt_fm3d', '1'); localStorage.setItem('dt_camJ189', 'dls'); localStorage.setItem('dt_ctrl', 'dls');
     startGame('boca'); autoFill(); await W(700); closeMod(); try { preseasonGarantizar(); } catch (e) { } G.day = 7; startFullMatch(false); await W(500); try { fmCloseHelp(); } catch (e) { }
     for (let i = 0; i < 100 && !(_FM3.on && _FM3.J); i++) await W(100); window.matchWeather = 'soleado'; cancelAnimationFrame(FM.raf); window.fmLoop = () => { };
     const f = FM; f.phase = 'play'; f.restart = null; for (let i = 0; i < 30; i++) fmTick(1); fm3DFrame();

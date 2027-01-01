@@ -322,7 +322,7 @@ function cuerpo(src, nombre) {
   await pg.waitForTimeout(1200);
   const D8 = await pg.evaluate(() => {
     const f = FM, b = f.ball, o = {}; cancelAnimationFrame(f.raf); f.raf = 0;
-    o.cam = _FM3.modo;
+    o.cam = _FM3.modo; _FM3.modo = 'dls';   // el acercamiento en las áreas es de la lateral
     let n = 0; const r0 = Math.random; Math.random = () => { n++; return r0(); };
     try {
       f.phase = 'play'; f.restart = null; window.matchWeather = 'soleado';
