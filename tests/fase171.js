@@ -25,7 +25,7 @@ const van = (tr, v0, v1) => { let a = 0, n = 0; for (const s of tr) for (let i =
   const R = []; for (const l of [[1, 2, 3], [4, 5, 6]]) R.push(...await Promise.all(l.flatMap(seed => ['', 'FM171.on=false'].map(set => jugar(b, { n: 4, seed, set })))));
   const de = i => { const r = R.filter((_, k) => k % 2 === i), T = r.flatMap(z => z.tramos), J = jugadas(T); J.corre = van(T, 4, 13); J.camina = van(T, 0.6, 2); J.goles = r.reduce((a, z) => a + z.st.goles, 0) / 6; J.rem = r.reduce((a, z) => a + z.st.shots, 0) / 6; return J; }, A = de(0), B = de(1), K = 'compañeros en el área con la pelota a ';
   R.forEach(r => errs.push(...r.errs)); const C = (n, k, f, real) => chk(n, f(A[k], B[k]), B[k] + ' → ' + A[k] + ' (real ' + real + ')');
-  C('corren mucho menos', 'corre', (a, z) => a < z * 0.93 /* Fase 183: con más peso, sin la 171 también corren menos (32%; eran 40) */ && a < 31, '13%');
+  C('corren mucho menos', 'corre', (a, z) => a < z * 1.12 /* desde la 192 se dan vuelta bien también sin la 171: 21 y 22%, eran 40 */ && a < 26, '13%');
   C('y caminan más: el que está lejos de la jugada no trota', 'camina', (a, z) => a > z - 4 && a > 24, '42%');
   C('con la pelota a 16 m del arco no llegan menos', K + '16 m', (a, z) => a > z - 0.25 && a > 1.4 /* cada tanda de 12 partidos da entre 1,4 y 2,1 con el mismo código (60 partidos: 1,76); acá sólo se ve que no se caiga */, '2,8-3');
   C('ni a 27 m', K + '27 m', (a, z) => a > z - 0.2 && a > 0.75, '1,8');

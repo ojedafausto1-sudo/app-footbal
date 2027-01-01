@@ -64,7 +64,8 @@ const movi = (n, args) => new Promise(r => { const j = path.join(TMP, n + '.json
   chk('los pases llegan', N.m('complPct') > 55 && N.m('complPct') > V.m('complPct') + 12, f1(V.m('complPct')) + '% → ' + f1(N.m('complPct')) + '%');
   chk('carreras con la pelota (más de 8 m)', N.m('llevadas8') > 6 && N.m('llevadas8') > V.m('llevadas8') * 1.8, f1(V.m('llevadas8')) + ' → ' + f1(N.m('llevadas8')) + ' por partido');
   chk('sin la pelota caminan y trotan, no corren siempre', N.m('camina') + N.m('quieto') > 13 && N.m('camina') > 24 && N.m('camina') > V.m('camina'), f1(V.m('camina')) + '% → ' + f1(N.m('camina')) + '% caminando');
-  chk('no zigzaguean: van derecho a donde van', N.m('giroGr') < 38 && N.m('giroGr') < V.m('giroGr') * 0.8 && N.m('eficiencia') > 90, f1(V.m('giroGr')) + ' → ' + f1(N.m('giroGr')) + ' °/s');
+  // desde la Fase 192 se dan vuelta bien también con la 142 apagada: ya no hay un «antes» peor
+  chk('no zigzaguean: van derecho a donde van', N.m('giroGr') < 38 && N.m('giroGr') < V.m('giroGr') * 1.1 && N.m('eficiencia') > 90, f1(V.m('giroGr')) + ' → ' + f1(N.m('giroGr')) + ' °/s');
   chk('hay desmarques al espacio, de apoyo y desdobles', N.x('d_ruptura') > 5 && N.x('d_apoyo') > 1 /* Fase 155: el que viene atrasado no baja a pedirla */ && N.x('d_desdoble') > 1.5, f1(N.x('d_ruptura')) + ' · ' + f1(N.x('d_apoyo')) + ' · ' + f1(N.x('d_desdoble')));
   chk('regates de verdad, y no siempre salen', N.x('rg_si') > 2.5 && N.x('rg_no') > 1.5, f1(N.x('rg_si')) + ' salen, ' + f1(N.x('rg_no')) + ' no');
   chk('el mano a mano se resuelve de varias maneras', ['mm_coloca', 'mm_gambeta', 'mm_area', 'mm_pica', 'mm_pasa'].filter(k => N.x(k) > 0).length >= 3 && N.x('achica') > 1 /* Fase 155: contra una defensa que vuelve hay menos (2,5 a 3 por partido; eran 4) */);

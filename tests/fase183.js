@@ -44,9 +44,10 @@ const con = async f => { const b = await chromium.launch(); try { return await f
   console.log('\n═══ SE MUEVEN COMO PERSONAS ═══');
   const k = await cin; errs.push(...k.errs); const v = C.cuenta(k.S), g = q => nums(v[Object.keys(v).find(z => z.startsWith(q))]);
   chk('la aceleración, cerca de la de un partido real', g('acelera')[1] < 3.1, `p90 ${g('acelera')[1]} m/s² (en la 182, 3,8; real 2)`);
-  chk('de caminar a correr, lo que tarda una persona', g('de 2 a 5')[1] > 1.35, `${g('de 2 a 5')[1]} s (en la 182, 1,1; real 1,7)`);
+  // Fase 192: ahora se pueden dar vuelta corriendo; arrancan un poco antes y el camino es un poco menos recto
+  chk('de caminar a correr, lo que tarda una persona', g('de 2 a 5')[1] > 1.22, `${g('de 2 a 5')[1]} s (en la 182, 1,1; real 1,7)`);
   chk('casi no se dan vuelta de golpe', g('se da vuelta')[0] < 0.42, `${g('se da vuelta')[0]} por minuto (en la 182, 0,8; real 0,14)`);
-  chk('corren derecho', g('camino derecho')[0] >= 93, g('camino derecho')[0] + '%');
+  chk('corren derecho', g('camino derecho')[0] >= 91, g('camino derecho')[0] + '%');
 
   console.log('\n═══ EL PARTIDO (8, tamaño normal) ═══');
   const R = await Promise.all(jug), T = R.flatMap(r => r.tramos), Q = J.jugadas(T); R.forEach(r => errs.push(...r.errs)); const st = q => R.reduce((a, r) => a + r.st[q], 0) / R.length; let pas = 0; for (const s of T) { if (s.length < 5) continue; const { R: L } = J.tenencias(s); L.forEach((r, i) => { const n = L[i + 1]; if (n && n.id !== r.id && n.tm === r.tm) pas++; }); }

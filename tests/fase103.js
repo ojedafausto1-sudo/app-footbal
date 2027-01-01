@@ -74,7 +74,9 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hv103-'));
   for (const y of anios) fs.copyFileSync(path.join(ROOT, `players-hist-${y}.js`), path.join(tmp, `players-hist-${y}.js`));
   const out = execFileSync('node', ['--max-old-space-size=6144', path.join(ROOT, 'tools/hist-valores.js'), '--dir=' + tmp, '--escribir'], { encoding: 'utf8' });
-  const dif = anios.filter(y => fs.readFileSync(path.join(tmp, `players-hist-${y}.js`), 'utf8') !== fs.readFileSync(path.join(ROOT, `players-hist-${y}.js`), 'utf8'));
+  // r[24] (Fase 192) lo escribe después tools/edades.js: esta herramienta lo saca
+  const sin = d => y => fs.readFileSync(path.join(d, `players-hist-${y}.js`), 'utf8').split('\n').map(l => { if (l[0] !== '[') return l; let r; try { r = JSON.parse(l.replace(/,$/, '')); } catch (e) { return l; } r = r.slice(0, 24); while (r.length && (r[r.length - 1] === '' || r[r.length - 1] === 0)) r.pop(); return JSON.stringify(r); }).join('\n'), dT = sin(tmp), dR = sin(ROOT);
+  const dif = anios.filter(y => dT(y) !== dR(y));
   chk('correrla sobre lo commiteado da lo mismo', dif.length === 0, dif.length ? 'difieren: ' + dif.join(',') : out.split('\n')[0].slice(0, 110));
   fs.rmSync(tmp, { recursive: true, force: true });
 
