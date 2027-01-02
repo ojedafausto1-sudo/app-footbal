@@ -130,7 +130,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     vivoAct('Ofensivo'); vivoPres('alta'); vivoCharla('exigir');
     o.charlaUna = (() => { const c = V.charla; vivoCharla('calma'); return V.charla === c; })();
     // y una lesión forzada en el 30', para ver que la cambia el ayudante y que llega al parte médico
-    const toc = Object.values(V.on).filter((x, i) => x && i >= 3 && x !== entra.id)[0];   // con un expulsado en el primer tiempo, ese puesto está vacío V.les[toc] = { min: 30, tipo: 1, toc: 1 };
+    const toc = Object.values(V.on).filter((x, i) => x && i >= 3 && x !== entra.id)[0]; /* con un expulsado, ese puesto está vacío */ V.les[toc] = { min: 30, tipo: 1, toc: 1 };
     o.aviso = /se resintió/.test((vivoMostrar(), document.getElementById('modBody').innerHTML));
     vivoSeguir();
     o.m70 = G.vivo && G.vivo.seg === 2 && /Minuto 70/.test(document.getElementById('modBody').innerText);
@@ -221,7 +221,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
       vivoSeguir(true); jug++; closeMod();
       if (jug >= 25) break;
     }
-    const xi = Object.values(G.slots).filter(Boolean).length;
+    cubrirIndisponibles(); const xi = Object.values(G.slots).filter(Boolean).length;
     return { jug, xi, w: G.wins, d: G.draws, l: G.losses };
   });
   chk('25 partidos seguidos sin trabarse y el once sigue entero', T.jug >= 25 && T.xi === 11, `${T.w}G ${T.d}E ${T.l}P`);
