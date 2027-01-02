@@ -54,7 +54,7 @@ const AUD = `(function(){ const num=c=>(c.match(/[\\d.]+/g)||[]).map(Number), lu
   chk('y al cerrar vuelven los que estaban', ['pc día', 'pc noche', 'cel día', 'cel noche'].every(n => R['kit ' + n]));
   chk('en el celular las secciones van abajo', R.barra === true);
   chk('el plantel es una planilla que se ordena', R.orden === true); chk('la cuenta regresiva está en la cabecera y en la tapa', R.reloj && R.reloj.length === 2 && R.reloj.every(t => /\d/.test(t)), R.reloj);
-  chk('los ocho minijuegos están en el menú online', R.mini && R.mini.length === 8, R.mini); chk('se abren encima y al cerrar volvés al online', ['pc día', 'pc noche', 'cel día', 'cel noche'].every(n => R[n]));
+  chk('los nueve minijuegos están en el menú online', R.mini && R.mini.length === 9, R.mini); chk('se abren encima y al cerrar volvés al online', ['pc día', 'pc noche', 'cel día', 'cel noche'].every(n => R[n]));
   chk('entre los minijuegos se pasa con las solapas', R['sol pc día'] === 7);
   console.log('═══ SE LEE Y SE PUEDE TOCAR ═══'); chk('compu y celular (390 y 320), de día y de noche, 34 pantallas cada uno', !Object.keys(mira).length, mira); chk('sin errores de página', !err.length, err.slice(0, 4));
   await b.close(); console.log(`\n${ok} ✓ · ${mal} ✗`); process.exit(mal ? 1 : 0);

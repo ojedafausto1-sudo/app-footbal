@@ -1,4 +1,4 @@
-# DIRECTOR TÉCNICO — contexto del proyecto
+# MANDAMÁS (antes «Director Técnico») — contexto del proyecto
 
 Juego de manager de fútbol en un solo archivo. **El usuario es el PRESIDENTE del
 club**, no el DT. Es un proyecto personal ("para boludear con amigos"), no
@@ -11,6 +11,10 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `director-tecnico.html` | **El juego entero** (~14.000 líneas, HTML+CSS+JS inline) |
 | `players-db.js` | Base de jugadores generada por el extractor |
 | `liga-online.js` | Las pantallas de la liga online (Fase 176). Se baja recién al entrar. Sus estilos están en el html (los comparte con Presidente de la liga) |
+| `modo-jugador.js` | El modo jugador (Fase 195). Se baja recién al entrar. Vive en `localStorage['dt_jugador']` |
+| `juegos-dia.js`, `juegos-db.js` + `tools/juegos.js` | Los juegos del día, el álbum y los resultados de verdad (Fase 197). `juegos-db.js` es **generado**: `node --max-old-space-size=6000 tools/juegos.js`, después de `draft-cartas.js` |
+| `netlify/functions/vivo.mjs` | Los partidos de verdad del día (`/api/vivo?d=AAAA-MM-DD`). Con la variable `FOOTBALL_DATA_KEY` en el sitio suma football-data.org |
+| `tools/marca.js` | El nombre y el logo en todos lados (Fase 201): `node tools/marca.js "Mandamás"` |
 | `online/` + `netlify/functions/liga.mjs` | El servidor de la liga online (Fase 176): `liga.mjs` las reglas, `servidor.mjs` cuentas y salas, `blobs.mjs` el guardado de Netlify (copia de `@netlify/blobs`), `clubes.mjs` los 64 clubes, **generado** por `tools/online-clubes.js` |
 | `online/historicas.mjs`, `online/anios/AÑO.json` + `tools/online-historicas.js` | Los equipos de las ligas online históricas y de cada país por temporada (Fase 177), **generados** (~20 s). **Correrla de nuevo si cambia una base** |
 | `tools/online-local.js` | El juego y el servidor online en la compu, con el guardado en memoria: `node tools/online-local.js 8888` |
@@ -56,7 +60,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184`, `fase185`, `fase186`, `fase187`, `fase188`, `fase189`, `fase190`, `fase191`, `fase192` |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184`, `fase185`, `fase186`, `fase187`, `fase188`, `fase189`, `fase190`, `fase191`, `fase192`, `fase193`, `fase194`, `fase195`, `fase196`, `fase197`, `fase198` (también 199 y 200) |
 
 ## Formato de `players-db.js`
 
@@ -13677,6 +13681,30 @@ herramienta las miraba (`tools/huecos.js` es nueva). Todo cuelga de `FM192`.
   salen con la cuenta. La media se sigue calculando con r[3] (no cambió ninguna). Las de una partida ya empezada no se tocan.
 
 `tests/fase192.js`, **18 checks** (~1,5 minutos). 🛑 Sin medir en un celular de verdad.
+
+## Fases 193 a 202 (v202): la lista de ideas del presidente
+
+Mandó un PDF con diecisiete ideas: *"quiero agregar todas"*. Reglas que valen para todas: los famosos y los políticos son **inventados** (apodos que no existen, marcados como
+parodia, palos para todos lados), nada sexual, y ningún jugador real metido en un escándalo íntimo.
+
+- **193, más argentino** (`<<fase 193>>`). `tono193()`: picante (el de siempre) o tranqui (Apariencia). Catorce historias más en `H168` (`pic:1`), seis **periodistas** con relación (`PER193`, `COL193`, `G.per`, `G.col`:
+  elogian, pegan, asado, primicia), **redes** nuevas (`CTA193`, `POS193`, `G.red`), tu nombre (`G.yo`, `yoCambia`), clubes por orden alfabético y menú de años (`ord193`, `ANIO193`).
+  Lo que escriben tiene que ser verdad del partido: el test lo cruza. Con el tono picante hay hasta 10 historias por temporada.
+- **194, la liga random** (`<<fase 194>>`): `RND_BASE`, 22 equipos inventados de 18 (streamers, políticos de todos los colores, kiosqueros…) y un **taller** donde se escriben o se pegan planteles propios (`dt_random`,
+  `rndPega`). Entra como evento (`EVENTO_LIGA`).
+- **195, ser jugador** (`modo-jugador.js`, `JG`): elegís puesto y vivís la carrera; en cada partido te tocan situaciones del puesto (`MJ_S`: 10 a 12 por puesto) y se resuelven frenando una barra.
+  Con `navigator.webdriver` o la barra apagada se tira un dado con la misma chance. Balance con bots (`MJ_K`): un nueve hace ~0,65 por partido.
+- **196, asambleas**: el presidente de la liga convoca a los clubes (`ASL_M`, `G.asl`) y podés votar, hablar, llamar a otros y **ponerte en contra**; lo votado cambia cosas de verdad (`aslReg`: tele, mercado, descensos).
+  En Presidente de la liga: cinco expedientes y tres propuestas más, y gobernar por decreto.
+- **197, juegos del día** (`juegos-dia.js`, `JD`, `dt_juegos`): una boleta con seis juegos propios, los mismos para todos (semilla = fecha), «Practicar» y un **álbum** de 24 equipos.
+  ⚠️ Los sobres **no se guardan**: salen de lo que ganaste (`jdGanados`); sólo se guarda cuántos abriste. «Resultados» es lo único que sale a internet, y sólo con esa página abierta.
+  🛑 `/api/vivo` se escribió sin poder abrir las fuentes desde acá: `fallas` dice qué contestó cada una.
+- **198, el mercado**: pases ajenos por firmar en los que te podés meter (`G.op198`, `op198Dia`; el precio y la bronca del otro salen de ahí) y **el último día hora por hora** (`G.cie`, `cieHora`), que frena una vez el
+  «Continuar». Siendo DT se lo pedís al presidente.
+- **199, el grupo del plantel** (`G.gru`, en Mensajes → Plantel): hablan de lo que pasó; lo que decís mueve el ánimo una vez por semana y a veces se filtra la captura.
+- **200, torneos**: la fecha minuto a minuto con la tabla moviéndose (`fvAbre`; `fvVer(d)` la usa la liga online) y el sorteo de las copas (`srAbre`). Es dibujo: los resultados ya están. 0 `Math.random`.
+- **201, nombre y logo**: «Mandamás», un mate que es una pelota. Si se cambia, `tools/marca.js` lo hace en todos lados.
+- **202**: en el Draft, pedir otros cinco una vez (`drOtras`, evento `r` del código) y en la liga online la tapa del diario y la fecha minuto a minuto.
 
 ## Deploy
 

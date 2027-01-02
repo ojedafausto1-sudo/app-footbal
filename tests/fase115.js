@@ -90,6 +90,9 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('los equipos completos quedan en "Mis equipos" con el mismo código', A.eqs === 3 && A.eqCod);
 
   console.log('\n═══ LA PANTALLA ═══');
+  // Fase 202: pedir otros cinco, una sola vez, y que el código lo rearme igual
+  const ot = await pg.evaluate(() => { const arma = n => { DR = null; drNuevo(n); drElegirForma(DR.formOf[0]); drElegirCapitan(DR.capOf[0]); const libres = () => DR.xi.map((x, i) => x == null ? i : -1).filter(i => i >= 0), us = s => drOfertas(DR, s).find(id => !drUsados(DR, s).includes(drCartas()[id].k)); const s0 = libres()[2], a = drOfertas(DR, s0).slice(); const si = drOtras(DR, s0), b = drOfertas(DR, s0).slice(), s1 = libres()[0]; drOfertas(DR, s1); const no = drOtras(DR, s1); for (const s of libres()) drElegirCarta(s, us(s)); return { si, no, otros: b.length === 5 && !b.some(x => a.includes(x)), r: DR.ev.filter(e => e[0] === 'r').length, cod: drCodigo(DR, 'Pepe'), xi: DR.xi.join() }; }; const L = [777, 778, 779].map(arma); return L.map(o => { const q = drLeerCodigo(o.cod); return o.si && !o.no && o.otros && o.r === 1 && !q.err && q.st.xi.join() === o.xi; }); });
+  chk('otros cinco: distintos, una sola vez, y el código rearma el mismo equipo', ot.every(Boolean), ot.join());
   const cod = await pg.evaluate(() => drCodigo(drEqs().find(e => e.seed === 909090), 'Juan'));
   await pg.evaluate(() => { DR = null; drGuardar(); drSetApodo('Fausto'); });
   await pg.setViewportSize({ width: 360, height: 760 });
