@@ -20,6 +20,9 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   await pg.goto(F, { waitUntil: 'load' }); await pg.waitForTimeout(400);
   const ev = s => pg.evaluate(s => (0, eval)(s), s);
 
+  const pub = await pg.evaluate(() => ({ vis: getComputedStyle(document.getElementById('apoyoBtn')).display !== 'none', u: apoyoLinks().map(l => l.url) }));
+  chk('publicado: el botón se ve y lleva al Cafecito del juego', pub.vis && pub.u.length === 1 && /^https:\/\/cafecito\.app\/[\w.-]+$/.test(pub.u[0]), pub.u.join());
+  await ev(`APOYO.cafecito=''; APOYO.kofi=''; apoyoBoton();`);
   const r0 = await pg.evaluate(() => ({ btn: !!document.getElementById('apoyoBtn'), vis: getComputedStyle(document.getElementById('apoyoBtn')).display !== 'none', n: apoyoLinks().length }));
   chk('el botón existe en la pantalla de inicio', r0.btn);
   chk('sin usuario configurado no se muestra (no hay botón muerto)', !r0.vis && r0.n === 0);

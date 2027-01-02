@@ -11,7 +11,8 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `director-tecnico.html` | **El juego entero** (~14.000 líneas, HTML+CSS+JS inline) |
 | `players-db.js` | Base de jugadores generada por el extractor |
 | `liga-online.js` | Las pantallas de la liga online (Fase 176). Se baja recién al entrar. Sus estilos están en el html (los comparte con Presidente de la liga) |
-| `modo-jugador.js` | El modo jugador (Fase 195). Se baja recién al entrar. Vive en `localStorage['dt_jugador']` |
+| `modo-jugador.js` | Ser jugador (Fase 205): la carrera de verdad con vos adentro del plantel. Se baja recién al entrar. Partida propia en `localStorage['dt_jug2']` |
+| `tools/sensaciones.js` | ¿Cómo se siente? (Fase 205): si la pelota pica o queda colgada, cuánto caminan con ella, desmarques y ritmo, contra los dos partidos reales. `node tools/sensaciones.js 4 1 [--jugar] [--set=] [--real=<carpeta>]` |
 | `juegos-dia.js`, `juegos-db.js` + `tools/juegos.js` | Los juegos del día, el álbum y los resultados de verdad (Fase 197). `juegos-db.js` es **generado**: `node --max-old-space-size=6000 tools/juegos.js`, después de `draft-cartas.js` |
 | `netlify/functions/vivo.mjs` | Los partidos de verdad del día (`/api/vivo?d=AAAA-MM-DD`). Con la variable `FOOTBALL_DATA_KEY` en el sitio suma football-data.org |
 | `tools/marca.js` | El nombre y el logo en todos lados (Fase 201): `node tools/marca.js "Mandamás"` |
@@ -60,7 +61,7 @@ comercial. El usuario habla español rioplatense; respondele en ese registro.
 | `fonts/` | Las cuatro tipografías **locales** (woff2, latin + latin-ext, SIL OFL) con su `fonts.css`. Antes salían de Google |
 | `fotos/estadio.webp` + `tools/foto-menu.js` | El fondo del menú (Fase 170): una foto de nuestro propio estadio 3D, **generada** |
 | `icons/` | Íconos de la app (180, 192, 512 y 512 *maskable*) |
-| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184`, `fase185`, `fase186`, `fase187`, `fase188`, `fase189`, `fase190`, `fase191`, `fase192`, `fase193`, `fase194`, `fase195`, `fase196`, `fase197`, `fase198` (también 199 y 200) |
+| `tests/*.js` | Las verificaciones que SÍ están en el repo: `hist-lazy`, `extractor-sumar`, `ui-fifa`, `fase72`, `fase73`, `fase74`, `fase75`, `fase76`, `fase77`, `fase78`, `fase79`, `fase80`, `fase81`, `fase82`, `fase83`, `fase84`, `fase85`, `fase86`, `fase87`, `fase88`, `fase89`, `fase90`, `fase91`, `fase92`, `fase93`, `fase94`, `fase95`, `fase96`, `fase97`, `fase98`, `fase99`, `fase100`, `fase101`, `fase102`, `fase103`, `fase104`, `fase105`, `fase106`, `fase107`, `fase108`, `fase109`, `fase110`, `fase113`, `fase114`, `fase115`, `fase116`, `fase117`, `fase118`, `fase119`, `fase120`, `fase121`, `fase122`, `fase123`, `fase124`, `fase125`, `fase126`, `fase127`, `fase128`, `fase129`, `fase130`, `fase131`, `fase132`, `fase133`, `fase134`, `fase135`, `fase136`, `fase137`, `fase138`, `fase139`, `fase140`, `fase141`, `fase142`, `fase143`, `fase144`, `fase145`, `fase146`, `fase147`, `fase148`, `fase149`, `fase150`, `fase151`, `fase152`, `fase153`, `fase154`, `fase155`, `fase156`, `fase157`, `fase158`, `fase159`, `fase160`, `fase161`, `fase162`, `fase163`, `fase164`, `fase165`, `fase166`, `fase167`, `fase168`, `fase169`, `fase170`, `fase171`, `fase172`, `fase173`, `fase174`, `fase175`, `fase176`, `fase176-servidor.mjs`, `fase177`, `fase178`, `fase179`, `fase180`, `fase181`, `fase182`, `fase183`, `fase184`, `fase185`, `fase186`, `fase187`, `fase188`, `fase189`, `fase190`, `fase191`, `fase192`, `fase193`, `fase194`, `fase196`, `fase197`, `fase198` (también 199 y 200), `fase205` |
 
 ## Formato de `players-db.js`
 
@@ -13692,8 +13693,7 @@ parodia, palos para todos lados; los periodistas y la liga random, no: ver la Fa
   Lo que escriben tiene que ser verdad del partido: el test lo cruza. Con el tono picante hay hasta 10 historias por temporada.
 - **194, la liga random** (`<<fase 194>>`): `RND_BASE`, 22 equipos de 18 (streamers, políticos de todos los colores, kiosqueros…) y un **taller** donde se escriben o se pegan planteles propios (`dt_random`,
   `rndPega`). Entra como evento (`EVENTO_LIGA`).
-- **195, ser jugador** (`modo-jugador.js`, `JG`): elegís puesto y vivís la carrera; en cada partido te tocan situaciones del puesto (`MJ_S`: 10 a 12 por puesto) y se resuelven frenando una barra.
-  Con `navigator.webdriver` o la barra apagada se tira un dado con la misma chance. Balance con bots (`MJ_K`): un nueve hace ~0,65 por partido.
+- **195, ser jugador**: era un juego aparte (situaciones que se resolvían frenando una barra). Lo reemplazó la Fase 205.
 - **196, asambleas**: el presidente de la liga convoca a los clubes (`ASL_M`, `G.asl`) y podés votar, hablar, llamar a otros y **ponerte en contra**; lo votado cambia cosas de verdad (`aslReg`: tele, mercado, descensos).
   En Presidente de la liga: cinco expedientes y tres propuestas más, y gobernar por decreto.
 - **197, juegos del día** (`juegos-dia.js`, `JD`, `dt_juegos`): una boleta con seis juegos propios, los mismos para todos (semilla = fecha), «Practicar» y un **álbum** de 24 equipos.
@@ -13728,6 +13728,33 @@ explicación, y pegar una lista en un equipo lleno decía «Entraron 18» y deja
 - Una carrera empezada sigue con los equipos que tenía.
 
 Lo prueba `tests/fase194.js` (30).
+
+## Fase 205 (v205): ser jugador de verdad, la pelota que pica y el ritmo
+
+El presidente: *"yo quería que el modo jugador sea jugable de verdad, tanto si querés jugar el partido completo como jugadas destacadas, y que tenga el mismo formato que el juego principal"*. Dejó de ser un juego
+aparte: **es la carrera de siempre** (mismo `G`, calendario, copas, plantel, previa, resumen y páginas) con vos como uno más del plantel.
+
+- `G.jug` (datos planos: `at`, `edad`, `pot`, `dt` lo que te quiere el técnico, `rol` 2 titular / 1 banco / 0 Reserva, `s` la temporada, `ca` la carrera, `hi`). Tu ficha es `G.squad.find(p=>p.yo)`, id `yo205`. `G.modo='dt'` con un
+  técnico de la IA: así el presidente de la IA lleva el club y el once lo arma él. Partida propia (`saveCasa('dt_jug2')`): no toca la otra.
+- `modo-jugador.js` **envuelve funciones del juego** con `jugEnv(nombre, fn)`, que sólo actúa si hay `G.jug`. Si cambiás la firma de una de ésas, mirá ahí. Las páginas van en `JUG_SEC` / `JUG_PG`.
+- **En la cancha manejás a uno solo**: `f._yo205` (`yoFija205`) y `f.ctrl` deja de poder cambiarse. ⚠️ Con `_yo205` **los otros diez y el rival juegan como mirando**: las compensaciones de «una persona maneja a los once» (arquero, espera del
+  rival, `f.adapt`) no corren, y el compañero que la tiene piensa (`fm142Lleva`). Si agregás algo con `!f.watch`, preguntate si vale para uno o para los once. Sin tocar nada el equipo remata como mirando (7,1 contra 8,1).
+  X es pedirla (`yoPide205`), o mandar a apretar; de arquero, A es tirarse, C salir, y se mira por arriba de tu hombro.
+- **Desde el banco entrás al minuto que te pone el técnico**; si no estás en la lista jugás con la Reserva (una vez por fecha, `J.resm`) y después ves a la Primera. La Selección es un torneo de siete partidos. Para los dos, `G` es una partida
+  prestada (`jugPresta` / `jugVuelve`, `_falsa`): no se guarda.
+- **Las destacadas** son las jugadas clave de la 186 con vos adentro (`f._ev205`, `ev.pat` = lo pateás vos, `ev.sin` = la tiene otro).
+- La nota (`yoNota205`): una persona participa diez veces más que uno de la máquina, así que pases y duelos suman cada vez menos. Al técnico lo que le importa es cómo anduviste contra el equipo.
+- Una carrera de la 195 (`dt_jugador`) se convierte al abrirla. ⚠️ El botón «Seguir de jugador» se pinta al final de su bloque: el inicio se dibuja antes de que exista.
+- **Cafecito**: `APOYO.cafecito='ojedafausto1'`, el botón ya aparece.
+
+**El partido**, con el segundo mensaje (*"la pelota queda muerta en el aire o no pica, caminan mucho con la pelota, no hay desmarques, es muy lento"*):
+
+- 🛑 **La pelota rebotaba SIETE metros** después de un pase corto por arriba y quedaba flotando casi sin avanzar: el rebote salía de cuán de golpe bajaba. Ahora sale de la altura de la que cayó (`fm205Bote`), y al picar conserva el 60% de la
+  velocidad en vez del 42% (se frena en los 30 pasos siguientes: recorre lo mismo).
+- **El ritmo**: la reproducción en 3D pasó de 0,55 a **0,70** (`RIT205`, `dt_ritmo`, se elige en la previa: tranquilo, normal, rápido). ⚠️ `FM3_TIEMPO` ya no es constante. El partido es el mismo y dura un quinto menos; los minutos de la previa salen de ahí.
+- Mientras la llevás vos se desmarcan más compañeros (`carrMas`, `carrCada`) y una flecha en el pasto marca al que pica. Medido: 51 → 84 por minuto (16 en los partidos reales, a su ritmo); caminando con la pelota, 20% → 12% del tiempo.
+
+`tests/fase205.js`, **21 checks** (~1,5 minutos). 🛑 Sin medir en un celular de verdad.
 
 ## Deploy
 
