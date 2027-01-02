@@ -13684,13 +13684,13 @@ herramienta las miraba (`tools/huecos.js` es nueva). Todo cuelga de `FM192`.
 
 ## Fases 193 a 202 (v202): la lista de ideas del presidente
 
-Mandó un PDF con diecisiete ideas: *"quiero agregar todas"*. Reglas que valen para todas: los famosos y los políticos son **inventados** (apodos que no existen, marcados como
-parodia, palos para todos lados), nada sexual, y ningún jugador real metido en un escándalo íntimo.
+Mandó un PDF con diecisiete ideas: *"quiero agregar todas"*. Reglas que valen para todas: los famosos de las **redes** son **inventados** (apodos que no existen, marcados como
+parodia, palos para todos lados; los periodistas y la liga random, no: ver la Fase 203), nada sexual, y ningún jugador real metido en un escándalo íntimo.
 
 - **193, más argentino** (`<<fase 193>>`). `tono193()`: picante (el de siempre) o tranqui (Apariencia). Catorce historias más en `H168` (`pic:1`), seis **periodistas** con relación (`PER193`, `COL193`, `G.per`, `G.col`:
   elogian, pegan, asado, primicia), **redes** nuevas (`CTA193`, `POS193`, `G.red`), tu nombre (`G.yo`, `yoCambia`), clubes por orden alfabético y menú de años (`ord193`, `ANIO193`).
   Lo que escriben tiene que ser verdad del partido: el test lo cruza. Con el tono picante hay hasta 10 historias por temporada.
-- **194, la liga random** (`<<fase 194>>`): `RND_BASE`, 22 equipos inventados de 18 (streamers, políticos de todos los colores, kiosqueros…) y un **taller** donde se escriben o se pegan planteles propios (`dt_random`,
+- **194, la liga random** (`<<fase 194>>`): `RND_BASE`, 22 equipos de 18 (streamers, políticos de todos los colores, kiosqueros…) y un **taller** donde se escriben o se pegan planteles propios (`dt_random`,
   `rndPega`). Entra como evento (`EVENTO_LIGA`).
 - **195, ser jugador** (`modo-jugador.js`, `JG`): elegís puesto y vivís la carrera; en cada partido te tocan situaciones del puesto (`MJ_S`: 10 a 12 por puesto) y se resuelven frenando una barra.
   Con `navigator.webdriver` o la barra apagada se tira un dado con la misma chance. Balance con bots (`MJ_K`): un nueve hace ~0,65 por partido.
@@ -13705,6 +13705,17 @@ parodia, palos para todos lados), nada sexual, y ningún jugador real metido en 
 - **200, torneos**: la fecha minuto a minuto con la tabla moviéndose (`fvAbre`; `fvVer(d)` la usa la liga online) y el sorteo de las copas (`srAbre`). Es dibujo: los resultados ya están. 0 `Math.random`.
 - **201, nombre y logo**: «Mandamás», un mate que es una pelota. Si se cambia, `tools/marca.js` lo hace en todos lados.
 - **202**: en el Draft, pedir otros cinco una vez (`drOtras`, evento `r` del código) y en la liga online la tapa del diario y la fecha minuto a minuto.
+
+## Fase 203 (v203): los periodistas y la liga random, con gente real
+
+El presidente: *"yo quería que fueran personas reales en la liga random y los periodistas"*.
+
+- **Doce periodistas reales** (`PER193`; las claves viejas `beto`, `susy`… siguen, son ids). ⚠️ **Las frases las inventa el juego y la pantalla lo dice** (`PER_AV193`: Noticias, modo jugador, tapa online). Hablan
+  sólo de tu club y del partido: nada de su vida privada, de plata ni de política. Por eso se fue «Pasarle un sobre» (era acusar de coimero a alguien real) y entró «Ir a su programa».
+- **22 equipos, 396 personas reales** en `RND_BASE`. Nadie con condena o causa por violencia o abuso, palos para todos los partidos y ninguna persona en dos equipos. La historia de las deudas de juego no sale en esa liga.
+- `rndPasa` cambia los equipos de fábrica de la 202 que nadie tocó (huella en `RND_VIEJO`) y deja los del usuario. `col193()` borra una vez las notas viejas: las había escrito gente inventada.
+
+Lo prueban `tests/fase193.js` (20) y `tests/fase194.js` (13).
 
 ## Deploy
 
