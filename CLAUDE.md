@@ -13717,6 +13717,18 @@ El presidente: *"yo quería que fueran personas reales en la liga random y los p
 
 Lo prueban `tests/fase193.js` (20) y `tests/fase194.js` (13).
 
+## Fase 204 (v204): importar los equipos de la liga random
+
+El presidente: *"no me deja importar mis equipos en la liga random, no se actualiza"*. Sólo entraba el archivo que exporta el juego; con otro decía que no en letra chica, con menos de 10 equipos se apagaba «Jugar» sin
+explicación, y pegar una lista en un equipo lleno decía «Entraron 18» y dejaba a los de antes.
+
+- **`rndEntra(t,nombre)`** lee el archivo del juego, cualquier `.json` razonable (`_json194`, `_eq194`), una planilla o un texto (`_texto194`: nombre con dos puntos y abajo los jugadores). Devuelve `''` o el motivo; lo que hizo queda en `_rnd194.ok`.
+- `rndJunta`: el del mismo nombre se cambia; con menos de 10 se suman a los que hay y se apagan los de fábrica que sobran; con 10 o más son la liga y los tuyos de antes quedan sin marcar. Nada propio se borra.
+- El archivo se elige sin filtro de tipo (Android apagaba los que venían sin tipo) y, si no se puede abrir, se avisa. Al que viene sin puesto le toca el de su lugar en la lista (`RND_ORD`).
+- Una carrera empezada sigue con los equipos que tenía.
+
+Lo prueba `tests/fase194.js` (30).
+
 ## Deploy
 
 Rama `claude/stoic-euler-7hUcb` → commit → push → ff-merge a `main` → push.
