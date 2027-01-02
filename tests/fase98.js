@@ -57,7 +57,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     o.dolares = /\$\d/.test(document.body.innerText);
     return o;
   });
-  chk('el título de la página no viene escrito con Boca', /^Director Técnico/.test(T.titulo) && !/v7/.test(T.titulo), T.titulo);
+  chk('el título de la página no viene escrito con Boca', /^Mandamás/.test(T.titulo) && !/v7/.test(T.titulo), T.titulo);
   chk('la Primera Nacional tiene club más caro y valor', T.pn && T.pn.top && T.pn.val > 0, JSON.stringify(T.pn));
   chk('"fichar un +80" no se cumple el día 1', T.sign80 === false);
   chk('con 0 PJ no hay promedio de puntos', /0 PJ · — pts\/partido/.test(T.ppg0), T.ppg0.slice(0, 80));

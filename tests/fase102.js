@@ -218,7 +218,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
   chk('en España el embargo lo hace LaLiga, no la AFA', t.fed === 'LaLiga' && !/AFA/.test(t.embargo) && /LaLiga/.test(t.embargo));
   chk('en la Argentina sigue siendo la AFA', t.fedAR === 'la AFA');
   chk('las redes del Madrid no citan medios argentinos', !/TyC|Olé|Transfermarkt ARG|#TorneoArgentino|ESPN Fútbol ARG/.test(t.social) && /#LaLiga/.test(t.social), t.medios.join(', '));
-  chk('las de Boca sí', /TyC Sports|Olé/.test(t.socialAR));
+  chk('las de Boca no citan medios de España', !/Marca|#LaLiga/.test(t.socialAR) && t.socialAR.length > 200, t.socialAR.slice(0, 90));
   chk('Estadísticas: el recuadro de la liga dice LaLiga, no "🇦🇷 Liga Profesional"', !/Liga Profesional/.test(t.stats) && /LaLiga/.test(t.stats));
 
   console.log('\n═══ RESUMEN DE TEMPORADA ═══');

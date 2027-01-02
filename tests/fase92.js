@@ -36,7 +36,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
       ids: ['tsWizard', 'continueSaveBtn', 'continueSaveLbl', 'apoyoBtn', 'impSave'].every(id => !!document.getElementById(id)),
     };
   });
-  chk('el nombre del juego está en el menú', d.marca === 'Director Técnico', d.marca);
+  chk('el nombre del juego está en el menú', d.marca === 'Mandamás', d.marca);
   chk('en la compu: dos columnas, el panel a la izquierda', d.lado);
   // Fase 107: tres roles (presidente, DT, presidente y DT)
   chk('los tres roles explican qué hace cada uno adentro del botón', d.roles.length === 3 && d.roles.every(x => +x.split(':')[1] > 30), d.roles.join(' '));

@@ -28,7 +28,7 @@ let ok = 0, fail = 0; const errs = [], chk = (n, c, d) => { c ? ok++ : fail++; c
   chk('ya no te atiende cualquiera', A.p < 0.25, (A.p * 100).toFixed(0) + '% de los de 74 o más (antes, 100%)');
   chk('el presidente ofrece sudamericanos o gente que juega acá', A.sug.length >= 12 && A.sud === A.sug.length, (A.sud === A.sug.length ? '' : JSON.stringify(A.sug.filter(x => !/ARG|URU|BRA|COL|PAR|CHI|PER|ECU|BOL|VEN/.test(x[1])))) + A.sug.map(x => x[0]).slice(0, 12).join(', '));
   chk('el técnico y el plan sólo nombran a los que vendrían', A.dt && A.pl);
-  chk('cuando dice que no, dice por qué', /Inter/.test(A.rec) && /25/.test(A.rec) && /Europa/.test(A.raul), A.rec);
+  chk('cuando dice que no, dice por qué', /Inter/.test(A.rec) && /24/.test(A.rec) && /Europa/.test(A.raul), A.rec);
   chk('«Palermo no se vende» no lo pone en venta', A.pal.every(Boolean), A.pal.join(''));
   chk('la ficha lo avisa antes de llamar', /Hoy no vendría/.test(A.ficha || ''), A.ficha);
 

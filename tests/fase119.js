@@ -130,7 +130,7 @@ const chk = (n, c, d) => { if (c) { ok++; console.log('  ✓ ' + n + (d ? ' — 
     vivoAct('Ofensivo'); vivoPres('alta'); vivoCharla('exigir');
     o.charlaUna = (() => { const c = V.charla; vivoCharla('calma'); return V.charla === c; })();
     // y una lesión forzada en el 30', para ver que la cambia el ayudante y que llega al parte médico
-    const toc = V.on[Object.keys(V.on)[3]]; V.les[toc] = { min: 30, tipo: 1, toc: 1 };
+    const toc = Object.values(V.on).filter((x, i) => x && i >= 3 && x !== entra.id)[0];   // con un expulsado en el primer tiempo, ese puesto está vacío V.les[toc] = { min: 30, tipo: 1, toc: 1 };
     o.aviso = /se resintió/.test((vivoMostrar(), document.getElementById('modBody').innerHTML));
     vivoSeguir();
     o.m70 = G.vivo && G.vivo.seg === 2 && /Minuto 70/.test(document.getElementById('modBody').innerText);
