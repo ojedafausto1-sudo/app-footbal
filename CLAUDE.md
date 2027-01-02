@@ -13745,6 +13745,8 @@ aparte: **es la carrera de siempre** (mismo `G`, calendario, copas, plantel, pre
 - **Las destacadas** son las jugadas clave de la 186 con vos adentro (`f._ev205`, `ev.pat` = lo pateás vos, `ev.sin` = la tiene otro).
 - La nota (`yoNota205`): una persona participa diez veces más que uno de la máquina, así que pases y duelos suman cada vez menos. Al técnico lo que le importa es cómo anduviste contra el equipo.
 - Una carrera de la 195 (`dt_jugador`) se convierte al abrirla. ⚠️ El botón «Seguir de jugador» se pinta al final de su bloque: el inicio se dibuja antes de que exista.
+- ⚠️ **«No me deja arrancar una carrera nueva»** (el presidente, en la 204): con una carrera de jugador guardada, «Ser jugador» abría siempre ésa. Ahora «Ser jugador» empieza una nueva (avisa que se pierde la otra) y «Seguir de jugador» sigue la guardada.
+  Y el aviso de versión nueva, que flotaba abajo, tapaba «Dirigir a…» en el celular: va en su renglón, arriba y en el flujo. Nada que flote puede ir ahí. Las pruebas no lo veían porque corren con `navigator.webdriver` y desde `file://`.
 - **Cafecito**: `APOYO.cafecito='ojedafausto1'`, el botón ya aparece.
 
 **El partido**, con el segundo mensaje (*"la pelota queda muerta en el aire o no pica, caminan mucho con la pelota, no hay desmarques, es muy lento"*):
@@ -13754,7 +13756,7 @@ aparte: **es la carrera de siempre** (mismo `G`, calendario, copas, plantel, pre
 - **El ritmo**: la reproducción en 3D pasó de 0,55 a **0,70** (`RIT205`, `dt_ritmo`, se elige en la previa: tranquilo, normal, rápido). ⚠️ `FM3_TIEMPO` ya no es constante. El partido es el mismo y dura un quinto menos; los minutos de la previa salen de ahí.
 - Mientras la llevás vos se desmarcan más compañeros (`carrMas`, `carrCada`) y una flecha en el pasto marca al que pica. Medido: 51 → 84 por minuto (16 en los partidos reales, a su ritmo); caminando con la pelota, 20% → 12% del tiempo.
 
-`tests/fase205.js`, **21 checks** (~1,5 minutos). 🛑 Sin medir en un celular de verdad.
+`tests/fase205.js`, **23 checks** (~1,5 minutos). 🛑 Sin medir en un celular de verdad.
 
 ## Deploy
 

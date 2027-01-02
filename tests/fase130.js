@@ -292,7 +292,7 @@ function cuerpo(src, nombre) {
     o.btns = ['fm-btnA', 'fm-btnB', 'fm-btnC'].every(id => document.getElementById(id));
     return o;
   });
-  chk('la carga llega a 1 en 450 ms (48 ticks en 2D, 26 en 3D a ×0,55)', Math.abs(G6.paso2d - 48.4) < 0.5 && Math.abs(G6.paso3d - 26.6) < 0.5, `${G6.paso2d} / ${G6.paso3d} ticks`);
+  chk('la carga llega a 1 en 450 ms (48 ticks en 2D, 26 en 3D a ×0,55; desde la 205, al ritmo elegido)', Math.abs(G6.paso2d - 48.4) < 0.5 && Math.abs(G6.paso3d - 48.4 * 0.70) < 0.5, `${G6.paso2d} / ${G6.paso3d} ticks`);
   chk('a la mitad del tiempo, media carga', Math.abs(G6.mitad - 0.5) < 0.04, String(G6.mitad));
   chk('autopase: se la tira adelante y más lejos con más VEL', G6.autopase && G6.masVel);
   chk('el doble toque en la zona del stick pide el autopase', G6.dobleToque === true, String(G6.dobleToque));
